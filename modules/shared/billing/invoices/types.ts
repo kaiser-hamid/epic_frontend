@@ -1,25 +1,42 @@
-import type { BillingStatus } from "@/modules/shared/billing/enums"
+import type {
+  BillingStatus,
+  PatientType,
+  PatientTypeField,
+} from "@/modules/shared/billing/enums"
 import type { Patient } from "@/modules/shared/patient/types"
-import type { TestItemCategory } from "@/modules/shared/test-catalog/enums"
+import type {
+  DiscountGroup,
+  TestType,
+} from "@/modules/shared/test-catalog/enums"
 
 /** Money fields are integer paisa. Percentages are plain numbers (25 = 25%). */
+
+/** A discount policy's percent for one discount group (0 = not discounted), in table order. */
+export type DiscountRate = {
+  discount_group: DiscountGroup
+  label: string
+  discount_percent: number
+}
 
 export type InvoiceDiscount = {
   discount_policy_id: number
   /** Snapshot of the policy name when billed. */
   name: string
-  discount_percent: number
+  /** Snapshot of the policy's rates when billed. */
+  rates: DiscountRate[]
   amount: number
 }
 
 /**
  * `InvoiceItemResource`. `amount` is rate × quantity; `net_amount` is after the line discount.
- * `category` is the item's category when billed.
+ * `test_type`, `opens_record` and `discount_group` are the item's when billed.
  */
 export type InvoiceItem = {
   id: number
   test_item_id: number
-  category: TestItemCategory
+  test_type: TestType
+  opens_record: boolean
+  discount_group: DiscountGroup | null
   code?: string
   name?: string
   department_name?: string | null
@@ -45,16 +62,27 @@ export type InvoiceReferral = {
 /**
  * `InvoiceResource`. `amount` is the payable: subtotal − discount + rounding (the payable drops
  * the paisa and rounds up to the next 10 taka). Relations are present on the detail and create
- * responses; list rows carry `patient`, `patient_type` and `items` (the list asks for them).
- * `categories` lists the distinct categories of the lines (a bill may mix them); sent with `items`.
+ * responses; list rows carry `patient` and `items` (the list asks for them). `test_types` lists
+ * the distinct test types of the lines (a bill may mix them); sent with `items`. The patient
+ * type's fields are null when the type doesn't use them.
  */
 export type Invoice = {
   id: number
   invoice_no: string
   branch_id: number
-  categories?: TestItemCategory[]
+  test_types?: TestType[]
   status: BillingStatus
-  patient_type?: { id: number; code: string; name: string }
+  patient_type: { value: PatientType; label: string }
+  hn_card_no: string | null
+  /** The corporate, director or shareholder, sister concern or vendor (name as billed). */
+  discount_reference: DiscountReference | null
+  corporate_patient_id: string | null
+  discount_employee?: {
+    id: number
+    employee_id: string | null
+    name: string
+  } | null
+  discount_doctor?: { id: number; code: string; name: string } | null
   discount?: InvoiceDiscount | null
   subtotal_amount: number
   discount_amount: number
@@ -76,12 +104,17 @@ export type Invoice = {
 }
 
 /**
- * `InvoiceQuoteResource`: the totals the server would bill, nothing saved. `categories` lists the
- * distinct item categories on the bill.
+ * `InvoiceQuoteResource`: the totals the server would bill, nothing saved. `test_types` lists
+ * the distinct test types on the bill; `record_test_types` those whose module opens a record
+ * (`blood_bank`: the bill needs "Care of"). `allows_due` is false when the bill must be paid in
+ * full (Corporate).
  */
 export type InvoiceQuote = {
-  categories: TestItemCategory[]
-  discount_policy: { id: number; name: string; discount_percent: number } | null
+  test_types: TestType[]
+  record_test_types: TestType[]
+  patient_type: PatientType
+  allows_due: boolean
+  discount_policy: { id: number; name: string; rates: DiscountRate[] } | null
   subtotal_amount: number
   discount_amount: number
   rounding_amount: number
@@ -93,20 +126,26 @@ export type DiscountPolicy = {
   id: number
   code: string
   name: string
-  type: "percentage"
-  discount_percent: number
+  rates: DiscountRate[]
 }
 
-/** `PatientTypeResource`: an active patient type with its active discount policies. */
-export type PatientType = {
-  id: number
-  code: string
-  name: string
+/** `DiscountReferenceResource`: a lookup row of `GET /api/billing/discount-references/lookup`. */
+export type DiscountReference = { code: string; name: string }
+
+export type PatientTypeFieldOption = { field: PatientTypeField; label: string }
+
+/**
+ * `PatientTypeResource`: every patient type in dropdown order, the fields it needs (`fields`, all
+ * required and labelled for the type; any other is refused), whether its bill may be left due, and
+ * its active discount policies.
+ */
+export type PatientTypeOption = {
+  value: PatientType
+  label: string
+  fields: PatientTypeFieldOption[]
+  allows_due: boolean
   discount_policies: DiscountPolicy[]
 }
-
-/** The "General Patient" type every bill starts with. */
-export const GENERAL_PATIENT_TYPE_CODE = "GENERAL"
 
 /** Filters the backend allows on `GET /api/billing/invoices`. */
 export type InvoiceFilters = {
@@ -114,8 +153,9 @@ export type InvoiceFilters = {
   /** Patient name, phone or patient no (partial). */
   search?: string | null
   status?: BillingStatus | null
-  /** Bills with at least one line of this category. */
-  category?: TestItemCategory | null
+  /** Bills with at least one line of this test type. */
+  test_type?: TestType | null
+  patient_type?: PatientType | null
   /** `YYYY-MM-DD`, inclusive. */
   billed_from?: string | null
   billed_to?: string | null

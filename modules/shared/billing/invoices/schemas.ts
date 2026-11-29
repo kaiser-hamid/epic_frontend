@@ -18,13 +18,14 @@ import {
   MaritalStatus,
   PatientTitle,
 } from "@/modules/shared/patient/enums"
+import { PatientType } from "@/modules/shared/billing/enums"
 import type { Patient } from "@/modules/shared/patient/types"
-import { TestItemCategory } from "@/modules/shared/test-catalog/enums"
+import { TestType } from "@/modules/shared/test-catalog/enums"
 import type { TestItem } from "@/modules/shared/test-catalog/types"
 
 /**
  * New Bill Entry form for `POST /api/billing/invoices`. Field paths equal the request body
- * (`patient.name`, `items.0.test_item_id`, `category_details.care_type`) so backend validation
+ * (`patient.name`, `items.0.test_item_id`, `test_type_details.care_type`) so backend validation
  * errors land on the right field. A returning patient is found by phone: its id is set and its
  * fields are filled read-only; `api.ts` then sends only the id.
  */
@@ -83,7 +84,7 @@ export const testLineSchema = z.object({
   test_item_id: id("Select a test.").optional(),
   /** Item ID or name text typed without picking a test; display only, never sent. */
   typed: z.boolean().optional(),
-  /** The looked-up item, for display (department, rate, category) only; never sent. */
+  /** The looked-up item, for display (department, rate, test type) only; never sent. */
   item: z.custom<TestItem>().optional(),
 })
 
@@ -160,7 +161,17 @@ export const invoiceSchema = z
       remark: text(255),
       referred_by_staff_id: id("Select a staff member.").optional(),
     }),
-    patient_type_id: id("Select the patient type."),
+    patient_type: z.enum(PatientType, { error: "Select the patient type." }),
+    /**
+     * Shown only for the patient types that use them (from `GET /api/billing/patient-types`)
+     * and cleared when the type changes. Which are required is checked by the server, which
+     * answers on the field.
+     */
+    hn_card_no: text(50),
+    discount_reference_code: text(30),
+    corporate_patient_id: text(50),
+    discount_employee_id: id("Select a staff member.").optional(),
+    discount_doctor_id: id("Select a doctor.").optional(),
     discount_policy_id: id("Select a discount.").optional(),
     delivery_at: deliveryAt,
     /** Taka the patient pays now; follows the payable until edited. Sent in paisa. */
@@ -168,10 +179,11 @@ export const invoiceSchema = z
     /** Taka handed over, only to show the change; never sent. */
     given_amount: wholeNumber(0, MAX_TAKA).optional(),
     /**
-     * Fields the module-owned categories on the bill ask for (Blood Bank items: `care_type`),
-     * rendered by that module. Validated by the server, which answers on `category_details.*`.
+     * Fields the modules that open a record from the bill ask for (a Blood Bank process item:
+     * `care_type`), rendered by that module. Validated by the server, which answers on
+     * `test_type_details.*`.
      */
-    category_details: z.record(z.string(), z.string().optional()),
+    test_type_details: z.record(z.string(), z.string().optional()),
   })
   .superRefine((values, ctx) => {
     if (values.patient_id === undefined) {
@@ -230,29 +242,36 @@ export const emptyInvoiceValues: InvoiceValues = {
   patient: emptyNewPatient,
   items: [{}],
   referral: { is_self_referral: false, remark: "" },
-  patient_type_id: undefined as unknown as number,
+  patient_type: PatientType.General,
+  hn_card_no: "",
+  discount_reference_code: "",
+  corporate_patient_id: "",
   delivery_at: "",
   paid_amount: undefined as unknown as number,
-  category_details: {},
+  test_type_details: {},
 }
 
 /**
- * The distinct categories of the picked items, in the order they first appear. A bill may mix
- * them; each module-owned category (Blood Bank) adds its own fields and record.
+ * The distinct test types whose module opens a record from the bill (a test type with at least
+ * one `opens_record` item), in the order they first appear. A bill may mix test types; each such
+ * module (Blood Bank) adds its own fields and record. Charges alone (a Blood Bank bed charge,
+ * the additional donor charge) open nothing.
  */
-export function invoiceCategories(
+export function recordTestTypes(
   lines: readonly Partial<TestLineValues>[]
-): TestItemCategory[] {
+): TestType[] {
   return [
     ...new Set(
-      lines.flatMap((line) => (line.item ? [line.item.category] : []))
+      lines.flatMap((line) =>
+        line.item?.opens_record ? [line.item.test_type] : []
+      )
     ),
   ]
 }
 
-/** Whether a Blood Bank item is on the bill: saving it then opens a Blood Bank case. */
-export function hasBloodBankItems(
+/** Whether saving the bill opens a Blood Bank case (a Blood Bank process item is on it). */
+export function opensBloodBankCase(
   lines: readonly Partial<TestLineValues>[]
 ): boolean {
-  return invoiceCategories(lines).includes(TestItemCategory.BloodBank)
+  return recordTestTypes(lines).includes(TestType.BloodBank)
 }

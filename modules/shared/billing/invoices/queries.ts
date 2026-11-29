@@ -12,12 +12,14 @@ import {
   getInvoice,
   listInvoices,
   listPatientTypes,
+  lookupDiscountReferences,
   previewInvoice,
   printInvoice,
   quoteInvoice,
   type InvoiceListParams,
   type QuoteInput,
 } from "@/modules/shared/billing/invoices/api"
+import { PatientType } from "@/modules/shared/billing/enums"
 import type { Invoice } from "@/modules/shared/billing/invoices/types"
 import { patientKeys } from "@/modules/shared/patient/queries"
 
@@ -30,6 +32,8 @@ export const invoiceKeys = {
   detail: (id: number) => [...invoiceKeys.details(), id] as const,
   quote: (input: QuoteInput) => [...invoiceKeys.all, "quote", input] as const,
   patientTypes: () => [...invoiceKeys.all, "patient-types"] as const,
+  discountReferences: (patientType: PatientType, search: string) =>
+    [...invoiceKeys.all, "discount-references", patientType, search] as const,
 }
 
 export function useInvoices(params: InvoiceListParams) {
@@ -56,10 +60,26 @@ export function usePatientTypes() {
   })
 }
 
-/** Server totals for the lines on the form; off until a patient type and a test are chosen. */
+/** Reference data: cached for a minute per term. `search` is submitted with Enter; "" runs no request. */
+export function useDiscountReferenceLookup(
+  patientType: PatientType,
+  search: string
+) {
+  const term = search.trim()
+  return useQuery({
+    queryKey: invoiceKeys.discountReferences(patientType, term),
+    queryFn: () => lookupDiscountReferences(patientType, term),
+    enabled: term !== "",
+    staleTime: 60_000,
+  })
+}
+
+/** Server totals for the lines on the form; off until a test is chosen. */
 export function useInvoiceQuote(input: QuoteInput | null) {
   return useQuery({
-    queryKey: invoiceKeys.quote(input ?? { items: [], patient_type_id: 0 }),
+    queryKey: invoiceKeys.quote(
+      input ?? { items: [], patient_type: PatientType.General }
+    ),
     queryFn: () => quoteInvoice(input as QuoteInput),
     enabled: input !== null && input.items.length > 0,
     placeholderData: keepPreviousData,

@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query"
 
 import { lookupTestItems } from "@/modules/shared/test-catalog/api"
-import type { TestItemCategory } from "@/modules/shared/test-catalog/enums"
+import type { TestType } from "@/modules/shared/test-catalog/enums"
 
 /** Backend limits: longer terms and more `exclude_ids` fail validation. */
 const MAX_SEARCH_LENGTH = 100
@@ -15,11 +15,11 @@ export const testItemKeys = {
   lookup: (
     search: string,
     excludeIds: readonly number[],
-    category: TestItemCategory | undefined
+    testType: TestType | undefined
   ) =>
     [
       ...testItemKeys.lookups(),
-      { search, exclude_ids: excludeIds, category },
+      { search, exclude_ids: excludeIds, test_type: testType },
     ] as const,
 }
 
@@ -27,12 +27,12 @@ export const testItemKeys = {
  * Reference data: cached for a minute per term and exclusion set. `search` is the term
  * submitted with Enter; "" (nothing submitted) runs no request. `excludeIds` are the tests already picked on the form;
  * they are left out by the server and, in case the list was fetched before a pick,
- * filtered out here too. `category` narrows the list to one kind of item.
+ * filtered out here too. `testType` narrows the list to one test type.
  */
 export function useTestItemLookup(
   search: string,
   excludeIds: readonly number[],
-  category?: TestItemCategory
+  testType?: TestType
 ) {
   const term = search.trim().slice(0, MAX_SEARCH_LENGTH)
   // Sorted and unique, so the same set always shares a cache entry. Ids past the
@@ -40,8 +40,8 @@ export function useTestItemLookup(
   const excluded = [...new Set(excludeIds)].sort((a, b) => a - b)
   const sent = excluded.slice(0, MAX_EXCLUDE_IDS)
   return useQuery({
-    queryKey: testItemKeys.lookup(term, sent, category),
-    queryFn: () => lookupTestItems(term, sent, category),
+    queryKey: testItemKeys.lookup(term, sent, testType),
+    queryFn: () => lookupTestItems(term, sent, testType),
     enabled: term !== "",
     staleTime: 60_000,
     select: (items) => items.filter((item) => !excluded.includes(item.id)),

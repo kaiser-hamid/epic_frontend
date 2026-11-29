@@ -30,10 +30,7 @@ import { useInvoice } from "@/modules/shared/billing/invoices/queries"
 import { useBreadcrumbLabel } from "@/modules/shared/layout/breadcrumbs"
 import { genderLabels } from "@/modules/shared/patient/enums"
 import { formatPatientAge } from "@/modules/shared/patient/format"
-import {
-  TestItemCategory,
-  testItemCategoryLabels,
-} from "@/modules/shared/test-catalog/enums"
+import { testTypeLabels } from "@/modules/shared/test-catalog/enums"
 
 /** A saved invoice, read-only (no edit or cancel yet), with its preview and print actions. */
 export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
@@ -56,11 +53,11 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
         title={
           <span className="flex items-center gap-2">
             Invoice {record.invoice_no}
-            {record.categories?.includes(TestItemCategory.BloodBank) ? (
-              <Badge variant="secondary">
-                {testItemCategoryLabels.blood_bank}
+            {(record.test_types ?? []).map((testType) => (
+              <Badge key={testType} variant="secondary">
+                {testTypeLabels[testType]}
               </Badge>
-            ) : null}
+            ))}
             {record.status === BillingStatus.Cancelled ? (
               <Badge variant="destructive">
                 {billingStatusLabels.cancelled}
@@ -110,7 +107,39 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
           </CardHeader>
           <CardContent>
             <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-              <Detail label="Patient type" value={record.patient_type?.name} />
+              <Detail label="Patient type" value={record.patient_type.label} />
+              {record.hn_card_no ? (
+                <Detail label="Card number" value={record.hn_card_no} />
+              ) : null}
+              {record.discount_reference ? (
+                <Detail
+                  label="Discount reference"
+                  value={`${record.discount_reference.code} · ${record.discount_reference.name}`}
+                />
+              ) : null}
+              {record.corporate_patient_id ? (
+                <Detail
+                  label="Patient ID"
+                  value={record.corporate_patient_id}
+                />
+              ) : null}
+              {record.discount_employee ? (
+                <Detail
+                  label="Discount reference employee"
+                  value={[
+                    record.discount_employee.employee_id,
+                    record.discount_employee.name,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                />
+              ) : null}
+              {record.discount_doctor ? (
+                <Detail
+                  label="Discount reference doctor"
+                  value={`${record.discount_doctor.code} · ${record.discount_doctor.name}`}
+                />
+              ) : null}
               <Detail
                 label="Discount"
                 value={record.discount?.name ?? "No discount"}

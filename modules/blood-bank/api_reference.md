@@ -24,10 +24,10 @@ Permissions are granted per user per branch. All calls work only inside the bran
 
 ## Opening a case: POST /api/billing/invoices
 
-There is no case create endpoint. A case is opened when a bill **with Blood Bank items** is saved on New Bill Entry (`POST /api/billing/invoices`, permission `sh.billing.create`), in the same transaction: if the case can't be opened, the bill isn't saved either.
+There is no case create endpoint. A case is opened when a bill **with a Blood Bank process item** (a component or service; not a charge) is saved on New Bill Entry (`POST /api/billing/invoices`, permission `sh.billing.create`), in the same transaction: if the case can't be opened, the bill isn't saved either.
 
-- Blood Bank items have `category: "blood_bank"` (`GET /api/test-items/lookup?category=blood_bank` lists them). A bill may mix them with general items; only the Blood Bank lines reach the case.
-- A bill with Blood Bank items needs `category_details.care_type` (`daycare` / `out`); a bill without them refuses `category_details`.
+- Blood Bank items have `test_type: "blood_bank"` (`GET /api/test-items/lookup?test_type=blood_bank` lists them). Items of a process department (Blood Component, Blood Bank Service) have `opens_record: true`; items of the charge department (Blood Bank Charge, e.g. the additional donor charge) have `opens_record: false`. A bill may mix test types; when it opens a case, all its Blood Bank lines (charges included) reach the case. A bill with only Blood Bank charges opens no case.
+- A bill that opens a case needs `test_type_details.care_type` (`daycare` / `out`); any other bill refuses `test_type_details`.
 - Billed items that are component types (`bb_component_types.test_item_id`) become the case's `components` with the line quantity.
 - `idempotency_key` (uuid, one per form session) makes a resubmit return the saved bill (`200`) without a second case; another user's key → `409 IDEMPOTENCY_KEY_REUSED`.
 
@@ -37,13 +37,14 @@ There is no case create endpoint. A case is opened when a bill **with Blood Bank
   "patient_id": 9,
   "items": [{ "test_item_id": 30, "quantity": 2 }],
   "referral": { "is_self_referral": false, "doctor_id": 3 },
-  "patient_type_id": 1,
-  "discount_policy_id": 1,
-  "category_details": { "care_type": "daycare" }
+  "patient_type": "staff",
+  "discount_employee_id": 14,
+  "discount_policy_id": 2,
+  "test_type_details": { "care_type": "daycare" }
 }
 ```
 
-Also `invoice_no` (optional vendor number, letters and digits, max 30; else generated), `patient` (a new patient instead of `patient_id`). The response is the bill (`InvoiceResource`, with `categories` (distinct line categories, e.g. `["general", "blood_bank"]`; each item has its own `category`), `patient_type`, `discount`, `subtotal_amount`, `discount_amount`, `rounding_amount`, `amount` = payable). `POST /api/billing/invoices/quote` (`items`, `patient_type_id`, `discount_policy_id`) returns the same totals without saving; `GET /api/billing/patient-types` lists the patient types and their discount policies.
+Also `invoice_no` (optional vendor number, letters and digits, max 30; else generated), `patient` (a new patient instead of `patient_id`), and the patient type's fields (`hn_card_no`, `discount_reference_code`, `corporate_patient_id`, `discount_employee_id`, `discount_doctor_id`): each is required by the types that use it and refused otherwise (`GET /api/billing/patient-types` lists them per type as `fields`). `discount_reference_code` comes from `GET /api/billing/discount-references/lookup?patient_type=&search=`. A Corporate bill can't be left due (`422 DUE_NOT_ALLOWED`). The response is the bill (`InvoiceResource`, with `test_types` (distinct line test types, e.g. `["lab", "blood_bank"]`; each item has its own `test_type`, `opens_record` and `discount_group`), `patient_type` (`{value, label}`), the patient type's fields, `discount` (policy name, per-group `rates` and `amount`), `subtotal_amount`, `discount_amount`, `rounding_amount`, `amount` = payable). `POST /api/billing/invoices/quote` (`items`, `patient_type`, `discount_policy_id`) returns the same totals without saving, plus `record_test_types` and `allows_due`; `GET /api/billing/patient-types` lists every patient type with its fields and active discount policies.
 
 ---
 

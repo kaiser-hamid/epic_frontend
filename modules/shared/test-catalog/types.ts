@@ -1,11 +1,16 @@
-import type { TestItemCategory } from "@/modules/shared/test-catalog/enums"
+import type {
+  DiscountGroup,
+  TestType,
+} from "@/modules/shared/test-catalog/enums"
 
 /**
  * `TestItemResource` (lookup row). `rate` is integer paisa, for display only; the bill snapshots
- * it. `category` says which module the item also belongs to (a Blood Bank item opens the bill's
- * Blood Bank case); items of any category may share one bill.
- * `discount_percent` is the item's own discount rate under a discount policy (null follows the
- * policy, 0 is never discounted).
+ * it. `test_type` and `opens_record` come from the item's department: a Blood Bank item with
+ * `opens_record` opens the bill's Blood Bank case (and needs "Care of"); a Blood Bank charge
+ * (bed charge, additional donor charge) doesn't. Items of any test type may share one bill.
+ * `discount_group` is the discount table column the item is discounted under (null = never by a
+ * policy); `discount_percent` is the item's own rate (null follows the policy, 0 is never
+ * discounted).
  */
 export type TestItem = {
   id: number
@@ -13,7 +18,9 @@ export type TestItem = {
   name: string
   department_id: number
   department_name: string | null
-  category: TestItemCategory
+  test_type: TestType
+  opens_record: boolean
+  discount_group: DiscountGroup | null
   rate: number
   discount_percent: number | null
 }

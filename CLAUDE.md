@@ -40,7 +40,7 @@ app/
   (app)/layout.tsx                      # authenticated area, Suspense boundaries
   (app)/_components/app-frame.tsx       # registers module nav items for AppShell (client)
   (app)/billing/invoices/page.tsx                 # Invoice list
-  (app)/billing/invoices/new/page.tsx             # New Invoice Entry (composes Blood Bank's CareOfField into the form's category slot)
+  (app)/billing/invoices/new/page.tsx             # New Invoice Entry (composes Blood Bank's CareOfField into the form's test type slot)
   (app)/billing/invoices/[invoiceId]/page.tsx     # bill detail + print
   (app)/blood-bank/cases/page.tsx                 # list (cases are opened by Blood Bank bills, never created here)
   (app)/blood-bank/cases/[caseId]/page.tsx        # detail, edit details dialog, Add donor link

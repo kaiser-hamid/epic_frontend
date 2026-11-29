@@ -12,8 +12,10 @@ const bloodBankItem: TestItem = {
   code: "BB-003",
   name: "Packed Red Cells",
   department_id: 4,
-  department_name: "Blood Bank",
-  category: "blood_bank",
+  department_name: "Blood Component",
+  test_type: "blood_bank",
+  opens_record: true,
+  discount_group: "blood_bank",
   rate: 150000,
   discount_percent: null,
 }
@@ -24,8 +26,18 @@ const generalItem: TestItem = {
   code: "HAEM-001",
   name: "Complete Blood Count (CBC)",
   department_name: "Haematology",
-  category: "general",
+  test_type: "lab",
+  discount_group: "pathology_regular",
   rate: 40000,
+}
+
+const bloodBankCharge: TestItem = {
+  ...bloodBankItem,
+  id: 31,
+  code: "BB-ADDL-DONOR",
+  name: "Additional Donor Charge",
+  department_name: "Blood Bank Charge",
+  opens_record: false,
 }
 
 const values: InvoiceValues = {
@@ -33,11 +45,14 @@ const values: InvoiceValues = {
   patient: { ...emptyNewPatient, name: "Rahim Uddin", age_years: 40 },
   items: [{ test_item_id: 12 }],
   referral: { is_self_referral: false, doctor_id: 3, remark: "" },
-  patient_type_id: 1,
+  patient_type: "general",
+  hn_card_no: "",
+  discount_reference_code: "",
+  corporate_patient_id: "",
   delivery_at: "2026-11-09T19:00",
   paid_amount: 7120,
   given_amount: 7500,
-  category_details: { care_type: "daycare" },
+  test_type_details: { care_type: "daycare" },
 }
 
 /** Round-trips through JSON like the request body, so `undefined` keys disappear. */
@@ -77,8 +92,11 @@ describe("toCreateInvoicePayload", () => {
     expect(sent.referral).not.toHaveProperty("doctor_id")
   })
 
-  it("sends category details only when a Blood Bank item is on the bill, without empty values", () => {
-    expect(body(values)).not.toHaveProperty("category_details")
+  it("sends test type details only when an item that opens a record is on the bill, without empty values", () => {
+    expect(body(values)).not.toHaveProperty("test_type_details")
+    expect(
+      body({ ...values, items: [{ test_item_id: 31, item: bloodBankCharge }] })
+    ).not.toHaveProperty("test_type_details")
 
     const items = [
       { test_item_id: 12, item: generalItem },
@@ -89,11 +107,29 @@ describe("toCreateInvoicePayload", () => {
         { test_item_id: 12, quantity: 1 },
         { test_item_id: 30, quantity: 1 },
       ],
-      category_details: { care_type: "daycare" },
+      test_type_details: { care_type: "daycare" },
     })
     expect(
-      body({ ...values, items, category_details: { care_type: "" } })
-        .category_details
+      body({ ...values, items, test_type_details: { care_type: "" } })
+        .test_type_details
     ).toEqual({})
+  })
+
+  it("sends the patient type with only the fields that were filled", () => {
+    expect(body(values)).toMatchObject({ patient_type: "general" })
+    expect(body(values)).not.toHaveProperty("hn_card_no")
+
+    const sent = body({
+      ...values,
+      patient_type: "corporate",
+      discount_reference_code: "CORP001",
+      corporate_patient_id: "E-7781",
+    })
+    expect(sent).toMatchObject({
+      patient_type: "corporate",
+      discount_reference_code: "CORP001",
+      corporate_patient_id: "E-7781",
+    })
+    expect(sent).not.toHaveProperty("discount_employee_id")
   })
 })

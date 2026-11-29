@@ -22,18 +22,18 @@ import type { InvoiceQuote } from "@/modules/shared/billing/invoices/types"
  */
 export function useInvoiceFormQuote() {
   const { control } = useFormContext<InvoiceValues>()
-  const [items, patientTypeId, discountPolicyId] = useWatch({
+  const [items, patientType, discountPolicyId] = useWatch({
     control,
-    name: ["items", "patient_type_id", "discount_policy_id"],
+    name: ["items", "patient_type", "discount_policy_id"],
   })
   const lines = billedLines(items)
   // Debounced as a string: a fresh object every render would never settle.
   const inputKey = useDebouncedValue(
-    patientTypeId === undefined || lines.length === 0
+    patientType === undefined || lines.length === 0
       ? ""
       : JSON.stringify({
           items: lines,
-          patient_type_id: patientTypeId,
+          patient_type: patientType,
           discount_policy_id: discountPolicyId,
         }),
     300

@@ -1,21 +1,21 @@
 import { apiClient } from "@/lib/api-client"
 import type { ResourceResponse } from "@/lib/api-types"
-import type { TestItemCategory } from "@/modules/shared/test-catalog/enums"
+import type { TestType } from "@/modules/shared/test-catalog/enums"
 import type { TestItem } from "@/modules/shared/test-catalog/types"
 
 /**
  * Active test items whose code or name contains `search`; exact code first, at most 20.
- * `excludeIds` (the tests already on the form) are never returned; `category` narrows to one
- * kind of item (New Bill Entry sends none: a bill may mix them).
+ * `excludeIds` (the tests already on the form) are never returned; `testType` narrows to one
+ * test type (New Bill Entry sends none: a bill may mix them).
  */
 export async function lookupTestItems(
   search: string,
   excludeIds: readonly number[],
-  category?: TestItemCategory
+  testType?: TestType
 ): Promise<TestItem[]> {
   const response = await apiClient.get<ResourceResponse<TestItem[]>>(
     "/api/test-items/lookup",
-    { params: { search, "exclude_ids[]": excludeIds, category } }
+    { params: { search, "exclude_ids[]": excludeIds, test_type: testType } }
   )
   return response.data.data
 }

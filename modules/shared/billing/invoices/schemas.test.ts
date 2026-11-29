@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { todayIsoDate } from "@/lib/format"
 import {
   emptyNewPatient,
-  invoiceCategories,
+  recordTestTypes,
   invoiceSchema,
   type InvoiceValues,
 } from "@/modules/shared/billing/invoices/schemas"
@@ -14,10 +14,13 @@ const valid: InvoiceValues = {
   patient: { ...emptyNewPatient, name: "Rahim Uddin", age_years: 40 },
   items: [{ test_item_id: 12 }],
   referral: { is_self_referral: false, doctor_id: 3, remark: "" },
-  patient_type_id: 1,
+  patient_type: "general",
+  hn_card_no: "",
+  discount_reference_code: "",
+  corporate_patient_id: "",
   delivery_at: `${todayIsoDate()}T19:00`,
   paid_amount: 500,
-  category_details: {},
+  test_type_details: {},
 }
 
 function issuePaths(values: unknown) {
@@ -25,14 +28,19 @@ function issuePaths(values: unknown) {
   return result.success ? [] : result.error.issues.map((issue) => issue.path)
 }
 
-function testItem(category: TestItem["category"]): TestItem {
+function testItem(
+  testType: TestItem["test_type"],
+  opensRecord = true
+): TestItem {
   return {
     id: 1,
     code: "T1",
     name: "Test",
     department_id: 1,
     department_name: null,
-    category,
+    test_type: testType,
+    opens_record: opensRecord,
+    discount_group: null,
     rate: 10000,
     discount_percent: null,
   }
@@ -80,8 +88,8 @@ describe("invoiceSchema", () => {
   })
 
   it("requires a patient type", () => {
-    expect(issuePaths({ ...valid, patient_type_id: undefined })).toEqual([
-      ["patient_type_id"],
+    expect(issuePaths({ ...valid, patient_type: undefined })).toEqual([
+      ["patient_type"],
     ])
   })
 
@@ -122,17 +130,18 @@ describe("invoiceSchema", () => {
   })
 })
 
-describe("invoiceCategories", () => {
-  it("lists each picked category once, so a bill can mix general and Blood Bank items", () => {
-    expect(invoiceCategories([{ item: testItem("general") }, {}])).toEqual([
-      "general",
-    ])
+describe("recordTestTypes", () => {
+  it("lists once each test type with an item that opens a record, ignoring charges", () => {
+    expect(recordTestTypes([{ item: testItem("lab") }, {}])).toEqual(["lab"])
     expect(
-      invoiceCategories([
-        { item: testItem("general") },
+      recordTestTypes([
+        { item: testItem("lab") },
         { item: testItem("blood_bank") },
-        { item: testItem("general") },
+        { item: testItem("lab") },
       ])
-    ).toEqual(["general", "blood_bank"])
+    ).toEqual(["lab", "blood_bank"])
+    expect(recordTestTypes([{ item: testItem("blood_bank", false) }])).toEqual(
+      []
+    )
   })
 })

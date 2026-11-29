@@ -3,6 +3,7 @@ import { ErrorCode } from "@/lib/api-error"
 /** Bill error codes (backend `errorCode()` values). */
 export const InvoiceErrorCode = {
   DiscountPolicyNotAllowed: "DISCOUNT_POLICY_NOT_ALLOWED",
+  DueNotAllowed: "DUE_NOT_ALLOWED",
   IdempotencyKeyReused: "IDEMPOTENCY_KEY_REUSED",
   InvoiceNoTaken: "INVOICE_NO_TAKEN",
   PaidAmountExceedsPayable: "PAID_AMOUNT_EXCEEDS_PAYABLE",
@@ -13,6 +14,8 @@ export const InvoiceErrorCode = {
 export const invoiceErrorMessages: Partial<Record<string, string>> = {
   [InvoiceErrorCode.DiscountPolicyNotAllowed]:
     "This discount is not available for the selected patient type.",
+  [InvoiceErrorCode.DueNotAllowed]:
+    "This patient type must pay the full amount; the bill can't be left due.",
   [InvoiceErrorCode.IdempotencyKeyReused]:
     "This form was already submitted by another user. Reload the page to start a new bill.",
   [InvoiceErrorCode.InvoiceNoTaken]: "This invoice number is already used.",

@@ -33,10 +33,7 @@ import {
   invoiceSortableColumns,
   type Invoice,
 } from "@/modules/shared/billing/invoices/types"
-import {
-  TestItemCategory,
-  testItemCategoryLabels,
-} from "@/modules/shared/test-catalog/enums"
+import { TestType, testTypeLabels } from "@/modules/shared/test-catalog/enums"
 
 const ALL = "all"
 
@@ -66,20 +63,23 @@ const columns = helper.columns([
     },
   }),
   helper.display({
-    id: "categories",
-    header: "Type",
-    // A bill may mix items; the Blood Bank badge marks one that also opened a case.
-    cell: ({ row }) =>
-      row.original.categories?.includes(TestItemCategory.BloodBank) ? (
-        <Badge variant="secondary">{testItemCategoryLabels.blood_bank}</Badge>
-      ) : (
-        testItemCategoryLabels.general
-      ),
+    id: "test_types",
+    header: "Test types",
+    // A bill may mix test types.
+    cell: ({ row }) => (
+      <div className="flex flex-wrap gap-1">
+        {(row.original.test_types ?? []).map((testType) => (
+          <Badge key={testType} variant="secondary">
+            {testTypeLabels[testType]}
+          </Badge>
+        ))}
+      </div>
+    ),
   }),
   helper.display({
     id: "patient_type",
     header: "Patient type",
-    cell: ({ row }) => row.original.patient_type?.name ?? "—",
+    cell: ({ row }) => row.original.patient_type.label,
   }),
   helper.accessor("amount", {
     header: () => <span className="block text-right">Payable</span>,
@@ -130,7 +130,7 @@ export function InvoiceTable() {
     {
       search: parseAsString,
       invoice_no: parseAsString,
-      category: parseAsStringLiteral(Object.values(TestItemCategory)),
+      test_type: parseAsStringLiteral(Object.values(TestType)),
     },
     { history: "replace" }
   )
@@ -160,7 +160,7 @@ export function InvoiceTable() {
     filter: {
       search: filters.search,
       invoice_no: filters.invoice_no,
-      category: filters.category,
+      test_type: filters.test_type,
     },
     sort,
     page,
@@ -189,22 +189,22 @@ export function InvoiceTable() {
           />
         </InputGroup>
         <Select
-          value={filters.category ?? ALL}
+          value={filters.test_type ?? ALL}
           onValueChange={(value) => {
             setFilters({
-              category: value === ALL ? null : (value as TestItemCategory),
+              test_type: value === ALL ? null : (value as TestType),
             })
             resetPage()
           }}
         >
-          <SelectTrigger className="sm:w-40" aria-label="Type">
+          <SelectTrigger className="sm:w-44" aria-label="Test type">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>All bills</SelectItem>
-            {Object.values(TestItemCategory).map((category) => (
-              <SelectItem key={category} value={category}>
-                {testItemCategoryLabels[category]}
+            {Object.values(TestType).map((testType) => (
+              <SelectItem key={testType} value={testType}>
+                {testTypeLabels[testType]}
               </SelectItem>
             ))}
           </SelectContent>

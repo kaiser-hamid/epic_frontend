@@ -28,11 +28,11 @@ import {
 } from "@/components/ui/table"
 import { formatTaka } from "@/lib/format"
 import {
-  hasBloodBankItems,
+  opensBloodBankCase,
   type InvoiceValues,
   type TestLineValues,
 } from "@/modules/shared/billing/invoices/schemas"
-import { testItemCategoryLabels } from "@/modules/shared/test-catalog/enums"
+import { testTypeLabels } from "@/modules/shared/test-catalog/enums"
 import { useTestItemLookup } from "@/modules/shared/test-catalog/queries"
 import type { TestItem } from "@/modules/shared/test-catalog/types"
 
@@ -55,7 +55,7 @@ export function InvoiceTestItemsFields() {
   const items = useFieldArray({ control, name: "items" })
   const lines = useWatch({ control, name: "items" })
   const itemsError = formState.errors.items
-  const hasBloodBank = hasBloodBankItems(lines)
+  const hasBloodBank = opensBloodBankCase(lines)
 
   function addTest() {
     items.append(
@@ -71,7 +71,7 @@ export function InvoiceTestItemsFields() {
       {hasBloodBank ? (
         <p className="text-sm text-muted-foreground">
           <Badge variant="secondary" className="mr-2">
-            {testItemCategoryLabels.blood_bank}
+            {testTypeLabels.blood_bank}
           </Badge>
           Saving opens the Blood Bank case for the Blood Bank items.
         </p>

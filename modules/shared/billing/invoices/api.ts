@@ -6,17 +6,19 @@ import type {
 } from "@/lib/api-types"
 import { localDateTimeToIso } from "@/lib/format"
 import { emptyToNull } from "@/lib/utils"
+import type { PatientType } from "@/modules/shared/billing/enums"
 import {
-  hasBloodBankItems,
+  recordTestTypes,
   type InvoiceValues,
   type NewPatientValues,
   type TestLineValues,
 } from "@/modules/shared/billing/invoices/schemas"
 import type {
+  DiscountReference,
   Invoice,
   InvoiceFilters,
   InvoiceQuote,
-  PatientType,
+  PatientTypeOption,
 } from "@/modules/shared/billing/invoices/types"
 
 const basePath = "/api/billing"
@@ -26,8 +28,8 @@ export type InvoiceListParams = Omit<ListParams, "filter" | "include"> & {
 }
 
 /**
- * Newest first by default. Rows embed the patient and patient type, and their lines so the row
- * carries `categories` (a bill may mix general and Blood Bank items).
+ * Newest first by default. Rows embed the patient, and their lines so the row carries
+ * `test_types` (a bill may mix them).
  */
 export async function listInvoices(
   params: InvoiceListParams
@@ -46,17 +48,29 @@ export async function getInvoice(id: number): Promise<Invoice> {
   return response.data.data
 }
 
-/** Active patient types with their active discount policies. */
-export async function listPatientTypes(): Promise<PatientType[]> {
-  const response = await apiClient.get<ResourceResponse<PatientType[]>>(
+/** Every patient type with its fields and active discount policies, in dropdown order. */
+export async function listPatientTypes(): Promise<PatientTypeOption[]> {
+  const response = await apiClient.get<ResourceResponse<PatientTypeOption[]>>(
     `${basePath}/patient-types`
+  )
+  return response.data.data
+}
+
+/** The patient type's discount references whose code or name contains `search`; exact code first. */
+export async function lookupDiscountReferences(
+  patientType: PatientType,
+  search: string
+): Promise<DiscountReference[]> {
+  const response = await apiClient.get<ResourceResponse<DiscountReference[]>>(
+    `${basePath}/discount-references/lookup`,
+    { params: { patient_type: patientType, search } }
   )
   return response.data.data
 }
 
 export type QuoteInput = {
   items: { test_item_id: number; quantity: number }[]
-  patient_type_id: number
+  patient_type: PatientType
   discount_policy_id?: number
 }
 
@@ -101,17 +115,18 @@ export function billedLines(lines: readonly Partial<TestLineValues>[]) {
 /**
  * Form values → request body. Sends exactly one of `patient_id` (found by phone) / `patient`,
  * test lines without their display-only `item`, no `doctor_id` on a self referral, the typed
- * invoice no only when given, and `category_details` only when a Blood Bank item is on the bill
- * (empty values dropped, so the server reports what is missing). Empty optional numbers stay `undefined` and
- * are dropped from the JSON. The paid taka go as paisa and the delivery time as UTC ISO 8601;
- * "Given" is never sent.
+ * invoice no only when given, the patient type's fields only when filled (the form clears them
+ * when the type changes), and `test_type_details` only when an item that opens a module record
+ * is on the bill (empty values dropped, so the server reports what is missing). Empty optional
+ * numbers stay `undefined` and are dropped from the JSON. The paid taka go as paisa and the
+ * delivery time as UTC ISO 8601; "Given" is never sent.
  */
 export function toCreateInvoicePayload(
   values: InvoiceValues,
   idempotencyKey: string
 ) {
   const { referral } = values
-  const isBloodBank = hasBloodBankItems(values.items)
+  const opensRecord = recordTestTypes(values.items).length > 0
 
   return {
     idempotency_key: idempotencyKey,
@@ -127,13 +142,18 @@ export function toCreateInvoicePayload(
       remark: emptyToNull(referral.remark),
       referred_by_staff_id: referral.referred_by_staff_id,
     },
-    patient_type_id: values.patient_type_id,
+    patient_type: values.patient_type,
+    hn_card_no: values.hn_card_no.trim() || undefined,
+    discount_reference_code: values.discount_reference_code || undefined,
+    corporate_patient_id: values.corporate_patient_id.trim() || undefined,
+    discount_employee_id: values.discount_employee_id,
+    discount_doctor_id: values.discount_doctor_id,
     discount_policy_id: values.discount_policy_id,
     delivery_at: localDateTimeToIso(values.delivery_at),
     paid_amount: values.paid_amount * 100,
-    category_details: isBloodBank
+    test_type_details: opensRecord
       ? Object.fromEntries(
-          Object.entries(values.category_details).filter(
+          Object.entries(values.test_type_details).filter(
             ([, value]) => value !== undefined && value !== ""
           )
         )
@@ -148,7 +168,7 @@ export type CreateInvoiceInput = {
 }
 
 /**
- * Saves the bill (registering a new patient if needed). A bill with Blood Bank items (mixed with
+ * Saves the bill (registering a new patient if needed). A bill with a Blood Bank process item (mixed with
  * other items or not) also opens its case in the same transaction.
  */
 export async function createInvoice({
@@ -165,8 +185,8 @@ export async function createInvoice({
 export type PrintInvoiceInput = { id: number; reprintReason?: string }
 
 /**
- * Logs the print and returns the bill PDF: the Customer Copy, the Lab Copy (all lab items), then
- * a Non-Lab Copy per non-lab department, each with its room in the branch. The first print is the "Original Copy"; later ones are "Duplicate Copy" and
+ * Logs the print and returns the bill PDF: the Customer Copy, the Lab Copy (Lab and Outsourcing items), then
+ * a Non-Lab Copy per other department, each with its room in the branch. The first print is the "Original Copy"; later ones are "Duplicate Copy" and
  * answer `REPRINT_REASON_REQUIRED` without a reason.
  */
 export async function printInvoice({

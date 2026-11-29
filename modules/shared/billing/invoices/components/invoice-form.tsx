@@ -37,53 +37,51 @@ import { useCreateInvoice } from "@/modules/shared/billing/invoices/queries"
 import {
   defaultDeliveryAt,
   emptyInvoiceValues,
-  invoiceCategories,
+  recordTestTypes,
   invoiceSchema,
   type InvoiceValues,
 } from "@/modules/shared/billing/invoices/schemas"
 import { SharedPermission } from "@/modules/shared/rbac/permissions"
 import { useCan } from "@/modules/shared/rbac/use-can"
 import {
-  TestItemCategory,
-  testItemCategoryLabels,
+  testTypeLabels,
+  type TestType,
 } from "@/modules/shared/test-catalog/enums"
 
 /**
- * Fields an item category asks for besides the tests (Blood Bank: "Care of"), supplied by the
- * module that owns it. They write under `category_details.*` and are shown only while an item of
- * that category is on the bill.
+ * Fields a test type's module asks for besides the tests (Blood Bank: "Care of"), supplied by
+ * that module. They write under `test_type_details.*` and are shown only while an item that opens
+ * the module's record (a Blood Bank process item, not a charge) is on the bill.
  */
-export type CategoryDetailsFields = Partial<
-  Record<TestItemCategory, React.ReactNode>
->
+export type TestTypeDetailsFields = Partial<Record<TestType, React.ReactNode>>
 
 /**
- * New Bill Entry. One save registers the patient (if new) and the bill, which may mix general and
- * Blood Bank items; with Blood Bank items it also opens their case. The saved bill is printed
+ * New Bill Entry. One save registers the patient (if new) and the bill, which may mix test
+ * types; with a Blood Bank process item it also opens the Blood Bank case. The saved bill is printed
  * straight away (Customer, Lab and Non-Lab Copies) for staff who may print, while the page moves
  * on to the bill. The page stays mounted when the user navigates away and back, so after a save
  * the form is remounted (new key), which drops every value and starts a new idempotency key.
  */
 export function InvoiceForm({
-  categoryDetails = {},
+  testTypeDetails = {},
 }: {
-  categoryDetails?: CategoryDetailsFields
+  testTypeDetails?: TestTypeDetailsFields
 }) {
   const [session, setSession] = useState(0)
   return (
     <InvoiceEntryForm
       key={session}
-      categoryDetails={categoryDetails}
+      testTypeDetails={testTypeDetails}
       onSaved={() => setSession((current) => current + 1)}
     />
   )
 }
 
 function InvoiceEntryForm({
-  categoryDetails,
+  testTypeDetails,
   onSaved,
 }: {
-  categoryDetails: CategoryDetailsFields
+  testTypeDetails: TestTypeDetailsFields
   onSaved: () => void
 }) {
   const router = useRouter()
@@ -97,15 +95,15 @@ function InvoiceEntryForm({
     defaultValues: { ...emptyInvoiceValues, delivery_at: defaultDeliveryAt() },
   })
   const lines = useWatch({ control: form.control, name: "items" })
-  const detailCategories = invoiceCategories(lines).filter(
-    (category) => categoryDetails[category] !== undefined
+  const detailTestTypes = recordTestTypes(lines).filter(
+    (testType) => testTypeDetails[testType] !== undefined
   )
-  const hasDetails = detailCategories.length > 0
+  const hasDetails = detailTestTypes.length > 0
 
   // Details belong to the items that ask for them; without such items none are sent.
   useEffect(() => {
     if (!hasDetails) {
-      form.setValue("category_details", {})
+      form.setValue("test_type_details", {})
     }
   }, [hasDetails, form])
 
@@ -131,7 +129,8 @@ function InvoiceEntryForm({
           }
           const field = hasErrorCode(error, InvoiceErrorCode.InvoiceNoTaken)
             ? "invoice_no"
-            : hasErrorCode(error, InvoiceErrorCode.PaidAmountExceedsPayable)
+            : hasErrorCode(error, InvoiceErrorCode.PaidAmountExceedsPayable) ||
+                hasErrorCode(error, InvoiceErrorCode.DueNotAllowed)
               ? "paid_amount"
               : null
           if (field !== null) {
@@ -191,12 +190,12 @@ function InvoiceEntryForm({
           </CardContent>
         </Card>
 
-        {detailCategories.map((category) => (
-          <Card key={category}>
+        {detailTestTypes.map((testType) => (
+          <Card key={testType}>
             <CardHeader>
-              <CardTitle>{testItemCategoryLabels[category]}</CardTitle>
+              <CardTitle>{testTypeLabels[testType]}</CardTitle>
             </CardHeader>
-            <CardContent>{categoryDetails[category]}</CardContent>
+            <CardContent>{testTypeDetails[testType]}</CardContent>
           </Card>
         ))}
 
