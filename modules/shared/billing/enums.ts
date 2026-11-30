@@ -11,6 +11,54 @@ export const billingStatusLabels: Record<BillingStatus, string> = {
 }
 
 /**
+ * Mirrors the backend `Modules\Shared\Billing\Enums\PaymentMethod`. Cash is taken at the counter
+ * (a due is allowed); Online is paid through a link texted to the patient and prints only once
+ * fully paid.
+ */
+export const PaymentMethod = {
+  Cash: "cash",
+  Online: "online",
+} as const
+export type PaymentMethod = (typeof PaymentMethod)[keyof typeof PaymentMethod]
+
+export const paymentMethodLabels: Record<PaymentMethod, string> = {
+  cash: "Cash",
+  online: "Online Payment",
+}
+
+/**
+ * Mirrors the backend `Modules\Shared\Billing\Enums\PaymentStatus`. Cash bills are `paid` or
+ * `due`; online bills go `awaiting_payment` → `partially_paid` / `paid`, or `link_expired`.
+ */
+export const PaymentStatus = {
+  Paid: "paid",
+  Due: "due",
+  AwaitingPayment: "awaiting_payment",
+  PartiallyPaid: "partially_paid",
+  LinkExpired: "link_expired",
+} as const
+export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus]
+
+export const paymentStatusLabels: Record<PaymentStatus, string> = {
+  paid: "Paid",
+  due: "Due",
+  awaiting_payment: "Awaiting payment",
+  partially_paid: "Partially paid",
+  link_expired: "Link expired",
+}
+
+/**
+ * Mirrors the backend `Modules\Shared\Billing\Enums\InvoiceAction`: the buttons a saved bill
+ * offers (`allowed_actions`). The backend decides them; the UI only renders them.
+ */
+export const InvoiceAction = {
+  Print: "print",
+  Refresh: "refresh",
+  ResendLink: "resend_link",
+} as const
+export type InvoiceAction = (typeof InvoiceAction)[keyof typeof InvoiceAction]
+
+/**
  * Mirrors the backend `Modules\Shared\Billing\Enums\PatientType`. Values must match exactly.
  * Labels, fields and discount policies come from `GET /api/billing/patient-types`.
  */

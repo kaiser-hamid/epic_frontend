@@ -18,7 +18,7 @@ import {
   MaritalStatus,
   PatientTitle,
 } from "@/modules/shared/patient/enums"
-import { PatientType } from "@/modules/shared/billing/enums"
+import { PatientType, PaymentMethod } from "@/modules/shared/billing/enums"
 import type { Patient } from "@/modules/shared/patient/types"
 import { TestType } from "@/modules/shared/test-catalog/enums"
 import type { TestItem } from "@/modules/shared/test-catalog/types"
@@ -80,10 +80,8 @@ export function patientFormValues(patient: Patient): NewPatientValues {
 
 /** One test line. The quantity is not entered: every line is billed as 1 (see `billedLines`). */
 export const testLineSchema = z.object({
-  /** Unset on a row with no test picked; a row left empty is ignored. */
+  /** Unset on a row with no test picked; such a row is ignored. */
   test_item_id: id("Select a test.").optional(),
-  /** Item ID or name text typed without picking a test; display only, never sent. */
-  typed: z.boolean().optional(),
   /** The looked-up item, for display (department, rate, test type) only; never sent. */
   item: z.custom<TestItem>().optional(),
 })
@@ -91,19 +89,11 @@ export const testLineSchema = z.object({
 export type TestLineValues = z.infer<typeof testLineSchema>
 
 /**
- * Picking a test on the last row adds the next row, so an empty row is normal and is skipped.
- * A row with typed text still needs its test picked, and the bill needs at least one test.
+ * Picking a test on the last row adds the next row, so a row without a picked test is normal: it
+ * is ignored (even with text typed in it) and only picked tests are sent. The bill needs at least
+ * one test.
  */
 const testLinesSchema = z.array(testLineSchema).superRefine((lines, ctx) => {
-  lines.forEach((line, index) => {
-    if (line.test_item_id === undefined && line.typed) {
-      ctx.addIssue({
-        code: "custom",
-        path: [index, "test_item_id"],
-        message: "Select a test.",
-      })
-    }
-  })
   if (lines.every((line) => line.test_item_id === undefined)) {
     ctx.addIssue({
       code: "custom",
@@ -174,7 +164,9 @@ export const invoiceSchema = z
     discount_doctor_id: id("Select a doctor.").optional(),
     discount_policy_id: id("Select a discount.").optional(),
     delivery_at: deliveryAt,
-    /** Taka the patient pays now; follows the payable until edited. Sent in paisa. */
+    /** Cash (default) or Online Payment; online takes nothing at the counter. */
+    payment_method: z.enum(PaymentMethod),
+    /** Taka the patient pays now; follows the payable until edited. Sent in paisa (0 when online). */
     paid_amount: wholeNumber(0, MAX_TAKA),
     /** Taka handed over, only to show the change; never sent. */
     given_amount: wholeNumber(0, MAX_TAKA).optional(),
@@ -247,6 +239,7 @@ export const emptyInvoiceValues: InvoiceValues = {
   discount_reference_code: "",
   corporate_patient_id: "",
   delivery_at: "",
+  payment_method: PaymentMethod.Cash,
   paid_amount: undefined as unknown as number,
   test_type_details: {},
 }

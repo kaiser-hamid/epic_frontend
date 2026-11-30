@@ -50,6 +50,7 @@ const values: InvoiceValues = {
   discount_reference_code: "",
   corporate_patient_id: "",
   delivery_at: "2026-11-09T19:00",
+  payment_method: "cash",
   paid_amount: 7120,
   given_amount: 7500,
   test_type_details: { care_type: "daycare" },
@@ -57,7 +58,9 @@ const values: InvoiceValues = {
 
 /** Round-trips through JSON like the request body, so `undefined` keys disappear. */
 function body(input: InvoiceValues) {
-  return JSON.parse(JSON.stringify(toCreateInvoicePayload(input, "key-1")))
+  return JSON.parse(
+    JSON.stringify(toCreateInvoicePayload(input, "key-1", ["blood_bank"]))
+  )
 }
 
 describe("toCreateInvoicePayload", () => {
@@ -81,6 +84,17 @@ describe("toCreateInvoicePayload", () => {
     expect(sent).not.toHaveProperty("given_amount")
   })
 
+  it("sends the payment method, and nothing paid at the counter for an online bill", () => {
+    expect(body(values)).toMatchObject({
+      payment_method: "cash",
+      paid_amount: 712000,
+    })
+    expect(body({ ...values, payment_method: "online" })).toMatchObject({
+      payment_method: "online",
+      paid_amount: 0,
+    })
+  })
+
   it("sends only patient_id for a found patient and drops the doctor on a self referral", () => {
     const sent = body({
       ...values,
@@ -92,10 +106,14 @@ describe("toCreateInvoicePayload", () => {
     expect(sent.referral).not.toHaveProperty("doctor_id")
   })
 
-  it("sends test type details only when an item that opens a record is on the bill, without empty values", () => {
+  it("sends test type details (Care of) only when a Blood Bank item that opens a case is on the bill, without empty values", () => {
     expect(body(values)).not.toHaveProperty("test_type_details")
     expect(
       body({ ...values, items: [{ test_item_id: 31, item: bloodBankCharge }] })
+    ).not.toHaveProperty("test_type_details")
+    // A lab item opens its own record but takes no details.
+    expect(
+      body({ ...values, items: [{ test_item_id: 12, item: generalItem }] })
     ).not.toHaveProperty("test_type_details")
 
     const items = [

@@ -26,8 +26,13 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value"
 import {
   BillingStatus,
   billingStatusLabels,
+  InvoiceAction,
+  PaymentStatus,
+  paymentStatusLabels,
 } from "@/modules/shared/billing/enums"
 import { InvoiceRowActions } from "@/modules/shared/billing/invoices/components/invoice-print-actions"
+import { PaymentMethodBadge } from "@/modules/shared/billing/invoices/components/payment-method-badge"
+import { PaymentStatusBadge } from "@/modules/shared/billing/invoices/components/payment-status-badge"
 import { useInvoices } from "@/modules/shared/billing/invoices/queries"
 import {
   invoiceSortableColumns,
@@ -89,12 +94,22 @@ const columns = helper.columns([
   }),
   helper.accessor("due_amount", {
     header: () => <span className="block text-right">Due</span>,
-    cell: (info) =>
-      info.getValue() === 0 ? (
-        <span className="block text-right text-muted-foreground">Paid</span>
-      ) : (
-        <Money paisa={info.getValue()} className="block text-right" />
-      ),
+    // Amounts only; the Payment status column says whether it is paid.
+    cell: (info) => (
+      <Money paisa={info.getValue()} className="block text-right" />
+    ),
+  }),
+  helper.accessor("payment_status", {
+    header: () => <span className="block text-center">Payment status</span>,
+    cell: (info) => (
+      <div className="flex justify-center">
+        <PaymentStatusBadge status={info.getValue()} />
+      </div>
+    ),
+  }),
+  helper.accessor("payment_method", {
+    header: "Payment method",
+    cell: (info) => <PaymentMethodBadge method={info.getValue()} />,
   }),
   helper.accessor("status", {
     header: "Status",
@@ -116,6 +131,7 @@ const columns = helper.columns([
       <InvoiceRowActions
         invoiceId={row.original.id}
         invoiceNo={row.original.invoice_no}
+        printable={row.original.allowed_actions.includes(InvoiceAction.Print)}
       />
     ),
   }),
@@ -131,6 +147,7 @@ export function InvoiceTable() {
       search: parseAsString,
       invoice_no: parseAsString,
       test_type: parseAsStringLiteral(Object.values(TestType)),
+      payment_status: parseAsStringLiteral(Object.values(PaymentStatus)),
     },
     { history: "replace" }
   )
@@ -161,6 +178,7 @@ export function InvoiceTable() {
       search: filters.search,
       invoice_no: filters.invoice_no,
       test_type: filters.test_type,
+      payment_status: filters.payment_status,
     },
     sort,
     page,
@@ -205,6 +223,28 @@ export function InvoiceTable() {
             {Object.values(TestType).map((testType) => (
               <SelectItem key={testType} value={testType}>
                 {testTypeLabels[testType]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {/* "Awaiting payment" finds the online bills not paid yet. */}
+        <Select
+          value={filters.payment_status ?? ALL}
+          onValueChange={(value) => {
+            setFilters({
+              payment_status: value === ALL ? null : (value as PaymentStatus),
+            })
+            resetPage()
+          }}
+        >
+          <SelectTrigger className="sm:w-44" aria-label="Payment status">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>All payments</SelectItem>
+            {Object.values(PaymentStatus).map((status) => (
+              <SelectItem key={status} value={status}>
+                {paymentStatusLabels[status]}
               </SelectItem>
             ))}
           </SelectContent>

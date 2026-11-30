@@ -4,8 +4,8 @@ import { formatDateTime, formatTaka } from "@/lib/format"
 
 describe("formatTaka", () => {
   it("formats integer paisa with lakh grouping", () => {
-    expect(formatTaka(12345650)).toBe("৳1,23,456.50")
-    expect(formatTaka(-5)).toBe("-৳0.05")
+    expect(formatTaka(12345650)).toBe("1,23,456.50")
+    expect(formatTaka(-5)).toBe("-0.05")
   })
 
   it("rejects non-integer money", () => {

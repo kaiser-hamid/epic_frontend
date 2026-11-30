@@ -1,4 +1,5 @@
-import { ErrorCode } from "@/lib/api-error"
+import { ErrorCode, errorMessage, hasErrorCode } from "@/lib/api-error"
+import { formatTaka } from "@/lib/format"
 
 /** Bill error codes (backend `errorCode()` values). */
 export const InvoiceErrorCode = {
@@ -9,7 +10,32 @@ export const InvoiceErrorCode = {
   PaidAmountExceedsPayable: "PAID_AMOUNT_EXCEEDS_PAYABLE",
   ModuleNotEnabledForBranch: "MODULE_NOT_ENABLED_FOR_BRANCH",
   ServicesNotCombinable: "SERVICES_NOT_COMBINABLE",
+  OnlinePaymentIncomplete: "ONLINE_PAYMENT_INCOMPLETE",
+  PaymentLinkNotAllowed: "PAYMENT_LINK_NOT_ALLOWED",
+  PaymentGatewayUnavailable: "PAYMENT_GATEWAY_UNAVAILABLE",
 } as const
+
+/**
+ * `ONLINE_PAYMENT_INCOMPLETE` names both amounts, taken from the error's context (paisa); other
+ * errors use `invoiceErrorMessages`.
+ */
+export function invoiceErrorText(error: unknown): string {
+  if (
+    hasErrorCode(error, InvoiceErrorCode.OnlinePaymentIncomplete) &&
+    typeof error.context.paid_amount === "number" &&
+    typeof error.context.due_amount === "number"
+  ) {
+    return onlinePaymentIncompleteText(
+      error.context.paid_amount,
+      error.context.due_amount
+    )
+  }
+  return errorMessage(error, invoiceErrorMessages)
+}
+
+export function onlinePaymentIncompleteText(paid: number, due: number): string {
+  return `${formatTaka(paid)} paid, ${formatTaka(due)} due. Online invoices cannot be printed with a due amount.`
+}
 
 export const invoiceErrorMessages: Partial<Record<string, string>> = {
   [InvoiceErrorCode.DiscountPolicyNotAllowed]:
@@ -25,6 +51,12 @@ export const invoiceErrorMessages: Partial<Record<string, string>> = {
     "This branch does not run a blood bank, so Blood Bank tests cannot be billed here.",
   [InvoiceErrorCode.ServicesNotCombinable]:
     "One bill, one Blood Bank service: Autologous PRP or Therapeutic Phlebotomy is billed on its own, without components or another procedure.",
+  [InvoiceErrorCode.OnlinePaymentIncomplete]:
+    "This online invoice is not fully paid yet, so it can't be printed.",
+  [InvoiceErrorCode.PaymentLinkNotAllowed]:
+    "This invoice is already paid; no payment link is needed.",
+  [InvoiceErrorCode.PaymentGatewayUnavailable]:
+    "The payment gateway is not reachable right now. Try again in a moment.",
   INVALID_QUERY: "This list filter is not supported.",
   [ErrorCode.Forbidden]: "You don't have access to this bill.",
 }

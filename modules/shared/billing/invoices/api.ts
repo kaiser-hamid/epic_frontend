@@ -6,7 +6,7 @@ import type {
 } from "@/lib/api-types"
 import { localDateTimeToIso } from "@/lib/format"
 import { emptyToNull } from "@/lib/utils"
-import type { PatientType } from "@/modules/shared/billing/enums"
+import { PaymentMethod, type PatientType } from "@/modules/shared/billing/enums"
 import {
   recordTestTypes,
   type InvoiceValues,
@@ -20,6 +20,7 @@ import type {
   InvoiceQuote,
   PatientTypeOption,
 } from "@/modules/shared/billing/invoices/types"
+import type { TestType } from "@/modules/shared/test-catalog/enums"
 
 const basePath = "/api/billing"
 
@@ -116,17 +117,22 @@ export function billedLines(lines: readonly Partial<TestLineValues>[]) {
  * Form values → request body. Sends exactly one of `patient_id` (found by phone) / `patient`,
  * test lines without their display-only `item`, no `doctor_id` on a self referral, the typed
  * invoice no only when given, the patient type's fields only when filled (the form clears them
- * when the type changes), and `test_type_details` only when an item that opens a module record
- * is on the bill (empty values dropped, so the server reports what is missing). Empty optional
- * numbers stay `undefined` and are dropped from the JSON. The paid taka go as paisa and the
- * delivery time as UTC ISO 8601; "Given" is never sent.
+ * when the type changes), and `test_type_details` only when an item that opens the record of a
+ * test type in `detailTestTypes` is on the bill: today a Blood Bank process item, whose case
+ * takes "Care of" (empty values dropped, so the server reports what is missing). Lab or imaging
+ * items open their own record but take no details, and Blood Bank charges open nothing. Empty
+ * optional numbers stay `undefined` and are dropped from the JSON. The paid taka go as paisa
+ * and the delivery time as UTC ISO 8601; "Given" is never sent.
  */
 export function toCreateInvoicePayload(
   values: InvoiceValues,
-  idempotencyKey: string
+  idempotencyKey: string,
+  detailTestTypes: readonly TestType[]
 ) {
   const { referral } = values
-  const opensRecord = recordTestTypes(values.items).length > 0
+  const takesDetails = recordTestTypes(values.items).some((testType) =>
+    detailTestTypes.includes(testType)
+  )
 
   return {
     idempotency_key: idempotencyKey,
@@ -150,8 +156,13 @@ export function toCreateInvoicePayload(
     discount_doctor_id: values.discount_doctor_id,
     discount_policy_id: values.discount_policy_id,
     delivery_at: localDateTimeToIso(values.delivery_at),
-    paid_amount: values.paid_amount * 100,
-    test_type_details: opensRecord
+    payment_method: values.payment_method,
+    // An online bill is paid through its link, never at the counter.
+    paid_amount:
+      values.payment_method === PaymentMethod.Online
+        ? 0
+        : values.paid_amount * 100,
+    test_type_details: takesDetails
       ? Object.fromEntries(
           Object.entries(values.test_type_details).filter(
             ([, value]) => value !== undefined && value !== ""
@@ -165,6 +176,8 @@ export type CreateInvoiceInput = {
   values: InvoiceValues
   /** One per form session: a resubmit returns the bill already saved instead of a second one. */
   idempotencyKey: string
+  /** The test types whose module adds bill fields (Blood Bank: "Care of"). */
+  detailTestTypes: readonly TestType[]
 }
 
 /**
@@ -174,10 +187,34 @@ export type CreateInvoiceInput = {
 export async function createInvoice({
   values,
   idempotencyKey,
+  detailTestTypes,
 }: CreateInvoiceInput): Promise<Invoice> {
   const response = await apiClient.post<ResourceResponse<Invoice>>(
     `${basePath}/invoices`,
-    toCreateInvoicePayload(values, idempotencyKey)
+    toCreateInvoicePayload(values, idempotencyKey, detailTestTypes)
+  )
+  return response.data.data
+}
+
+/**
+ * Asks the payment gateway live what an online bill has received and returns the bill as now
+ * recorded (`paid`, `partially_paid`, or unchanged when nothing arrived). Throttled to 6 a minute
+ * per user (`TOO_MANY_ATTEMPTS`).
+ */
+export async function refreshInvoicePayment(id: number): Promise<Invoice> {
+  const response = await apiClient.post<ResourceResponse<Invoice>>(
+    `${basePath}/invoices/${id}/payment/refresh`
+  )
+  return response.data.data
+}
+
+/**
+ * Texts the patient a fresh payment link for an online bill still due (an expired one waits for
+ * payment again). `PAYMENT_LINK_NOT_ALLOWED` once it is paid.
+ */
+export async function resendPaymentLink(id: number): Promise<Invoice> {
+  const response = await apiClient.post<ResourceResponse<Invoice>>(
+    `${basePath}/invoices/${id}/payment/link`
   )
   return response.data.data
 }
@@ -187,7 +224,8 @@ export type PrintInvoiceInput = { id: number; reprintReason?: string }
 /**
  * Logs the print and returns the bill PDF: the Customer Copy, the Lab Copy (Lab and Outsourcing items), then
  * a Non-Lab Copy per other department, each with its room in the branch. The first print is the "Original Copy"; later ones are "Duplicate Copy" and
- * answer `REPRINT_REASON_REQUIRED` without a reason.
+ * answer `REPRINT_REASON_REQUIRED` without a reason. An online bill not yet fully paid answers
+ * `ONLINE_PAYMENT_INCOMPLETE` (with `paid_amount` and `due_amount` in the context).
  */
 export async function printInvoice({
   id,

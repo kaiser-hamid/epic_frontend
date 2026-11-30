@@ -4,6 +4,7 @@ import { addYears } from "date-fns"
 import { useEffect, useState } from "react"
 import { Controller, useFormContext, useWatch } from "react-hook-form"
 
+import { ChoiceGroup, type ChoiceOption } from "@/components/choice-group"
 import { DateTimePicker } from "@/components/date-time-picker"
 import { Money } from "@/components/money"
 import { NumberInput } from "@/components/number-input"
@@ -13,8 +14,13 @@ import {
   FieldDescription,
   FieldError,
   FieldLabel,
+  FieldTitle,
 } from "@/components/ui/field"
 import { cn } from "@/lib/utils"
+import {
+  PaymentMethod,
+  paymentMethodLabels,
+} from "@/modules/shared/billing/enums"
 import { useInvoiceFormQuote } from "@/modules/shared/billing/invoices/components/invoice-totals"
 import {
   MAX_TAKA,
@@ -60,12 +66,84 @@ export function InvoiceDeliveryField() {
   )
 }
 
+const paymentMethodOptions = [
+  {
+    value: PaymentMethod.Cash,
+    label: paymentMethodLabels.cash,
+    tone: "success",
+  },
+  {
+    value: PaymentMethod.Online,
+    label: paymentMethodLabels.online,
+    tone: "info",
+  },
+] as const satisfies readonly ChoiceOption<PaymentMethod>[]
+
+/**
+ * Payment method (Cash by default), then for Cash the counter's Paid, Given and Change. An online
+ * bill takes nothing at the counter: the patient pays through a link texted to their phone, and
+ * the bill prints once the payment is in.
+ */
+export function InvoicePaymentFields() {
+  const { control } = useFormContext<InvoiceValues>()
+  const method = useWatch({ control, name: "payment_method" })
+
+  return (
+    <div className="flex flex-col gap-4">
+      <PaymentMethodField />
+      {method === PaymentMethod.Online ? (
+        <p className="text-sm text-muted-foreground">
+          The patient pays through a payment link sent by SMS to the
+          patient&apos;s phone. The invoice prints once the full payment is
+          received.
+        </p>
+      ) : (
+        <CashPaymentFields />
+      )}
+    </div>
+  )
+}
+
+function PaymentMethodField() {
+  const { control, setValue } = useFormContext<InvoiceValues>()
+
+  return (
+    <Controller
+      name="payment_method"
+      control={control}
+      render={({ field, fieldState }) => (
+        <Field data-invalid={fieldState.invalid}>
+          <FieldTitle id="payment_method_label">Payment method</FieldTitle>
+          <ChoiceGroup
+            id="payment_method"
+            ref={field.ref}
+            value={field.value}
+            onChange={(next) => {
+              field.onChange(next)
+              // Online takes nothing at the counter; Cash refills the payable when shown again.
+              if (next === PaymentMethod.Online) {
+                setValue("paid_amount", 0, { shouldValidate: true })
+                setValue("given_amount", undefined)
+              }
+            }}
+            onBlur={field.onBlur}
+            options={paymentMethodOptions}
+            invalid={fieldState.invalid}
+            aria-labelledby="payment_method_label"
+          />
+          <FieldError errors={[fieldState.error]} />
+        </Field>
+      )}
+    />
+  )
+}
+
 /**
  * Paid amount, Given and Change on one line, in whole taka. Paid follows the server's payable
  * until the user types in it; Change is Given − Paid. Only Paid is saved; Given and Change help
  * the counter count the cash. The due shows with the totals.
  */
-export function InvoicePaymentFields() {
+function CashPaymentFields() {
   const { control, setValue, getFieldState } = useFormContext<InvoiceValues>()
   const { shown } = useInvoiceFormQuote()
   const [paidEdited, setPaidEdited] = useState(false)

@@ -6,7 +6,8 @@ export const APP_TIMEZONE = "Asia/Dhaka"
 const groupFormatter = new Intl.NumberFormat("en-IN")
 
 /**
- * Integer paisa → "৳1,23,456.50". Integer math only; never converts money to a float.
+ * Integer paisa → "1,23,456.50" (no currency sign). Integer math only; never converts money to a
+ * float.
  */
 export function formatTaka(paisa: number): string {
   if (!Number.isSafeInteger(paisa)) {
@@ -18,7 +19,7 @@ export function formatTaka(paisa: number): string {
   const taka = Math.trunc(absolute / 100)
   const remainder = String(absolute % 100).padStart(2, "0")
 
-  return `${sign}৳${groupFormatter.format(taka)}.${remainder}`
+  return `${sign}${groupFormatter.format(taka)}.${remainder}`
 }
 
 function inAppTimezone(value: string | Date): TZDate {

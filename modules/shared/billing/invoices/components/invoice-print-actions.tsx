@@ -12,7 +12,10 @@ import { Spinner } from "@/components/ui/spinner"
 import { ErrorCode, errorMessage, hasErrorCode } from "@/lib/api-error"
 import { openPdf } from "@/lib/open-pdf"
 import { sendInvoiceToPrinter } from "@/modules/shared/billing/invoices/components/send-invoice"
-import { invoiceErrorMessages } from "@/modules/shared/billing/invoices/error-messages"
+import {
+  invoiceErrorMessages,
+  invoiceErrorText,
+} from "@/modules/shared/billing/invoices/error-messages"
 import {
   usePreviewInvoice,
   usePrintInvoice,
@@ -56,7 +59,7 @@ function useInvoicePrinting({ invoiceId, invoiceNo }: InvoiceRef) {
             setAskReason(true)
             return
           }
-          toast.error(errorMessage(error, invoiceErrorMessages))
+          toast.error(invoiceErrorText(error))
         },
       }
     )
@@ -103,9 +106,15 @@ function useInvoicePrinting({ invoiceId, invoiceNo }: InvoiceRef) {
   }
 }
 
-/** Bill page header: Preview and (with the print permission) Print. */
-export function InvoicePrintButtons(invoice: InvoiceRef) {
-  const canPrint = useCan(SharedPermission.BillingPrint)
+/**
+ * `printable`: the backend offers Print for the bill now (`allowed_actions`); an online bill not
+ * yet fully paid only previews.
+ */
+type PrintableInvoiceRef = InvoiceRef & { printable: boolean }
+
+/** Bill page header: Preview and (with the print permission, once printable) Print. */
+export function InvoicePrintButtons(invoice: PrintableInvoiceRef) {
+  const canPrint = useCan(SharedPermission.BillingPrint) && invoice.printable
   const { print, preview, isPrinting, isPreviewing, reasonDialog } =
     useInvoicePrinting(invoice)
 
@@ -131,9 +140,9 @@ export function InvoicePrintButtons(invoice: InvoiceRef) {
   )
 }
 
-/** Bill list row menu: View, Preview and (with the print permission) Print duplicate. */
-export function InvoiceRowActions(invoice: InvoiceRef) {
-  const canPrint = useCan(SharedPermission.BillingPrint)
+/** Bill list row menu: View, Preview and (with the print permission, once printable) Print duplicate. */
+export function InvoiceRowActions(invoice: PrintableInvoiceRef) {
+  const canPrint = useCan(SharedPermission.BillingPrint) && invoice.printable
   const { print, preview, reasonDialog } = useInvoicePrinting(invoice)
 
   return (

@@ -1,7 +1,10 @@
 import type {
   BillingStatus,
+  InvoiceAction,
   PatientType,
   PatientTypeField,
+  PaymentMethod,
+  PaymentStatus,
 } from "@/modules/shared/billing/enums"
 import type { Patient } from "@/modules/shared/patient/types"
 import type {
@@ -89,10 +92,16 @@ export type Invoice = {
   /** Signed. */
   rounding_amount: number
   amount: number
-  /** Paid at the counter when billed. */
+  /** Paid so far: at the counter (cash), or as reported by the payment gateway (online). */
   paid_amount: number
   /** `amount` − `paid_amount`. */
   due_amount: number
+  payment_method: PaymentMethod
+  payment_status: PaymentStatus
+  /** The gateway's transaction number once an online payment arrived. */
+  gateway_transaction_no: string | null
+  /** The buttons the bill offers now, decided by the backend from its payment status. */
+  allowed_actions: InvoiceAction[]
   billed_at: string
   /** When the reports will be ready; null only on bills saved before it was asked. */
   delivery_at: string | null
@@ -159,6 +168,8 @@ export type InvoiceFilters = {
   /** `YYYY-MM-DD`, inclusive. */
   billed_from?: string | null
   billed_to?: string | null
+  /** `awaiting_payment` finds the online bills not paid yet. */
+  payment_status?: PaymentStatus | null
 }
 
 /** Sorts the backend allows. Column ids in the table use the same names. */

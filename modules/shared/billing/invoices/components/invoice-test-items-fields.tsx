@@ -27,11 +27,13 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { formatTaka } from "@/lib/format"
+import { useInvoiceFormQuote } from "@/modules/shared/billing/invoices/components/invoice-totals"
 import {
   opensBloodBankCase,
   type InvoiceValues,
   type TestLineValues,
 } from "@/modules/shared/billing/invoices/schemas"
+import type { InvoiceQuote } from "@/modules/shared/billing/invoices/types"
 import { testTypeLabels } from "@/modules/shared/test-catalog/enums"
 import { useTestItemLookup } from "@/modules/shared/test-catalog/queries"
 import type { TestItem } from "@/modules/shared/test-catalog/types"
@@ -43,9 +45,28 @@ function lineAmount(line: Partial<TestLine> | undefined): number | null {
   return line?.item ? line.item.rate : null
 }
 
+/** The discount the server's quote gives one test: its percent (0 without a discount policy) and paisa. */
+type LineDiscount = { percent: number; amount: number }
+
+function lineDiscount(
+  quotedLines: ReadonlyMap<number, InvoiceQuote["items"][number]>,
+  testItemId: number | undefined
+): LineDiscount | undefined {
+  const quoted =
+    testItemId === undefined ? undefined : quotedLines.get(testItemId)
+  return quoted === undefined
+    ? undefined
+    : {
+        percent: quoted.discount_percent ?? 0,
+        amount: quoted.discount_amount,
+      }
+}
+
 /**
  * Tests billed on the invoice. Item ID (code) and name search the catalog; the other
  * columns are read-only. Amounts preview the catalog rate; the totals are the server's.
+ * Disc(%) and Disc(Amt) show the discount the server's quote gives each test, for information
+ * only: the Amount stays the rate.
  *
  * General and Blood Bank items may share one bill. With a Blood Bank item on it, saving also
  * opens the Blood Bank case for those items.
@@ -56,6 +77,10 @@ export function InvoiceTestItemsFields() {
   const lines = useWatch({ control, name: "items" })
   const itemsError = formState.errors.items
   const hasBloodBank = opensBloodBankCase(lines)
+  const { shown: quote } = useInvoiceFormQuote()
+  const quotedLines = new Map(
+    (quote?.items ?? []).map((line) => [line.test_item_id, line])
+  )
 
   function addTest() {
     items.append(
@@ -91,6 +116,8 @@ export function InvoiceTestItemsFields() {
             <TableHead>Qty</TableHead>
             <TableHead>Delivery status</TableHead>
             <TableHead>Delivery time</TableHead>
+            <TableHead className="text-right">Disc(%)</TableHead>
+            <TableHead className="text-right">Disc(Amt)</TableHead>
             <TableHead className="text-right">Amount</TableHead>
             <TableHead className="w-10">
               <span className="sr-only">Actions</span>
@@ -104,6 +131,7 @@ export function InvoiceTestItemsFields() {
               index={index}
               // Tests on the other rows are not offered again; this row's own may stay.
               otherLines={lines.filter((_, other) => other !== index)}
+              discount={lineDiscount(quotedLines, lines[index]?.test_item_id)}
               canRemove={items.fields.length > 1}
               isLast={index === items.fields.length - 1}
               onAdd={addTest}
@@ -162,6 +190,7 @@ function matchesPicked(lines: Partial<TestLine>[], search: string): boolean {
 function TestLineRow({
   index,
   otherLines,
+  discount,
   canRemove,
   isLast,
   onAdd,
@@ -169,6 +198,8 @@ function TestLineRow({
 }: {
   index: number
   otherLines: Partial<TestLine>[]
+  /** From the server's quote; shown only, the Amount stays the catalog rate. Undefined until quoted. */
+  discount: LineDiscount | undefined
   canRemove: boolean
   isLast: boolean
   /** Appends a row and focuses its Item ID. */
@@ -219,11 +250,7 @@ function TestLineRow({
   function edit(next: { code: string; name: string }) {
     setCode(next.code)
     setItemName(next.name)
-    // Typed but not picked: the row needs a test; an empty row is skipped.
-    setValue(
-      `items.${index}.typed`,
-      next.code.trim() !== "" || next.name.trim() !== ""
-    )
+    // Editing a picked test unpicks it; a row without a picked test is ignored on save.
     if (item) {
       setValue(itemPath, undefined)
       onChange(undefined)
@@ -306,6 +333,20 @@ function TestLineRow({
       </TableCell>
       <TableCell className="min-w-36">
         <ReadonlyInput aria-label={`${rowLabel} delivery time`} value={null} />
+      </TableCell>
+      <TableCell className="min-w-20">
+        <ReadonlyInput
+          aria-label={`${rowLabel} discount percent`}
+          className="text-right tabular-nums"
+          value={item && discount ? `${discount.percent}%` : null}
+        />
+      </TableCell>
+      <TableCell className="min-w-28">
+        <ReadonlyInput
+          aria-label={`${rowLabel} discount amount`}
+          className="text-right tabular-nums"
+          value={item && discount ? formatTaka(discount.amount) : null}
+        />
       </TableCell>
       <TableCell className="min-w-28">
         <ReadonlyInput

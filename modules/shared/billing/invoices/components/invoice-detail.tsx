@@ -24,8 +24,12 @@ import { cn } from "@/lib/utils"
 import {
   BillingStatus,
   billingStatusLabels,
+  InvoiceAction,
+  paymentMethodLabels,
 } from "@/modules/shared/billing/enums"
+import { InvoicePaymentFollowUp } from "@/modules/shared/billing/invoices/components/invoice-payment-follow-up"
 import { InvoicePrintButtons } from "@/modules/shared/billing/invoices/components/invoice-print-actions"
+import { PaymentStatusBadge } from "@/modules/shared/billing/invoices/components/payment-status-badge"
 import { useInvoice } from "@/modules/shared/billing/invoices/queries"
 import { useBreadcrumbLabel } from "@/modules/shared/layout/breadcrumbs"
 import { genderLabels } from "@/modules/shared/patient/enums"
@@ -34,7 +38,7 @@ import { testTypeLabels } from "@/modules/shared/test-catalog/enums"
 
 /** A saved invoice, read-only (no edit or cancel yet), with its preview and print actions. */
 export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
-  const query = useInvoice(invoiceId)
+  const query = useInvoice(invoiceId, { pollPayment: true })
   useBreadcrumbLabel(String(invoiceId), query.data?.invoice_no)
 
   if (query.isPending) {
@@ -72,10 +76,14 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
           </>
         }
         actions={
-          <InvoicePrintButtons
-            invoiceId={record.id}
-            invoiceNo={record.invoice_no}
-          />
+          <div className="flex flex-wrap gap-2">
+            <InvoicePaymentFollowUp invoice={record} />
+            <InvoicePrintButtons
+              invoiceId={record.id}
+              invoiceNo={record.invoice_no}
+              printable={record.allowed_actions.includes(InvoiceAction.Print)}
+            />
+          </div>
         }
       />
 
@@ -160,18 +168,28 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
                 }
               />
               <Detail
+                label="Payment method"
+                value={paymentMethodLabels[record.payment_method]}
+              />
+              <Detail
                 label="Payment"
                 value={
-                  record.due_amount === 0 ? (
-                    <Badge variant="secondary">Paid</Badge>
-                  ) : (
-                    <span className="flex items-center gap-2">
-                      <Badge variant="outline">Due</Badge>
-                      <Money paisa={record.due_amount} />
-                    </span>
-                  )
+                  <span className="flex items-center gap-2">
+                    <PaymentStatusBadge status={record.payment_status} />
+                    {record.due_amount > 0 ? (
+                      <>
+                        <Money paisa={record.due_amount} /> due
+                      </>
+                    ) : null}
+                  </span>
                 }
               />
+              {record.gateway_transaction_no ? (
+                <Detail
+                  label="Transaction no"
+                  value={record.gateway_transaction_no}
+                />
+              ) : null}
             </dl>
           </CardContent>
         </Card>

@@ -19,6 +19,7 @@ import {
 import { Spinner } from "@/components/ui/spinner"
 import { errorMessage, hasErrorCode } from "@/lib/api-error"
 import { applyServerErrors } from "@/lib/form-errors"
+import { PaymentMethod } from "@/modules/shared/billing/enums"
 import { InvoiceDiscountFields } from "@/modules/shared/billing/invoices/components/invoice-discount-fields"
 import { InvoicePatientFields } from "@/modules/shared/billing/invoices/components/invoice-patient-fields"
 import {
@@ -57,10 +58,16 @@ export type TestTypeDetailsFields = Partial<Record<TestType, React.ReactNode>>
 
 /**
  * New Bill Entry. One save registers the patient (if new) and the bill, which may mix test
- * types; with a Blood Bank process item it also opens the Blood Bank case. The saved bill is printed
- * straight away (Customer, Lab and Non-Lab Copies) for staff who may print, while the page moves
- * on to the bill. The page stays mounted when the user navigates away and back, so after a save
- * the form is remounted (new key), which drops every value and starts a new idempotency key.
+ * types; with a Blood Bank process item it also opens the Blood Bank case. Either way the page
+ * moves on to the saved bill (`/billing/invoices/{id}`), which survives a reload.
+ *
+ * - Cash ("Save & Print"): the saved bill is printed straight away (Customer, Lab and Non-Lab
+ *   Copies) for staff who may print. Only cash bills print with a due.
+ * - Online Payment ("Save Invoice"): the bill is saved and its payment link texted to the
+ *   patient. The bill page then offers Refresh Invoice and Resend Link, and Print once paid.
+ *
+ * The page stays mounted when the user navigates away and back, so after a save the form is
+ * remounted (new key), which drops every value and starts a new idempotency key.
  */
 export function InvoiceForm({
   testTypeDetails = {},
@@ -95,6 +102,10 @@ function InvoiceEntryForm({
     defaultValues: { ...emptyInvoiceValues, delivery_at: defaultDeliveryAt() },
   })
   const lines = useWatch({ control: form.control, name: "items" })
+  const paymentMethod = useWatch({
+    control: form.control,
+    name: "payment_method",
+  })
   const detailTestTypes = recordTestTypes(lines).filter(
     (testType) => testTypeDetails[testType] !== undefined
   )
@@ -112,13 +123,24 @@ function InvoiceEntryForm({
       return
     }
     createInvoice.mutate(
-      { values, idempotencyKey },
+      {
+        values,
+        idempotencyKey,
+        // Only these test types' modules (Blood Bank: "Care of") take bill details.
+        detailTestTypes: Object.keys(testTypeDetails) as TestType[],
+      },
       {
         onSuccess: (record) => {
-          toast.success(`Bill ${record.invoice_no} saved`)
-          if (canPrint) {
-            // Keeps running on the bill page; reports through toasts.
-            void printSavedInvoice(record.id, record.invoice_no)
+          if (record.payment_method === PaymentMethod.Online) {
+            toast.success(
+              `Invoice ${record.invoice_no} saved; the payment link was sent to the patient`
+            )
+          } else {
+            toast.success(`Bill ${record.invoice_no} saved`)
+            if (canPrint) {
+              // Keeps running on the bill page; reports through toasts.
+              void printSavedInvoice(record.id, record.invoice_no)
+            }
           }
           router.push(`/billing/invoices/${record.id}`)
           onSaved()
@@ -149,6 +171,13 @@ function InvoiceEntryForm({
       }
     )
   }
+
+  const saveLabel =
+    paymentMethod === PaymentMethod.Online
+      ? "Save Invoice"
+      : canPrint
+        ? "Save & Print"
+        : "Save bill"
 
   return (
     <FormProvider {...form}>
@@ -231,7 +260,7 @@ function InvoiceEntryForm({
             disabled={createInvoice.isPending || createInvoice.isSuccess}
           >
             {createInvoice.isPending ? <Spinner /> : null}
-            Save bill
+            {saveLabel}
           </Button>
         </div>
       </Form>

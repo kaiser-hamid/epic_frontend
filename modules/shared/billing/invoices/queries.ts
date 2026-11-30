@@ -16,10 +16,12 @@ import {
   previewInvoice,
   printInvoice,
   quoteInvoice,
+  refreshInvoicePayment,
+  resendPaymentLink,
   type InvoiceListParams,
   type QuoteInput,
 } from "@/modules/shared/billing/invoices/api"
-import { PatientType } from "@/modules/shared/billing/enums"
+import { InvoiceAction, PatientType } from "@/modules/shared/billing/enums"
 import type { Invoice } from "@/modules/shared/billing/invoices/types"
 import { patientKeys } from "@/modules/shared/patient/queries"
 
@@ -44,10 +46,22 @@ export function useInvoices(params: InvoiceListParams) {
   })
 }
 
-export function useInvoice(id: number) {
+/** While an online bill waits for its money (the gateway's webhook updates it), it is re-read this often. */
+export const ONLINE_PAYMENT_POLL_MS = 12_000
+
+/**
+ * One bill. `pollPayment` re-reads it every `ONLINE_PAYMENT_POLL_MS` while the backend still offers
+ * Refresh (an online bill not yet paid), and stops once it is paid.
+ */
+export function useInvoice(id: number, { pollPayment = false } = {}) {
   return useQuery({
     queryKey: invoiceKeys.detail(id),
     queryFn: () => getInvoice(id),
+    refetchInterval: (query) =>
+      pollPayment &&
+      query.state.data?.allowed_actions.includes(InvoiceAction.Refresh)
+        ? ONLINE_PAYMENT_POLL_MS
+        : false,
   })
 }
 
@@ -103,6 +117,29 @@ export function useCreateInvoice() {
       queryClient.invalidateQueries({ queryKey: patientKeys.all })
     },
   })
+}
+
+/** The returned bill replaces the cached one; lists refetch for the new payment status. */
+function useInvoicePaymentMutation(
+  mutationFn: (id: number) => Promise<Invoice>
+) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn,
+    onSuccess: (record: Invoice) => {
+      queryClient.setQueryData(invoiceKeys.detail(record.id), record)
+      queryClient.invalidateQueries({ queryKey: invoiceKeys.lists() })
+    },
+  })
+}
+
+export function useRefreshInvoicePayment() {
+  return useInvoicePaymentMutation(refreshInvoicePayment)
+}
+
+export function useResendPaymentLink() {
+  return useInvoicePaymentMutation(resendPaymentLink)
 }
 
 export function usePrintInvoice() {

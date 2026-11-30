@@ -205,7 +205,7 @@ Permissions in `Me` apply to the session branch only. Permission names come from
 | `ConfirmDialog`                | Status actions without a reason                                      |
 | `ReasonDialog`                 | Actions that require a reason (cancel, reprint, amend)               |
 | `Form`                         | Every form: Enter moves to the next field, last field submits        |
-| `<Money paisa>`                | Integer paisa → `৳1,23,456.78` (en-IN grouping)                      |
+| `<Money paisa>`                | Integer paisa → `1,23,456.78` (en-IN grouping, no currency sign)     |
 | `<DateTime>`                   | ISO string → Asia/Dhaka display                                      |
 | `<QueryError>` / `<Forbidden>` | Failed query display; 403 gets its own screen                        |
 | `applyServerErrors`            | `VALIDATION_FAILED` → form field errors                              |
