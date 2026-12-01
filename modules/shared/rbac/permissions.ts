@@ -18,6 +18,7 @@ export const SharedPermission = {
   BillingView: "sh.billing.view",
   BillingCreate: "sh.billing.create",
   BillingPrint: "sh.billing.print",
+  DoctorCreate: "sh.doctor.create",
 } as const
 
 export type SharedPermission =

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 
+import { phone as mobilePhone } from "@/lib/form-schemas"
 import {
   createUserSchema,
-  mobilePhone,
   resetPasswordSchema,
 } from "@/modules/user-management/users/schemas"
 
@@ -47,16 +47,24 @@ it("requires a designation", () => {
 })
 
 describe("mobile phone", () => {
-  it.each(["", "01712345678"])("accepts %j", (phone) => {
-    expect(mobilePhone.safeParse(phone).success).toBe(true)
-  })
-
-  it.each(["0171234567", "017123456789", "02712345678", "+8801712345678"])(
-    "rejects %s",
+  it.each(["", "01312345678", "01712345678", "01912345678"])(
+    "accepts %j",
     (phone) => {
-      expect(mobilePhone.safeParse(phone).success).toBe(false)
+      expect(mobilePhone.safeParse(phone).success).toBe(true)
     }
   )
+
+  it.each([
+    "0171234567",
+    "017123456789",
+    "02712345678",
+    "+8801712345678",
+    "01012345678",
+    "01112345678",
+    "01212345678",
+  ])("rejects %s", (phone) => {
+    expect(mobilePhone.safeParse(phone).success).toBe(false)
+  })
 })
 
 it("does not send an employee id: the backend generates it", () => {

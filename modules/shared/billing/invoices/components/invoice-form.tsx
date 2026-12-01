@@ -11,6 +11,7 @@ import { TextControl } from "@/components/form-controls"
 import { Button } from "@/components/ui/button"
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -43,7 +44,8 @@ import {
   type InvoiceValues,
 } from "@/modules/shared/billing/invoices/schemas"
 import { SharedPermission } from "@/modules/shared/rbac/permissions"
-import { useCan } from "@/modules/shared/rbac/use-can"
+import { AddDoctorButton } from "@/modules/shared/doctor/components/add-doctor-dialog"
+import { useCan, useCanAny } from "@/modules/shared/rbac/use-can"
 import {
   testTypeLabels,
   type TestType,
@@ -94,6 +96,11 @@ function InvoiceEntryForm({
   const router = useRouter()
   const createInvoice = useCreateInvoice()
   const canPrint = useCan(SharedPermission.BillingPrint)
+  // The backend lets both add a doctor (DoctorPolicy::create).
+  const canAddDoctor = useCanAny([
+    SharedPermission.DoctorCreate,
+    SharedPermission.BillingCreate,
+  ])
   // One per form session: a double click or a retry after a lost response returns the same bill.
   const [idempotencyKey] = useState(() => crypto.randomUUID())
 
@@ -199,6 +206,11 @@ function InvoiceEntryForm({
           <Card>
             <CardHeader>
               <CardTitle>Referral</CardTitle>
+              {canAddDoctor ? (
+                <CardAction>
+                  <AddDoctorButton />
+                </CardAction>
+              ) : null}
             </CardHeader>
             <CardContent>
               <InvoiceReferralFields />

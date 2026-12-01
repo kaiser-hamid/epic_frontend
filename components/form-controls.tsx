@@ -101,7 +101,7 @@ export function TextControl({
 }
 
 /**
- * Bangladeshi mobile number (`01` + 9 digits). Digits only; the format itself is checked
+ * Bangladeshi mobile number (`01`, 3–9, then 8 digits). Digits only; the format itself is checked
  * by the schema and the backend.
  */
 export function MobileControl({

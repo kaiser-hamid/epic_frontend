@@ -14,11 +14,23 @@ export const plainDate = z
   .string()
   .regex(/^$|^\d{4}-\d{2}-\d{2}$/, "Enter a valid date.")
 
-/** Digits only (the input drops anything else); "" when not given. */
+/**
+ * A Bangladeshi mobile number: `01`, an operator digit 3–9, then 8 digits (`01712345678`).
+ * Mirrors the backend `BangladeshiMobile` rule, used for every phone number.
+ */
+export const MOBILE_NUMBER = /^01[3-9]\d{8}$/
+
+export const MOBILE_NUMBER_MESSAGE =
+  "Enter an 11-digit mobile number starting with 013 to 019."
+
+/** Optional mobile number (the inputs keep digits only); "" when not given. */
 export const phone = z
   .string()
-  .regex(/^\d*$/, "Enter digits only.")
-  .max(20, "At most 20 digits.")
+  .trim()
+  .refine(
+    (value) => value === "" || MOBILE_NUMBER.test(value),
+    MOBILE_NUMBER_MESSAGE
+  )
 
 export const wholeNumber = (min: number, max: number) =>
   z

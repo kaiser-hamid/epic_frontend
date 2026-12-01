@@ -11,6 +11,7 @@ import { AutocompleteInput } from "@/components/autocomplete-input"
 import { focusNextField } from "@/components/form"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { MOBILE_NUMBER } from "@/lib/form-schemas"
 
 /**
  * "Type the number first" for the registration forms (bill entry, Add donor): Enter on the
@@ -62,11 +63,17 @@ export function PhoneLookupControl<T extends { id: number }>({
   blockedReason?: (match: T) => string | null
   onPick: (picked: T | null) => void
 }) {
-  const { control } = useFormContext<FieldValues>()
+  const { control, trigger } = useFormContext<FieldValues>()
   const {
     field: { ref, value, onChange, onBlur },
     fieldState,
   } = useController({ control, name })
+
+  /** Only a whole mobile number is looked up; the field shows what is wrong (or clears). */
+  function canSearch(phone: string): boolean {
+    void trigger(name)
+    return MOBILE_NUMBER.test(phone)
+  }
   const options: readonly (T | typeof NEW)[] | undefined =
     matches && matches.length > 0 ? [NEW, ...matches] : matches
 
@@ -78,7 +85,7 @@ export function PhoneLookupControl<T extends { id: number }>({
         ref={ref}
         type="tel"
         inputMode="numeric"
-        maxLength={20}
+        maxLength={11}
         placeholder="01XXXXXXXXX"
         disabled={disabled}
         value={typeof value === "string" ? value : ""}
@@ -86,6 +93,7 @@ export function PhoneLookupControl<T extends { id: number }>({
         onBlur={onBlur}
         onSearch={onSearch}
         searchEnabled={searchEnabled}
+        canSearch={canSearch}
         picked={disabled}
         // A new number is ordinary: no match goes straight on to the new record's fields.
         emptyMovesOn

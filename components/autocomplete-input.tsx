@@ -38,6 +38,11 @@ type AutocompleteInputProps<T> = Omit<
   picked?: boolean
   /** False when the user may not search (missing permission): Enter just moves on. */
   searchEnabled?: boolean
+  /**
+   * Checks the typed text before a search (a whole phone number). Enter on text it rejects
+   * neither searches nor moves on; the caller shows why.
+   */
+  canSearch?: (term: string) => boolean
   getKey: (item: T) => string
   /** Shown but not pickable (e.g. a donor already on the case). */
   isItemDisabled?: (item: T) => boolean
@@ -70,6 +75,7 @@ export function AutocompleteInput<T>({
   error = false,
   picked = false,
   searchEnabled = true,
+  canSearch,
   getKey,
   isItemDisabled,
   renderItem,
@@ -169,6 +175,9 @@ export function AutocompleteInput<T>({
                   return
                 }
                 event.preventDefault()
+                if (canSearch && !canSearch(term)) {
+                  return
+                }
                 onSearch(term)
                 setOpen(true)
               }}
