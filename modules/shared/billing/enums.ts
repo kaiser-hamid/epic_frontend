@@ -55,6 +55,7 @@ export const InvoiceAction = {
   Print: "print",
   Refresh: "refresh",
   ResendLink: "resend_link",
+  Cancel: "cancel",
 } as const
 export type InvoiceAction = (typeof InvoiceAction)[keyof typeof InvoiceAction]
 

@@ -198,8 +198,8 @@ export async function createInvoice({
 
 /**
  * Asks the payment gateway live what an online bill has received and returns the bill as now
- * recorded (`paid`, `partially_paid`, or unchanged when nothing arrived). Throttled to 6 a minute
- * per user (`TOO_MANY_ATTEMPTS`).
+ * recorded (`paid`, `awaiting_payment`, or `link_expired` when the link lapsed unpaid). Throttled
+ * to 6 a minute per bill (`TOO_MANY_ATTEMPTS`).
  */
 export async function refreshInvoicePayment(id: number): Promise<Invoice> {
   const response = await apiClient.post<ResourceResponse<Invoice>>(
@@ -209,12 +209,31 @@ export async function refreshInvoicePayment(id: number): Promise<Invoice> {
 }
 
 /**
- * Texts the patient a fresh payment link for an online bill still due (an expired one waits for
- * payment again). `PAYMENT_LINK_NOT_ALLOWED` once it is paid.
+ * Texts the patient the bill's payment link again (the gateway keeps one link per bill; an expired
+ * one is reopened and the bill waits for payment again). `PAYMENT_LINK_NOT_ALLOWED` once it is paid.
  */
 export async function resendPaymentLink(id: number): Promise<Invoice> {
   const response = await apiClient.post<ResourceResponse<Invoice>>(
     `${basePath}/invoices/${id}/payment/link`
+  )
+  return response.data.data
+}
+
+export type CancelInvoiceInput = { id: number; reason: string }
+
+/**
+ * Cancels a bill nothing was paid on, with a reason; an online bill's payment link is closed at the
+ * gateway first. `INVOICE_HAS_PAYMENT` when money was paid (also when the patient paid online just
+ * now; the bill is then recorded paid), `INVOICE_OPENED_RECORD` when it opened a Blood Bank case,
+ * `ONLINE_PAYMENT_IN_PROGRESS` while the patient is at the checkout. Needs `sh.billing.cancel`.
+ */
+export async function cancelInvoice({
+  id,
+  reason,
+}: CancelInvoiceInput): Promise<Invoice> {
+  const response = await apiClient.post<ResourceResponse<Invoice>>(
+    `${basePath}/invoices/${id}/cancel`,
+    { reason: reason.trim() }
   )
   return response.data.data
 }

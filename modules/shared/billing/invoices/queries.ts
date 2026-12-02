@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query"
 
 import {
+  cancelInvoice,
   createInvoice,
   getInvoice,
   listInvoices,
@@ -21,7 +22,7 @@ import {
   type InvoiceListParams,
   type QuoteInput,
 } from "@/modules/shared/billing/invoices/api"
-import { InvoiceAction, PatientType } from "@/modules/shared/billing/enums"
+import { PatientType } from "@/modules/shared/billing/enums"
 import type { Invoice } from "@/modules/shared/billing/invoices/types"
 import { patientKeys } from "@/modules/shared/patient/queries"
 
@@ -46,22 +47,14 @@ export function useInvoices(params: InvoiceListParams) {
   })
 }
 
-/** While an online bill waits for its money (the gateway's webhook updates it), it is re-read this often. */
-export const ONLINE_PAYMENT_POLL_MS = 12_000
-
 /**
- * One bill. `pollPayment` re-reads it every `ONLINE_PAYMENT_POLL_MS` while the backend still offers
- * Refresh (an online bill not yet paid), and stops once it is paid.
+ * One bill. Not polled: staff press Refresh Invoice to check an online payment (and the backend's
+ * minute sync records payments on its own).
  */
-export function useInvoice(id: number, { pollPayment = false } = {}) {
+export function useInvoice(id: number) {
   return useQuery({
     queryKey: invoiceKeys.detail(id),
     queryFn: () => getInvoice(id),
-    refetchInterval: (query) =>
-      pollPayment &&
-      query.state.data?.allowed_actions.includes(InvoiceAction.Refresh)
-        ? ONLINE_PAYMENT_POLL_MS
-        : false,
   })
 }
 
@@ -140,6 +133,27 @@ export function useRefreshInvoicePayment() {
 
 export function useResendPaymentLink() {
   return useInvoicePaymentMutation(resendPaymentLink)
+}
+
+/**
+ * The cancelled bill replaces the cached one; lists refetch for its status. When the cancel is
+ * refused because the patient paid online meanwhile, the backend recorded the payment, so the bill
+ * is refetched then too.
+ */
+export function useCancelInvoice() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: cancelInvoice,
+    onSuccess: (record: Invoice) => {
+      queryClient.setQueryData(invoiceKeys.detail(record.id), record)
+      queryClient.invalidateQueries({ queryKey: invoiceKeys.lists() })
+    },
+    onError: (_error, { id }) => {
+      queryClient.invalidateQueries({ queryKey: invoiceKeys.detail(id) })
+      queryClient.invalidateQueries({ queryKey: invoiceKeys.lists() })
+    },
+  })
 }
 
 export function usePrintInvoice() {

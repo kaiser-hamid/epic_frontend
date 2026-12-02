@@ -13,6 +13,10 @@ export const InvoiceErrorCode = {
   OnlinePaymentIncomplete: "ONLINE_PAYMENT_INCOMPLETE",
   PaymentLinkNotAllowed: "PAYMENT_LINK_NOT_ALLOWED",
   PaymentGatewayUnavailable: "PAYMENT_GATEWAY_UNAVAILABLE",
+  PaymentGatewayRejected: "PAYMENT_GATEWAY_REJECTED",
+  OnlinePaymentInProgress: "ONLINE_PAYMENT_IN_PROGRESS",
+  InvoiceHasPayment: "INVOICE_HAS_PAYMENT",
+  InvoiceOpenedRecord: "INVOICE_OPENED_RECORD",
 } as const
 
 /**
@@ -57,6 +61,14 @@ export const invoiceErrorMessages: Partial<Record<string, string>> = {
     "This invoice is already paid; no payment link is needed.",
   [InvoiceErrorCode.PaymentGatewayUnavailable]:
     "The payment gateway is not reachable right now. Try again in a moment.",
+  [InvoiceErrorCode.PaymentGatewayRejected]:
+    "The payment gateway refused this invoice. Please report it to IT.",
+  [InvoiceErrorCode.OnlinePaymentInProgress]:
+    "The patient is paying this invoice right now. Try again in a moment.",
+  [InvoiceErrorCode.InvoiceHasPayment]:
+    "Money was already paid on this invoice, so it can't be cancelled.",
+  [InvoiceErrorCode.InvoiceOpenedRecord]:
+    "This invoice opened a Blood Bank case, so it can't be cancelled.",
   INVALID_QUERY: "This list filter is not supported.",
   [ErrorCode.Forbidden]: "You don't have access to this bill.",
 }

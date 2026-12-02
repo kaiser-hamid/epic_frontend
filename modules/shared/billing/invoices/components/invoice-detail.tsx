@@ -1,5 +1,7 @@
 "use client"
 
+import { XCircleIcon } from "lucide-react"
+
 import { DateTime } from "@/components/date-time"
 import {
   DetailCardSkeleton,
@@ -8,6 +10,7 @@ import {
 import { Money } from "@/components/money"
 import { PageHeader } from "@/components/page-header"
 import { QueryError } from "@/components/query-error"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -26,6 +29,7 @@ import {
   billingStatusLabels,
   InvoiceAction,
 } from "@/modules/shared/billing/enums"
+import { InvoiceCancelButton } from "@/modules/shared/billing/invoices/components/invoice-cancel-button"
 import { InvoicePaymentFollowUp } from "@/modules/shared/billing/invoices/components/invoice-payment-follow-up"
 import { InvoicePrintButtons } from "@/modules/shared/billing/invoices/components/invoice-print-actions"
 import { PaymentMethodBadge } from "@/modules/shared/billing/invoices/components/payment-method-badge"
@@ -36,9 +40,9 @@ import { genderLabels } from "@/modules/shared/patient/enums"
 import { formatPatientAge } from "@/modules/shared/patient/format"
 import { testTypeLabels } from "@/modules/shared/test-catalog/enums"
 
-/** A saved invoice, read-only (no edit or cancel yet), with its preview and print actions. */
+/** A saved invoice, read-only (no edit yet), with its payment follow-up, cancel, preview and print actions. */
 export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
-  const query = useInvoice(invoiceId, { pollPayment: true })
+  const query = useInvoice(invoiceId)
   useBreadcrumbLabel(String(invoiceId), query.data?.invoice_no)
 
   if (query.isPending) {
@@ -78,6 +82,7 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
         actions={
           <div className="flex flex-wrap gap-2">
             <InvoicePaymentFollowUp invoice={record} />
+            <InvoiceCancelButton invoice={record} />
             <InvoicePrintButtons
               invoiceId={record.id}
               invoiceNo={record.invoice_no}
@@ -86,6 +91,19 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
           </div>
         }
       />
+
+      {record.cancellation ? (
+        <Alert variant="destructive">
+          <XCircleIcon />
+          <AlertTitle>
+            Cancelled <DateTime value={record.cancellation.cancelled_at} />
+            {record.cancellation.cancelled_by
+              ? ` by ${record.cancellation.cancelled_by.name}`
+              : ""}
+          </AlertTitle>
+          <AlertDescription>{record.cancellation.reason}</AlertDescription>
+        </Alert>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>

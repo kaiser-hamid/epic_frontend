@@ -62,6 +62,13 @@ export type InvoiceReferral = {
   referred_by_staff?: { id: number; name: string } | null
 }
 
+/** Why, when and by whom a bill was cancelled. `cancelled_by` comes on the single bill only. */
+export type InvoiceCancellation = {
+  cancelled_at: string
+  reason: string
+  cancelled_by?: { id: number; name: string } | null
+}
+
 /**
  * `InvoiceResource`. `amount` is the payable: subtotal − discount + rounding (the payable drops
  * the paisa and rounds up to the next 10 taka). Relations are present on the detail and create
@@ -75,6 +82,8 @@ export type Invoice = {
   branch_id: number
   test_types?: TestType[]
   status: BillingStatus
+  /** Null unless the bill was cancelled. */
+  cancellation: InvoiceCancellation | null
   patient_type: { value: PatientType; label: string }
   hn_card_no: string | null
   /** The corporate, director or shareholder, sister concern or vendor (name as billed). */
