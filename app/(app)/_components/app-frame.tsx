@@ -6,6 +6,7 @@ import { bloodBankNav } from "@/modules/blood-bank/nav"
 import { billingNav } from "@/modules/shared/billing/nav"
 import { AppShell } from "@/modules/shared/layout/app-shell"
 import type { NavItem } from "@/modules/shared/layout/nav"
+import { miscellaneousNav } from "@/modules/shared/miscellaneous/nav"
 import { userManagementNav } from "@/modules/user-management/nav"
 
 /**
@@ -17,6 +18,7 @@ const navItems: NavItem[] = [
   billingNav,
   bloodBankNav,
   userManagementNav,
+  miscellaneousNav,
 ]
 
 export function AppFrame({ children }: { children: React.ReactNode }) {
