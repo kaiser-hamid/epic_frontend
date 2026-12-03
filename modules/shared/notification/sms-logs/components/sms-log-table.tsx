@@ -13,6 +13,11 @@ import { DateFilter } from "@/components/list-filters"
 import { Badge } from "@/components/ui/badge"
 import { Field, FieldLabel } from "@/components/ui/field"
 import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/components/ui/hover-card"
+import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
@@ -249,16 +254,42 @@ export function SmsLogTable() {
   )
 }
 
-/** The status, with why it failed, or that it is waiting to retry after a provider outage. */
+/**
+ * The status. A failed SMS shows why on hover (error code as the title, the details below); a
+ * queued one notes that it is waiting to retry after a provider outage.
+ */
 function StatusCell({ sms }: { sms: SmsLog }) {
   const reason = [sms.error_code, sms.error_message].filter(Boolean).join(" · ")
+
+  if (
+    sms.status === SmsStatus.Failed &&
+    (sms.error_code || sms.error_message)
+  ) {
+    return (
+      <HoverCard openDelay={150} closeDelay={100}>
+        <HoverCardTrigger asChild>
+          <span
+            tabIndex={0}
+            className="inline-flex cursor-help rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <SmsStatusBadge status={sms.status} />
+          </span>
+        </HoverCardTrigger>
+        <HoverCardContent align="start" className="gap-1">
+          <div className="font-medium text-destructive">
+            {sms.error_code ?? "Failed"}
+          </div>
+          {sms.error_message ? (
+            <p className="text-muted-foreground">{sms.error_message}</p>
+          ) : null}
+        </HoverCardContent>
+      </HoverCard>
+    )
+  }
 
   return (
     <div className="flex flex-col items-start gap-1">
       <SmsStatusBadge status={sms.status} />
-      {sms.status === SmsStatus.Failed && reason ? (
-        <span className="text-xs text-destructive">{reason}</span>
-      ) : null}
       {sms.status === SmsStatus.Queued && sms.error_code ? (
         <span className="text-xs text-muted-foreground">
           Retrying (try {sms.attempts}): {reason}
