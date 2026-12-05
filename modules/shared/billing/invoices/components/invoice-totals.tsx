@@ -93,7 +93,7 @@ export function InvoiceTotals() {
       </dd>
       <dt className="text-muted-foreground">
         Discount
-        {shown?.discount_policy ? ` (${shown.discount_policy.name})` : ""}
+        {shown?.discount_policy?.requires_approval ? " (Pending Approval)" : ""}
       </dt>
       <dd className="text-right">
         − <Money paisa={shown?.discount_amount ?? 0} />
