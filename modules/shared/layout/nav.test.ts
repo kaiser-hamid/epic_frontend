@@ -43,6 +43,23 @@ describe("visibleNavItems", () => {
     expect(visibleNavItems(navItems, me([]))).toEqual([navItems[0]])
   })
 
+  it("shows a link that takes any of several permissions to a user holding one", () => {
+    const anyOf: NavItem = {
+      title: "Billing",
+      icon: ListIcon,
+      items: [
+        {
+          title: "Approvals",
+          href: "/billing/discount-approvals",
+          permission: ["a.approve", "b.approve"],
+        },
+      ],
+    }
+
+    expect(visibleNavItems([anyOf], me(["b.approve"]))).toEqual([anyOf])
+    expect(visibleNavItems([anyOf], me(["c.approve"]))).toEqual([])
+  })
+
   it("shows everything to a super admin", () => {
     expect(visibleNavItems(navItems, me([], true))).toEqual(navItems)
   })

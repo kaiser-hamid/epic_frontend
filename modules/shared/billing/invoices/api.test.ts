@@ -47,8 +47,8 @@ const values: InvoiceValues = {
   referral: { is_self_referral: false, doctor_id: 3, remark: "" },
   patient_type: "general",
   hn_card_no: "",
-  discount_reference_code: "",
-  corporate_patient_id: "",
+  discount_member_code: "",
+  remarks: "",
   delivery_at: "2026-11-09T19:00",
   payment_method: "cash",
   paid_amount: 7120,
@@ -84,15 +84,30 @@ describe("toCreateInvoicePayload", () => {
     expect(sent).not.toHaveProperty("given_amount")
   })
 
-  it("sends the payment method, and nothing paid at the counter for an online bill", () => {
-    expect(body(values)).toMatchObject({
-      payment_method: "cash",
-      paid_amount: 712000,
-    })
+  it("sends the paid amount for an online bill too: what its payment link charges", () => {
     expect(body({ ...values, payment_method: "online" })).toMatchObject({
       payment_method: "online",
-      paid_amount: 0,
+      paid_amount: 712000,
     })
+  })
+
+  it("sends only the custom discount field typed last, in paisa or basis points", () => {
+    const typed = {
+      ...values,
+      custom_discount_amount: 125.5,
+      custom_discount_percent: 12.75,
+    }
+    expect(body({ ...typed, custom_discount_by: "amount" })).toMatchObject({
+      custom_discount_amount: 12550,
+    })
+    expect(body({ ...typed, custom_discount_by: "amount" })).not.toHaveProperty(
+      "custom_discount_rate_bp"
+    )
+    const byPercent = body({ ...typed, custom_discount_by: "percent" })
+    expect(byPercent.custom_discount_rate_bp).toBe(1275)
+    expect(byPercent).not.toHaveProperty("custom_discount_amount")
+    expect(body(values)).not.toHaveProperty("custom_discount_amount")
+    expect(body(values)).not.toHaveProperty("custom_discount_rate_bp")
   })
 
   it("sends only patient_id for a found patient and drops the doctor on a self referral", () => {
@@ -136,18 +151,20 @@ describe("toCreateInvoicePayload", () => {
   it("sends the patient type with only the fields that were filled", () => {
     expect(body(values)).toMatchObject({ patient_type: "general" })
     expect(body(values)).not.toHaveProperty("hn_card_no")
+    expect(body(values)).not.toHaveProperty("discount_member_code")
 
     const sent = body({
       ...values,
-      patient_type: "corporate",
-      discount_reference_code: "CORP001",
-      corporate_patient_id: "E-7781",
+      patient_type: "lab_to_lab",
+      discount_policy_id: 4,
+      discount_member_code: " LAB-07 ",
+      remarks: "Referred by partner lab",
     })
     expect(sent).toMatchObject({
-      patient_type: "corporate",
-      discount_reference_code: "CORP001",
-      corporate_patient_id: "E-7781",
+      patient_type: "lab_to_lab",
+      discount_policy_id: 4,
+      discount_member_code: "LAB-07",
+      remarks: "Referred by partner lab",
     })
-    expect(sent).not.toHaveProperty("discount_employee_id")
   })
 })

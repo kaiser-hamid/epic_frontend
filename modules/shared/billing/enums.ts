@@ -56,6 +56,9 @@ export const InvoiceAction = {
   Refresh: "refresh",
   ResendLink: "resend_link",
   Cancel: "cancel",
+  /** The pending discount, for staff who may decide it (cash in-charge). */
+  ApproveDiscount: "approve_discount",
+  RejectDiscount: "reject_discount",
 } as const
 export type InvoiceAction = (typeof InvoiceAction)[keyof typeof InvoiceAction]
 
@@ -72,6 +75,10 @@ export const PatientType = {
   Doctor: "doctor",
   SisterConcern: "sister_concern",
   Vendor: "vendor",
+  LabToLab: "lab_to_lab",
+  SpecialDoctor: "special_doctor",
+  KnownCustomer: "known_customer",
+  HospitalStaff: "hospital_staff",
 } as const
 export type PatientType = (typeof PatientType)[keyof typeof PatientType]
 
@@ -81,12 +88,61 @@ export type PatientType = (typeof PatientType)[keyof typeof PatientType]
  */
 export const PatientTypeField = {
   HnCardNo: "hn_card_no",
-  /** The corporate, director or shareholder, sister concern or vendor, picked from a lookup. */
-  DiscountReference: "discount_reference_code",
-  CorporatePatientId: "corporate_patient_id",
-  /** Staff/Family/Relatives only: the staff member whose discount it is, not the cashier. */
-  DiscountEmployee: "discount_employee_id",
-  DiscountDoctor: "discount_doctor_id",
 } as const
 export type PatientTypeField =
   (typeof PatientTypeField)[keyof typeof PatientTypeField]
+
+/**
+ * Mirrors the backend `Modules\Shared\Billing\Enums\DiscountApproval`: who must approve a bill's
+ * discount (one permission each). The bill saves with the discount pending.
+ */
+export const DiscountApproval = {
+  Staff: "staff",
+  SisterConcern: "sister_concern",
+  Vendor: "vendor",
+  Requested: "requested",
+  KnownCustomer: "known_customer",
+} as const
+export type DiscountApproval =
+  (typeof DiscountApproval)[keyof typeof DiscountApproval]
+
+export const discountApprovalLabels: Record<DiscountApproval, string> = {
+  staff: "Staff/Family/Relatives",
+  sister_concern: "Epic Sister Concern",
+  vendor: "Epic Vendors & Service Provider",
+  requested: "Requested Discount",
+  known_customer: "Known Customer / VIP / Political Figure",
+}
+
+/** Mirrors the backend `Modules\Shared\Billing\Enums\DiscountApprovalStatus`. Decisions are final. */
+export const DiscountApprovalStatus = {
+  NotRequired: "not_required",
+  Pending: "pending",
+  Approved: "approved",
+  Rejected: "rejected",
+} as const
+export type DiscountApprovalStatus =
+  (typeof DiscountApprovalStatus)[keyof typeof DiscountApprovalStatus]
+
+export const discountApprovalStatusLabels: Record<
+  DiscountApprovalStatus,
+  string
+> = {
+  not_required: "No approval needed",
+  pending: "Pending approval",
+  approved: "Approved",
+  rejected: "Rejected",
+}
+
+/**
+ * Mirrors the backend `Modules\Shared\Billing\Enums\DiscountMemberList`: the list a discount's
+ * code is checked against (`sh_discount_members`). The field labels come with the policy.
+ */
+export const DiscountMemberList = {
+  Staff: "staff",
+  Lab: "lab",
+  SpecialDoctor: "special_doctor",
+  Thesis: "thesis",
+} as const
+export type DiscountMemberList =
+  (typeof DiscountMemberList)[keyof typeof DiscountMemberList]

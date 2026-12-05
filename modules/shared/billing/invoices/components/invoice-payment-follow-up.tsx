@@ -90,14 +90,22 @@ export function InvoicePaymentFollowUp({ invoice }: { invoice: Invoice }) {
     }
     refresh.mutate(invoice.id, {
       onSuccess: (record) => {
-        if (record.payment_status === PaymentStatus.Paid) {
+        // Once the link amount is in, the bill is `paid`, or `due` for the rest kept at the counter.
+        if (
+          record.payment_status === PaymentStatus.Paid ||
+          record.payment_status === PaymentStatus.Due
+        ) {
           toast.success(`Payment received for ${record.invoice_no}`)
           return
         }
         cooldown.start()
         if (record.payment_status === PaymentStatus.PartiallyPaid) {
           toast.warning(
-            onlinePaymentIncompleteText(record.paid_amount, record.due_amount)
+            onlinePaymentIncompleteText(
+              record.paid_amount,
+              (record.online_payable_amount ?? record.amount) -
+                record.paid_amount
+            )
           )
         } else {
           toast.info(PAYMENT_NOT_RECEIVED_TEXT)

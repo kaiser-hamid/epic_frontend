@@ -14,7 +14,6 @@ import { focusNextField } from "@/components/form"
 import { Money } from "@/components/money"
 import { ReadonlyInput } from "@/components/readonly-input"
 import { RequiredMark } from "@/components/required-mark"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -29,12 +28,10 @@ import {
 import { formatTaka } from "@/lib/format"
 import { useInvoiceFormQuote } from "@/modules/shared/billing/invoices/components/invoice-totals"
 import {
-  opensBloodBankCase,
   type InvoiceValues,
   type TestLineValues,
 } from "@/modules/shared/billing/invoices/schemas"
 import type { InvoiceQuote } from "@/modules/shared/billing/invoices/types"
-import { testTypeLabels } from "@/modules/shared/test-catalog/enums"
 import { useTestItemLookup } from "@/modules/shared/test-catalog/queries"
 import type { TestItem } from "@/modules/shared/test-catalog/types"
 
@@ -76,7 +73,6 @@ export function InvoiceTestItemsFields() {
   const items = useFieldArray({ control, name: "items" })
   const lines = useWatch({ control, name: "items" })
   const itemsError = formState.errors.items
-  const hasBloodBank = opensBloodBankCase(lines)
   const { shown: quote } = useInvoiceFormQuote()
   const quotedLines = new Map(
     (quote?.items ?? []).map((line) => [line.test_item_id, line])
@@ -93,14 +89,6 @@ export function InvoiceTestItemsFields() {
 
   return (
     <div className="flex flex-col gap-4">
-      {hasBloodBank ? (
-        <p className="text-sm text-muted-foreground">
-          <Badge variant="secondary" className="mr-2">
-            {testTypeLabels.blood_bank}
-          </Badge>
-          Saving opens the Blood Bank case for the Blood Bank items.
-        </p>
-      ) : null}
       <Table>
         <TableHeader>
           <TableRow>

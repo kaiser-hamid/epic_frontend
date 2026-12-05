@@ -1,5 +1,8 @@
 import type {
   BillingStatus,
+  DiscountApproval,
+  DiscountApprovalStatus,
+  DiscountMemberList,
   InvoiceAction,
   PatientType,
   PatientTypeField,
@@ -21,13 +24,45 @@ export type DiscountRate = {
   discount_percent: number
 }
 
+/** The labels of a policy's code and name fields, when its code is checked against a list. */
+export type DiscountMemberListOption = {
+  value: DiscountMemberList
+  code_label: string
+  name_label: string
+}
+
+/** `DiscountMemberResource`: the listed code and its name (`GET /api/billing/discount-members/lookup`). */
+export type DiscountMember = { code: string; name: string }
+
+/**
+ * `BillingDiscountResource`: the discount policy the bill applied. `amount` is its part of the
+ * bill's discount now in force; `requested_amount` what the cashier saved. A discount needing an
+ * `approval` is `pending` until the cash in-charge approves (perhaps another amount) or rejects it;
+ * `decided_by` is sent on the single bill and the approvals list.
+ */
 export type InvoiceDiscount = {
   discount_policy_id: number
   /** Snapshot of the policy name when billed. */
   name: string
   /** Snapshot of the policy's rates when billed. */
   rates: DiscountRate[]
+  /** The percent the cashier typed on a custom discount; null otherwise. */
+  custom_percent: number | null
   amount: number
+  member:
+    | (Omit<DiscountMemberListOption, "value"> & {
+        list: DiscountMemberList
+        code: string
+        name: string
+      })
+    | null
+  approval: DiscountApproval | null
+  approval_status: DiscountApprovalStatus
+  requested_amount: number
+  approved_amount: number | null
+  decided_by?: { id: number; name: string } | null
+  decided_at: string | null
+  decision_remark: string | null
 }
 
 /**
@@ -70,11 +105,11 @@ export type InvoiceCancellation = {
 }
 
 /**
- * `InvoiceResource`. `amount` is the payable: subtotal − discount + rounding (the payable drops
- * the paisa and rounds up to the next 10 taka). Relations are present on the detail and create
- * responses; list rows carry `patient` and `items` (the list asks for them). `test_types` lists
- * the distinct test types of the lines (a bill may mix them); sent with `items`. The patient
- * type's fields are null when the type doesn't use them.
+ * `InvoiceResource`. `amount` is the payable: subtotal − discount (floored to 10 taka; the
+ * cut-off is part of the line discounts). Relations are present on the detail and create
+ * responses; list rows carry `patient`, `items` and `discount`. `test_types` lists the distinct
+ * test types of the lines (a bill may mix them); sent with `items`. The patient type's fields are
+ * null when the type doesn't use them.
  */
 export type Invoice = {
   id: number
@@ -86,30 +121,31 @@ export type Invoice = {
   cancellation: InvoiceCancellation | null
   patient_type: { value: PatientType; label: string }
   hn_card_no: string | null
-  /** The corporate, director or shareholder, sister concern or vendor (name as billed). */
-  discount_reference: DiscountReference | null
-  corporate_patient_id: string | null
-  discount_employee?: {
-    id: number
-    employee_id: string | null
-    name: string
-  } | null
-  discount_doctor?: { id: number; code: string; name: string } | null
+  /** The cashier's free-text note. */
+  remarks: string | null
   discount?: InvoiceDiscount | null
+  /**
+   * While the discount waits for approval (with `items`): `base_amount`, the tests a typed % is
+   * a share of, and `max_amount`, the largest discount the in-charge may approve.
+   */
+  discount_limits?: { base_amount: number; max_amount: number }
   subtotal_amount: number
   discount_amount: number
-  /** Signed. */
-  rounding_amount: number
   amount: number
   /** Paid so far: at the counter (cash), or as reported by the payment gateway (online). */
   paid_amount: number
+  /** What an online bill's payment link charges (the rest stays due); null on cash bills. */
+  online_payable_amount: number | null
   /** `amount` − `paid_amount`. */
   due_amount: number
   payment_method: PaymentMethod
   payment_status: PaymentStatus
   /** The gateway's transaction number once an online payment arrived. */
   gateway_transaction_no: string | null
-  /** The buttons the bill offers now, decided by the backend from its payment status. */
+  /**
+   * The buttons the bill offers now, decided by the backend from its payment status (and, for
+   * the discount, the user's approval permission).
+   */
   allowed_actions: InvoiceAction[]
   billed_at: string
   /** When the reports will be ready; null only on bills saved before it was asked. */
@@ -125,41 +161,59 @@ export type Invoice = {
  * `InvoiceQuoteResource`: the totals the server would bill, nothing saved. `test_types` lists
  * the distinct test types on the bill; `record_test_types` those whose module opens a record
  * (`blood_bank`: the bill needs "Care of"). `allows_due` is false when the bill must be paid in
- * full (Corporate).
+ * full (Corporate). `custom_discount` gives a typed discount as both amount and percent of
+ * `base_amount` (the tests it covers), so the form fills the other field; null until one is typed.
  */
 export type InvoiceQuote = {
   test_types: TestType[]
   record_test_types: TestType[]
   patient_type: PatientType
   allows_due: boolean
-  discount_policy: { id: number; name: string; rates: DiscountRate[] } | null
+  discount_policy: {
+    id: number
+    name: string
+    rates: DiscountRate[]
+    is_custom: boolean
+    requires_approval: boolean
+  } | null
+  custom_discount: {
+    amount: number
+    percent: number
+    base_amount: number
+  } | null
   subtotal_amount: number
   discount_amount: number
-  rounding_amount: number
   amount: number
   items: Omit<InvoiceItem, "id" | "code" | "name" | "department_name">[]
 }
 
+/**
+ * A patient type's discount policy. `is_custom`: the cashier types Discount (Amt) or (%).
+ * `member_list`: the bill needs a listed code (`discount_member_code`). `requires_approval`: the
+ * discount waits for the cash in-charge.
+ */
 export type DiscountPolicy = {
   id: number
   code: string
   name: string
   rates: DiscountRate[]
+  is_custom: boolean
+  member_list: DiscountMemberListOption | null
+  requires_approval: boolean
 }
-
-/** `DiscountReferenceResource`: a lookup row of `GET /api/billing/discount-references/lookup`. */
-export type DiscountReference = { code: string; name: string }
 
 export type PatientTypeFieldOption = { field: PatientTypeField; label: string }
 
 /**
- * `PatientTypeResource`: every patient type in dropdown order, the fields it needs (`fields`, all
- * required and labelled for the type; any other is refused), whether its bill may be left due, and
- * its active discount policies.
+ * `PatientTypeResource`: every patient type in dropdown order; a disabled one (`is_active` false)
+ * is shown greyed out and can't be picked. The fields it needs (`fields`, all required and
+ * labelled for the type; any other is refused), whether its bill may be left due, and its active
+ * discount policies.
  */
 export type PatientTypeOption = {
   value: PatientType
   label: string
+  is_active: boolean
   fields: PatientTypeFieldOption[]
   allows_due: boolean
   discount_policies: DiscountPolicy[]
@@ -180,6 +234,12 @@ export type InvoiceFilters = {
   /** `awaiting_payment` finds the online bills not paid yet. */
   payment_status?: PaymentStatus | null
 }
+
+/** `filter[status]` of `GET /api/billing/discount-approvals` (default `pending`). */
+export type DiscountApprovalFilter = Exclude<
+  DiscountApprovalStatus,
+  "not_required"
+>
 
 /** Sorts the backend allows. Column ids in the table use the same names. */
 export const invoiceSortableColumns = ["billed_at", "invoice_no"] as const

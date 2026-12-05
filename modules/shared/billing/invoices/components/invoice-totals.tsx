@@ -9,6 +9,7 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value"
 import { cn } from "@/lib/utils"
 import {
   billedLines,
+  customDiscountInput,
   type QuoteInput,
 } from "@/modules/shared/billing/invoices/api"
 import { useInvoiceQuote } from "@/modules/shared/billing/invoices/queries"
@@ -17,14 +18,28 @@ import type { InvoiceQuote } from "@/modules/shared/billing/invoices/types"
 
 /**
  * The server's totals for the bill being filled in (`/invoices/quote`), refreshed shortly after
- * the tests, patient type or discount change. `shown` is undefined while there is nothing to
- * quote. Every caller shares one cached query.
+ * the tests, patient type, discount or typed custom discount change. `shown` is undefined while
+ * there is nothing to quote. Every caller shares one cached query.
  */
 export function useInvoiceFormQuote() {
   const { control } = useFormContext<InvoiceValues>()
-  const [items, patientType, discountPolicyId] = useWatch({
+  const [
+    items,
+    patientType,
+    discountPolicyId,
+    customDiscountBy,
+    customDiscountAmount,
+    customDiscountPercent,
+  ] = useWatch({
     control,
-    name: ["items", "patient_type", "discount_policy_id"],
+    name: [
+      "items",
+      "patient_type",
+      "discount_policy_id",
+      "custom_discount_by",
+      "custom_discount_amount",
+      "custom_discount_percent",
+    ],
   })
   const lines = billedLines(items)
   // Debounced as a string: a fresh object every render would never settle.
@@ -35,6 +50,11 @@ export function useInvoiceFormQuote() {
           items: lines,
           patient_type: patientType,
           discount_policy_id: discountPolicyId,
+          ...customDiscountInput({
+            custom_discount_by: customDiscountBy,
+            custom_discount_amount: customDiscountAmount,
+            custom_discount_percent: customDiscountPercent,
+          }),
         }),
     300
   )
@@ -51,7 +71,8 @@ export function useInvoiceFormQuote() {
 
 /**
  * Subtotal, discount and payable as the server would bill them, plus what stays due after the
- * paid amount typed below. The totals are never computed here.
+ * paid amount typed below (for an online bill, what the payment link charges). The totals are
+ * never computed here.
  */
 export function InvoiceTotals() {
   const { control } = useFormContext<InvoiceValues>()

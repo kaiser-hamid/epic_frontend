@@ -16,8 +16,8 @@ const valid: InvoiceValues = {
   referral: { is_self_referral: false, doctor_id: 3, remark: "" },
   patient_type: "general",
   hn_card_no: "",
-  discount_reference_code: "",
-  corporate_patient_id: "",
+  discount_member_code: "",
+  remarks: "",
   delivery_at: `${todayIsoDate()}T19:00`,
   payment_method: "cash",
   paid_amount: 500,
@@ -122,6 +122,14 @@ describe("invoiceSchema", () => {
     expect(issuePaths({ ...valid, delivery_at: "2020-01-01T19:00" })).toEqual([
       ["delivery_at"],
     ])
+  })
+
+  it("asks an online bill for something to pay through the link, while cash may pay nothing", () => {
+    expect(
+      issuePaths({ ...valid, payment_method: "online", paid_amount: 0 })
+    ).toEqual([["paid_amount"]])
+    expect(issuePaths({ ...valid, payment_method: "online" })).toEqual([])
+    expect(issuePaths({ ...valid, paid_amount: 0 })).toEqual([])
   })
 
   it("takes only letters and digits in a typed invoice no", () => {

@@ -158,15 +158,33 @@ export const invoiceSchema = z
      * answers on the field.
      */
     hn_card_no: text(50),
-    discount_reference_code: text(30),
-    corporate_patient_id: text(50),
-    discount_employee_id: id("Select a staff member.").optional(),
-    discount_doctor_id: id("Select a doctor.").optional(),
     discount_policy_id: id("Select a discount.").optional(),
+    /**
+     * The listed code a policy with a member list needs (Employee Code, Lab Code, …); the name
+     * beside it is only shown. The server checks the code against the list.
+     */
+    discount_member_code: text(30),
+    /**
+     * A custom policy's discount (Requested Discount, Known Customer / VIP): Discount (Amt) in
+     * taka or Discount (%), each with up to two decimals. Only the one typed last
+     * (`custom_discount_by`) is sent; the other is filled from the server's quote.
+     */
+    custom_discount_amount: z.number().min(0).max(MAX_TAKA).optional(),
+    custom_discount_percent: z
+      .number()
+      .min(0)
+      .max(100, "Can't be more than 100%.")
+      .optional(),
+    custom_discount_by: z.enum(["amount", "percent"]).optional(),
+    /** A free-text note on the bill. */
+    remarks: text(1000),
     delivery_at: deliveryAt,
-    /** Cash (default) or Online Payment; online takes nothing at the counter. */
+    /** Cash (default) or Online Payment. */
     payment_method: z.enum(PaymentMethod),
-    /** Taka the patient pays now; follows the payable until edited. Sent in paisa (0 when online). */
+    /**
+     * Taka the patient pays now; follows the payable until edited. Sent in paisa. For an online
+     * bill it is what the payment link charges (the rest stays due), so it must be more than 0.
+     */
     paid_amount: wholeNumber(0, MAX_TAKA),
     /** Taka handed over, only to show the change; never sent. */
     given_amount: wholeNumber(0, MAX_TAKA).optional(),
@@ -196,6 +214,17 @@ export const invoiceSchema = z
           message: "Enter the age or the date of birth.",
         })
       }
+    }
+
+    if (
+      values.payment_method === PaymentMethod.Online &&
+      values.paid_amount === 0
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["paid_amount"],
+        message: "Enter the amount the patient pays through the payment link.",
+      })
     }
 
     const { referral } = values
@@ -236,8 +265,8 @@ export const emptyInvoiceValues: InvoiceValues = {
   referral: { is_self_referral: false, remark: "" },
   patient_type: PatientType.General,
   hn_card_no: "",
-  discount_reference_code: "",
-  corporate_patient_id: "",
+  discount_member_code: "",
+  remarks: "",
   delivery_at: "",
   payment_method: PaymentMethod.Cash,
   paid_amount: undefined as unknown as number,
@@ -260,11 +289,4 @@ export function recordTestTypes(
       )
     ),
   ]
-}
-
-/** Whether saving the bill opens a Blood Bank case (a Blood Bank process item is on it). */
-export function opensBloodBankCase(
-  lines: readonly Partial<TestLineValues>[]
-): boolean {
-  return recordTestTypes(lines).includes(TestType.BloodBank)
 }

@@ -20,15 +20,17 @@ import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { applyServerErrors } from "@/lib/form-errors"
 
-const reasonSchema = z.object({
-  reason: z
-    .string()
-    .trim()
-    .min(3, "Enter a reason (at least 3 characters).")
-    .max(1000),
-})
+function reasonSchema(maxLength: number) {
+  return z.object({
+    reason: z
+      .string()
+      .trim()
+      .min(3, "Enter a reason (at least 3 characters).")
+      .max(maxLength, `Keep it to ${maxLength} characters.`),
+  })
+}
 
-type ReasonValues = z.infer<typeof reasonSchema>
+type ReasonValues = z.infer<ReturnType<typeof reasonSchema>>
 
 type ReasonDialogProps = {
   open: boolean
@@ -38,6 +40,8 @@ type ReasonDialogProps = {
   label?: string
   confirmLabel?: string
   destructive?: boolean
+  /** The longest reason the backend takes. */
+  maxLength?: number
   pending?: boolean
   /** Server validation errors on `reason` are shown under the field. */
   error?: unknown
@@ -56,12 +60,13 @@ export function ReasonDialog({
   label = "Reason",
   confirmLabel = "Confirm",
   destructive = false,
+  maxLength = 1000,
   pending = false,
   error,
   onConfirm,
 }: ReasonDialogProps) {
   const form = useForm<ReasonValues>({
-    resolver: zodResolver(reasonSchema),
+    resolver: zodResolver(reasonSchema(maxLength)),
     defaultValues: { reason: "" },
   })
 
@@ -99,6 +104,7 @@ export function ReasonDialog({
                   {...field}
                   id="reason"
                   rows={3}
+                  maxLength={maxLength}
                   autoFocus
                   aria-invalid={fieldState.invalid}
                 />

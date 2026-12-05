@@ -3,12 +3,13 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
-import { FormProvider, useForm, useWatch } from "react-hook-form"
+import { Controller, FormProvider, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 
 import { Form } from "@/components/form"
-import { TextControl } from "@/components/form-controls"
 import { Button } from "@/components/ui/button"
+import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { Textarea } from "@/components/ui/textarea"
 import {
   Card,
   CardAction,
@@ -18,7 +19,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
-import { errorMessage, hasErrorCode } from "@/lib/api-error"
+import { errorMessage, hasErrorCode, isApiError } from "@/lib/api-error"
 import { applyServerErrors } from "@/lib/form-errors"
 import { PaymentMethod } from "@/modules/shared/billing/enums"
 import { InvoiceDiscountFields } from "@/modules/shared/billing/invoices/components/invoice-discount-fields"
@@ -154,14 +155,27 @@ function InvoiceEntryForm({
         },
         onError: (error) => {
           if (applyServerErrors(error, form.setError)) {
+            // The percent is sent in basis points, under another key than the form's field.
+            const percentError =
+              isApiError(error) && error.errors.custom_discount_rate_bp?.[0]
+            if (percentError) {
+              form.setError("custom_discount_percent", {
+                type: "server",
+                message: percentError,
+              })
+            }
             return
           }
-          const field = hasErrorCode(error, InvoiceErrorCode.InvoiceNoTaken)
-            ? "invoice_no"
-            : hasErrorCode(error, InvoiceErrorCode.PaidAmountExceedsPayable) ||
-                hasErrorCode(error, InvoiceErrorCode.DueNotAllowed)
+          // INVOICE_NO_TAKEN has no field to show on (Invoice no is hidden): it goes to the toast.
+          const field =
+            hasErrorCode(error, InvoiceErrorCode.PaidAmountExceedsPayable) ||
+            hasErrorCode(error, InvoiceErrorCode.DueNotAllowed)
               ? "paid_amount"
-              : null
+              : hasErrorCode(error, InvoiceErrorCode.DiscountMemberNotFound)
+                ? "discount_member_code"
+                : hasErrorCode(error, InvoiceErrorCode.PatientTypeInactive)
+                  ? "patient_type"
+                  : null
           if (field !== null) {
             form.setError(
               field,
@@ -248,12 +262,8 @@ function InvoiceEntryForm({
             <div className="flex flex-col gap-4">
               <InvoiceDiscountFields />
               <InvoiceDeliveryField />
-              <TextControl
-                name="invoice_no"
-                label="Invoice no"
-                description="Only for a bill already numbered by the vendor system. Leave empty to number it here."
-                className="sm:max-w-xs"
-              />
+              {/* Invoice no is hidden: the form still sends one if set, else the server numbers the bill. */}
+              <RemarksField />
             </div>
             <div className="flex flex-col gap-6">
               <InvoiceTotals />
@@ -277,5 +287,30 @@ function InvoiceEntryForm({
         </div>
       </Form>
     </FormProvider>
+  )
+}
+
+/** A free-text note on the bill, always open (e.g. what the discount was asked for). */
+function RemarksField() {
+  return (
+    <Controller
+      name="remarks"
+      render={({ field, fieldState }) => (
+        <Field data-invalid={fieldState.invalid}>
+          <FieldLabel htmlFor="remarks">Remarks</FieldLabel>
+          <Textarea
+            id="remarks"
+            ref={field.ref}
+            value={field.value}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            rows={2}
+            maxLength={1000}
+            aria-invalid={fieldState.invalid}
+          />
+          <FieldError errors={[fieldState.error]} />
+        </Field>
+      )}
+    />
   )
 }

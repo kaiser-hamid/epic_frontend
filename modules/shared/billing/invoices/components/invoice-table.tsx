@@ -26,10 +26,12 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value"
 import {
   BillingStatus,
   billingStatusLabels,
+  DiscountApprovalStatus,
   InvoiceAction,
   PaymentStatus,
   paymentStatusLabels,
 } from "@/modules/shared/billing/enums"
+import { DiscountApprovalBadge } from "@/modules/shared/billing/invoices/components/discount-approval-badge"
 import { InvoiceRowActions } from "@/modules/shared/billing/invoices/components/invoice-print-actions"
 import { PaymentMethodBadge } from "@/modules/shared/billing/invoices/components/payment-method-badge"
 import { PaymentStatusBadge } from "@/modules/shared/billing/invoices/components/payment-status-badge"
@@ -84,7 +86,16 @@ const columns = helper.columns([
   helper.display({
     id: "patient_type",
     header: "Patient type",
-    cell: ({ row }) => row.original.patient_type.label,
+    // A discount waiting for the cash in-charge is flagged here.
+    cell: ({ row }) => (
+      <div className="flex flex-col items-start gap-1">
+        {row.original.patient_type.label}
+        {row.original.discount?.approval_status ===
+        DiscountApprovalStatus.Pending ? (
+          <DiscountApprovalBadge status={DiscountApprovalStatus.Pending} />
+        ) : null}
+      </div>
+    ),
   }),
   helper.accessor("amount", {
     header: () => <span className="block text-right">Payable</span>,

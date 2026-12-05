@@ -42,8 +42,12 @@ export function visibleNavItems(
   items: NavItem[],
   me: Me | null | undefined
 ): NavItem[] {
-  const permitted = (entry: { permission?: string }) =>
-    !entry.permission || allows(me, entry.permission)
+  const permitted = (entry: { permission?: string | readonly string[] }) =>
+    entry.permission === undefined ||
+    (typeof entry.permission === "string"
+      ? [entry.permission]
+      : entry.permission
+    ).some((permission) => allows(me, permission))
 
   return items.flatMap((item) => {
     if (!permitted(item)) {

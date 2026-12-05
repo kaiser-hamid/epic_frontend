@@ -19,9 +19,25 @@ export const SharedPermission = {
   BillingCreate: "sh.billing.create",
   BillingPrint: "sh.billing.print",
   BillingCancel: "sh.billing.cancel",
+  BillingDiscountApproveStaff: "sh.billing.discount.approve.staff",
+  BillingDiscountApproveSisterConcern:
+    "sh.billing.discount.approve.sister_concern",
+  BillingDiscountApproveVendor: "sh.billing.discount.approve.vendor",
+  BillingDiscountApproveRequested: "sh.billing.discount.approve.requested",
+  BillingDiscountApproveKnownCustomer:
+    "sh.billing.discount.approve.known_customer",
   DoctorCreate: "sh.doctor.create",
   SmsLogView: "sh.sms_log.view",
 } as const
 
 export type SharedPermission =
   (typeof SharedPermission)[keyof typeof SharedPermission]
+
+/** Any one of these opens the cash in-charge's discount approvals (one per kind of approval). */
+export const discountApprovalPermissions = [
+  SharedPermission.BillingDiscountApproveStaff,
+  SharedPermission.BillingDiscountApproveSisterConcern,
+  SharedPermission.BillingDiscountApproveVendor,
+  SharedPermission.BillingDiscountApproveRequested,
+  SharedPermission.BillingDiscountApproveKnownCustomer,
+] as const

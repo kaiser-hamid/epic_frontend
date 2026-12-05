@@ -1,6 +1,6 @@
 "use client"
 
-import { XCircleIcon } from "lucide-react"
+import { CheckCircle2Icon, ClockIcon, XCircleIcon } from "lucide-react"
 
 import { DateTime } from "@/components/date-time"
 import {
@@ -27,14 +27,22 @@ import { cn } from "@/lib/utils"
 import {
   BillingStatus,
   billingStatusLabels,
+  DiscountApprovalStatus,
+  discountApprovalLabels,
   InvoiceAction,
 } from "@/modules/shared/billing/enums"
+import { DiscountApprovalBadge } from "@/modules/shared/billing/invoices/components/discount-approval-badge"
 import { InvoiceCancelButton } from "@/modules/shared/billing/invoices/components/invoice-cancel-button"
+import { InvoiceDiscountDecisionButtons } from "@/modules/shared/billing/invoices/components/invoice-discount-decision"
 import { InvoicePaymentFollowUp } from "@/modules/shared/billing/invoices/components/invoice-payment-follow-up"
 import { InvoicePrintButtons } from "@/modules/shared/billing/invoices/components/invoice-print-actions"
 import { PaymentMethodBadge } from "@/modules/shared/billing/invoices/components/payment-method-badge"
 import { PaymentStatusBadge } from "@/modules/shared/billing/invoices/components/payment-status-badge"
 import { useInvoice } from "@/modules/shared/billing/invoices/queries"
+import type {
+  Invoice,
+  InvoiceDiscount,
+} from "@/modules/shared/billing/invoices/types"
 import { useBreadcrumbLabel } from "@/modules/shared/layout/breadcrumbs"
 import { genderLabels } from "@/modules/shared/patient/enums"
 import { formatPatientAge } from "@/modules/shared/patient/format"
@@ -53,7 +61,7 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
   }
 
   const record = query.data
-  const { patient, referral } = record
+  const { patient, referral, discount } = record
 
   return (
     <div className="flex flex-col gap-6">
@@ -81,6 +89,7 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
         }
         actions={
           <div className="flex flex-wrap gap-2">
+            <InvoiceDiscountDecisionButtons invoice={record} />
             <InvoicePaymentFollowUp invoice={record} />
             <InvoiceCancelButton invoice={record} />
             <InvoicePrintButtons
@@ -91,6 +100,11 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
           </div>
         }
       />
+
+      {discount &&
+      discount.approval_status !== DiscountApprovalStatus.NotRequired ? (
+        <DiscountApprovalAlert invoice={record} discount={discount} />
+      ) : null}
 
       {record.cancellation ? (
         <Alert variant="destructive">
@@ -137,39 +151,33 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
               {record.hn_card_no ? (
                 <Detail label="Card number" value={record.hn_card_no} />
               ) : null}
-              {record.discount_reference ? (
-                <Detail
-                  label="Discount reference"
-                  value={`${record.discount_reference.code} · ${record.discount_reference.name}`}
-                />
-              ) : null}
-              {record.corporate_patient_id ? (
-                <Detail
-                  label="Patient ID"
-                  value={record.corporate_patient_id}
-                />
-              ) : null}
-              {record.discount_employee ? (
-                <Detail
-                  label="Discount reference employee"
-                  value={[
-                    record.discount_employee.employee_id,
-                    record.discount_employee.name,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                />
-              ) : null}
-              {record.discount_doctor ? (
-                <Detail
-                  label="Discount reference doctor"
-                  value={`${record.discount_doctor.code} · ${record.discount_doctor.name}`}
-                />
-              ) : null}
               <Detail
                 label="Discount"
-                value={record.discount?.name ?? "No discount"}
+                value={
+                  discount ? (
+                    <span className="flex flex-wrap items-center gap-2">
+                      {discount.name}
+                      {discount.custom_percent !== null
+                        ? ` (${discount.custom_percent}%)`
+                        : ""}
+                      {discount.approval_status !==
+                      DiscountApprovalStatus.NotRequired ? (
+                        <DiscountApprovalBadge
+                          status={discount.approval_status}
+                        />
+                      ) : null}
+                    </span>
+                  ) : (
+                    "No discount"
+                  )
+                }
               />
+              {discount?.member ? (
+                <Detail
+                  label={discount.member.code_label}
+                  value={`${discount.member.code} · ${discount.member.name}`}
+                />
+              ) : null}
               <Detail
                 label="Referred by"
                 value={
@@ -202,12 +210,19 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
                   </span>
                 }
               />
+              {record.online_payable_amount !== null ? (
+                <Detail
+                  label="Pay online"
+                  value={<Money paisa={record.online_payable_amount} />}
+                />
+              ) : null}
               {record.gateway_transaction_no ? (
                 <Detail
                   label="Transaction no"
                   value={record.gateway_transaction_no}
                 />
               ) : null}
+              <Detail label="Remarks" value={record.remarks} />
             </dl>
           </CardContent>
         </Card>
@@ -269,11 +284,7 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
                 paisa={record.discount_amount}
                 negative
               />
-              <TotalRow
-                label="Rounding"
-                paisa={Math.abs(record.rounding_amount)}
-                negative={record.rounding_amount < 0}
-              />
+
               <TotalRow label="Payable" paisa={record.amount} strong />
               <TotalRow label="Paid" paisa={record.paid_amount} />
               <TotalRow label="Due" paisa={record.due_amount} strong />
@@ -294,14 +305,7 @@ const invoiceLabels = [
   "Delivery",
   "Payment",
 ]
-const totalLabels = [
-  "Subtotal",
-  "Discount",
-  "Rounding",
-  "Payable",
-  "Paid",
-  "Due",
-]
+const totalLabels = ["Subtotal", "Discount", "Payable", "Paid", "Due"]
 const amountHeads = ["Qty", "Rate", "Amount", "Discount", "Net"]
 
 /** Same frame as the loaded invoice: static labels and headings, placeholders for the values. */
@@ -413,5 +417,86 @@ function Detail({ label, value }: { label: string; value: React.ReactNode }) {
         {value === null || value === undefined || value === "" ? "—" : value}
       </dd>
     </>
+  )
+}
+
+/**
+ * Where a discount needing approval stands: pending (the bill is saved with it, the in-charge
+ * decides), or approved / rejected with who decided, when, the amount and the remark.
+ */
+function DiscountApprovalAlert({
+  invoice,
+  discount,
+}: {
+  invoice: Invoice
+  discount: InvoiceDiscount
+}) {
+  const approval = discount.approval
+    ? discountApprovalLabels[discount.approval]
+    : discount.name
+  const decided =
+    discount.decided_at !== null ? (
+      <>
+        {" "}
+        <DateTime value={discount.decided_at} />
+        {discount.decided_by ? ` by ${discount.decided_by.name}` : ""}
+      </>
+    ) : null
+
+  if (discount.approval_status === DiscountApprovalStatus.Pending) {
+    return (
+      <Alert className="border-warning/40">
+        <ClockIcon className="text-warning" />
+        <AlertTitle>Discount pending approval</AlertTitle>
+        <AlertDescription>
+          <span>
+            <Money paisa={discount.requested_amount} /> ({approval}) waits for
+            the cash in-charge. Until approved, the bill and its print show it
+            as pending.
+          </span>
+        </AlertDescription>
+      </Alert>
+    )
+  }
+
+  if (discount.approval_status === DiscountApprovalStatus.Rejected) {
+    return (
+      <Alert variant="destructive">
+        <XCircleIcon />
+        <AlertTitle>Discount rejected{decided}</AlertTitle>
+        <AlertDescription>
+          <span>
+            The <Money paisa={discount.requested_amount} /> discount was taken
+            off; {invoice.due_amount > 0 ? "it is now due." : "nothing is due."}
+          </span>
+          {discount.decision_remark ? (
+            <span>Remark: {discount.decision_remark}</span>
+          ) : null}
+        </AlertDescription>
+      </Alert>
+    )
+  }
+
+  return (
+    <Alert>
+      <CheckCircle2Icon />
+      <AlertTitle>Discount approved{decided}</AlertTitle>
+      <AlertDescription>
+        <span>
+          <Money paisa={discount.approved_amount ?? discount.amount} /> approved
+          {discount.approved_amount !== null &&
+          discount.approved_amount !== discount.requested_amount ? (
+            <>
+              {" "}
+              (<Money paisa={discount.requested_amount} /> requested)
+            </>
+          ) : null}
+          .
+        </span>
+        {discount.decision_remark ? (
+          <span>Remark: {discount.decision_remark}</span>
+        ) : null}
+      </AlertDescription>
+    </Alert>
   )
 }

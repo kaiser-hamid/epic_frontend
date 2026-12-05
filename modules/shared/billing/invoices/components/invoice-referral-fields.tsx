@@ -112,31 +112,23 @@ function doctorItem(doctor: Doctor) {
   )
 }
 
-/** "Dr. Ashok Kumar - MBBS, DCH": the doctor as a discount reference shows them. */
-function doctorWithDegree(doctor: Doctor): string {
-  return doctor.degree ? `${doctor.name} - ${doctor.degree}` : doctor.name
-}
-
 /**
- * A doctor picked on the bill: the referring doctors, and the discount reference doctor of the
- * Doctors patient type. Code and name both search; picking fills the rest read-only. As a
- * discount reference (`asReference`) it shows only "Code" and the name with the degree.
+ * A referring doctor picked on the bill. Code and name both search; picking fills the rest
+ * read-only.
  */
 export function DoctorFields({
   name,
   title,
   disabled = false,
   required: requiredOverride,
-  asReference = false,
   onRemove,
   children,
 }: {
-  name: typeof DOCTOR | typeof SECOND_DOCTOR | "discount_doctor_id"
+  name: typeof DOCTOR | typeof SECOND_DOCTOR
   title: string
   disabled?: boolean
   /** Adds the red asterisk; the server decides. Defaults to the referral's rule. */
   required?: boolean
-  asReference?: boolean
   onRemove?: () => void
   /** Extra fields at the end of the grid. */
   children?: React.ReactNode
@@ -181,7 +173,7 @@ export function DoctorFields({
   function pick(doctor: Doctor) {
     setSelected(doctor)
     setCode(doctor.code)
-    setDoctorName(asReference ? doctorWithDegree(doctor) : doctor.name)
+    setDoctorName(doctor.name)
     onChange(doctor.id)
     // Degree, address and contact are read-only: on to the next editable field.
     const nameInput = document.getElementById(nameId)
@@ -212,7 +204,7 @@ export function DoctorFields({
       </div>
       <Field data-invalid={fieldState.invalid} className="sm:col-span-2">
         <FieldLabel htmlFor={name}>
-          {asReference ? "Code" : "Doctor code"}
+          Doctor code
           {required ? <RequiredMark /> : null}
         </FieldLabel>
         <AutocompleteInput
@@ -243,22 +235,18 @@ export function DoctorFields({
           aria-invalid={fieldState.invalid}
         />
       </Field>
-      {asReference ? null : (
-        <>
-          <Field className="sm:col-span-2">
-            <FieldLabel htmlFor={`${name}.degree`}>Degree</FieldLabel>
-            <ReadonlyInput id={`${name}.degree`} value={selected?.degree} />
-          </Field>
-          <Field className="sm:col-span-4">
-            <FieldLabel htmlFor={`${name}.address`}>Address</FieldLabel>
-            <ReadonlyInput id={`${name}.address`} value={selected?.address} />
-          </Field>
-          <Field className="sm:col-span-2">
-            <FieldLabel htmlFor={`${name}.phone`}>Contact no</FieldLabel>
-            <ReadonlyInput id={`${name}.phone`} value={selected?.phone} />
-          </Field>
-        </>
-      )}
+      <Field className="sm:col-span-2">
+        <FieldLabel htmlFor={`${name}.degree`}>Degree</FieldLabel>
+        <ReadonlyInput id={`${name}.degree`} value={selected?.degree} />
+      </Field>
+      <Field className="sm:col-span-4">
+        <FieldLabel htmlFor={`${name}.address`}>Address</FieldLabel>
+        <ReadonlyInput id={`${name}.address`} value={selected?.address} />
+      </Field>
+      <Field className="sm:col-span-2">
+        <FieldLabel htmlFor={`${name}.phone`}>Contact no</FieldLabel>
+        <ReadonlyInput id={`${name}.phone`} value={selected?.phone} />
+      </Field>
       {children}
     </div>
   )
@@ -280,22 +268,18 @@ function staffItem(staff: Staff) {
 }
 
 /**
- * A staff member picked on the bill: by default the one who brought the patient (optional);
- * also the discount reference employee of the patient type. Code and name both search, like the
- * doctor; picking fills both and shows the designation. As a discount reference (`asReference`)
- * the code field is labelled "Code".
+ * The staff member who brought the patient (optional). Code and name both search, like the
+ * doctor; picking fills both and shows the designation.
  */
 export function StaffFields({
   name = STAFF,
   title = "Reffered by Employee(Marketing)",
   required = false,
-  asReference = false,
 }: {
-  name?: typeof STAFF | "discount_employee_id"
+  name?: typeof STAFF
   title?: string
   /** Adds the red asterisk; the server decides. */
   required?: boolean
-  asReference?: boolean
 }) {
   const { control } = useFormContext<InvoiceValues>()
   const {
@@ -353,7 +337,7 @@ export function StaffFields({
       <p className="text-sm font-medium sm:col-span-6">{title}</p>
       <Field data-invalid={fieldState.invalid} className="sm:col-span-2">
         <FieldLabel htmlFor={name}>
-          {asReference ? "Code" : "Employee code"}
+          Employee code
           {required ? <RequiredMark /> : null}
         </FieldLabel>
         <AutocompleteInput

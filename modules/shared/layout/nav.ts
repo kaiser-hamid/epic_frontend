@@ -6,8 +6,11 @@ import type { Permission } from "@/modules/shared/rbac/use-can"
 export type NavSubItem = {
   title: string
   href: string
-  /** Required permission; the link is hidden without it. Omit only for pages every user may see. */
-  permission?: Permission
+  /**
+   * Required permission, or a list of which any one will do; the link is hidden without it. Omit
+   * only for pages every user may see.
+   */
+  permission?: Permission | readonly Permission[]
 }
 
 /**

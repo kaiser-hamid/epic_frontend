@@ -1,5 +1,7 @@
 "use client"
 
+import { useState } from "react"
+
 import { Input } from "@/components/ui/input"
 
 type NumberInputProps = Omit<
@@ -37,6 +39,63 @@ export function NumberInput({
       maxLength={max === undefined ? undefined : String(max).length}
       value={value ?? ""}
       onChange={(event) => onChange(toWholeNumber(event.target.value))}
+      {...props}
+    />
+  )
+}
+
+/**
+ * Typed text → a number with up to `decimals` decimal places: drops anything but digits and the
+ * first dot, and the digits past `decimals`. Returns the cleaned text too, so "12." can stay on
+ * screen while the value is 12.
+ */
+export function toDecimal(
+  text: string,
+  decimals: number
+): { text: string; value: number | undefined } {
+  const [whole = "", ...rest] = text.replace(/[^\d.]/g, "").split(".")
+  const fraction = rest.join("").slice(0, decimals)
+  const cleaned =
+    rest.length > 0 && decimals > 0 ? `${whole}.${fraction}` : whole
+  return {
+    text: cleaned,
+    value: whole === "" && fraction === "" ? undefined : Number(cleaned),
+  }
+}
+
+/**
+ * Like `NumberInput`, but takes up to `decimals` decimal places (a percent such as 12.35, or taka
+ * and paisa). The typed text is kept while it means the same number, so "12." or "12.50" stay as
+ * typed; a value set from outside (the server's answer) replaces it.
+ */
+export function DecimalInput({
+  value,
+  onChange,
+  decimals = 2,
+  max,
+  ...props
+}: Omit<NumberInputProps, "max"> & { decimals?: number; max?: number }) {
+  const [text, setText] = useState(
+    value === undefined || value === null ? "" : String(value)
+  )
+  const shown =
+    toDecimal(text, decimals).value === (value ?? undefined)
+      ? text
+      : (value ?? "").toString()
+
+  return (
+    <Input
+      type="text"
+      inputMode="decimal"
+      maxLength={
+        max === undefined ? undefined : String(max).length + decimals + 1
+      }
+      value={shown}
+      onChange={(event) => {
+        const next = toDecimal(event.target.value, decimals)
+        setText(next.text)
+        onChange(next.value)
+      }}
       {...props}
     />
   )

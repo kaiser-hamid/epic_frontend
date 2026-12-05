@@ -80,26 +80,19 @@ const paymentMethodOptions = [
 ] as const satisfies readonly ChoiceOption<PaymentMethod>[]
 
 /**
- * Payment method (Cash by default), then for Cash the counter's Paid, Given and Change. An online
- * bill takes nothing at the counter: the patient pays through a link texted to their phone, and
- * the bill prints once the payment is in.
+ * Payment method (Cash by default), then Paid, Given and Change. For an online bill the paid
+ * amount is what the payment link texted to the patient charges (the rest stays due), Given
+ * follows it and Change is 0; the bill prints once that amount is paid.
  */
 export function InvoicePaymentFields() {
   const { control } = useFormContext<InvoiceValues>()
   const method = useWatch({ control, name: "payment_method" })
+  const isOnline = method === PaymentMethod.Online
 
   return (
     <div className="flex flex-col gap-4">
       <PaymentMethodField />
-      {method === PaymentMethod.Online ? (
-        <p className="text-sm text-muted-foreground">
-          The patient pays through a payment link sent by SMS to the
-          patient&apos;s phone. The invoice prints once the full payment is
-          received.
-        </p>
-      ) : (
-        <CashPaymentFields />
-      )}
+      <PaymentAmountFields isOnline={isOnline} />
     </div>
   )
 }
@@ -120,11 +113,8 @@ function PaymentMethodField() {
             value={field.value}
             onChange={(next) => {
               field.onChange(next)
-              // Online takes nothing at the counter; Cash refills the payable when shown again.
-              if (next === PaymentMethod.Online) {
-                setValue("paid_amount", 0, { shouldValidate: true })
-                setValue("given_amount", undefined)
-              }
+              // Cash is counted afresh; online's Given follows the paid amount.
+              setValue("given_amount", undefined)
             }}
             onBlur={field.onBlur}
             options={paymentMethodOptions}
@@ -141,9 +131,10 @@ function PaymentMethodField() {
 /**
  * Paid amount, Given and Change on one line, in whole taka. Paid follows the server's payable
  * until the user types in it; Change is Given − Paid. Only Paid is saved; Given and Change help
- * the counter count the cash. The due shows with the totals.
+ * the counter count the cash. Online, Given always equals Paid (nothing is handed over at the
+ * counter), so Change is 0. The due shows with the totals.
  */
-function CashPaymentFields() {
+function PaymentAmountFields({ isOnline }: { isOnline: boolean }) {
   const { control, setValue, getFieldState } = useFormContext<InvoiceValues>()
   const { shown } = useInvoiceFormQuote()
   const [paidEdited, setPaidEdited] = useState(false)
@@ -161,6 +152,13 @@ function CashPaymentFields() {
       })
     }
   }, [paidEdited, payable, setValue, getFieldState])
+
+  // Online nothing is handed over at the counter: Given mirrors Paid, so Change is 0.
+  useEffect(() => {
+    if (isOnline && given !== paid) {
+      setValue("given_amount", paid)
+    }
+  }, [isOnline, paid, given, setValue])
 
   const change =
     given === undefined || paid === undefined ? undefined : given - paid
@@ -214,6 +212,7 @@ function CashPaymentFields() {
               onChange={field.onChange}
               onBlur={field.onBlur}
               max={MAX_TAKA}
+              disabled={isOnline}
               aria-invalid={fieldState.invalid}
             />
             <FieldError errors={[fieldState.error]} />

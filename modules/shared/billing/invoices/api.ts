@@ -6,7 +6,7 @@ import type {
 } from "@/lib/api-types"
 import { localDateTimeToIso } from "@/lib/format"
 import { emptyToNull } from "@/lib/utils"
-import { PaymentMethod, type PatientType } from "@/modules/shared/billing/enums"
+import type { PatientType } from "@/modules/shared/billing/enums"
 import {
   recordTestTypes,
   type InvoiceValues,
@@ -14,7 +14,8 @@ import {
   type TestLineValues,
 } from "@/modules/shared/billing/invoices/schemas"
 import type {
-  DiscountReference,
+  DiscountApprovalFilter,
+  DiscountMember,
   Invoice,
   InvoiceFilters,
   InvoiceQuote,
@@ -57,22 +58,60 @@ export async function listPatientTypes(): Promise<PatientTypeOption[]> {
   return response.data.data
 }
 
-/** The patient type's discount references whose code or name contains `search`; exact code first. */
-export async function lookupDiscountReferences(
-  patientType: PatientType,
-  search: string
-): Promise<DiscountReference[]> {
-  const response = await apiClient.get<ResourceResponse<DiscountReference[]>>(
-    `${basePath}/discount-references/lookup`,
-    { params: { patient_type: patientType, search } }
+/**
+ * The listed code of a discount policy with a member list, and its name (case-insensitive code).
+ * `DISCOUNT_MEMBER_NOT_FOUND` (404) when the list has no active code like it.
+ */
+export async function lookupDiscountMember(
+  discountPolicyId: number,
+  code: string
+): Promise<DiscountMember> {
+  const response = await apiClient.get<ResourceResponse<DiscountMember>>(
+    `${basePath}/discount-members/lookup`,
+    { params: { discount_policy_id: discountPolicyId, code } }
   )
   return response.data.data
+}
+
+/** A custom discount as the server takes it: the amount in paisa or the percent in basis points. */
+export type CustomDiscountInput = {
+  custom_discount_amount?: number
+  custom_discount_rate_bp?: number
 }
 
 export type QuoteInput = {
   items: { test_item_id: number; quantity: number }[]
   patient_type: PatientType
   discount_policy_id?: number
+} & CustomDiscountInput
+
+/**
+ * The custom discount field typed last (taka or percent, up to two decimals), in the server's
+ * units; nothing when neither was typed.
+ */
+export function customDiscountInput(
+  values: Pick<
+    InvoiceValues,
+    "custom_discount_by" | "custom_discount_amount" | "custom_discount_percent"
+  >
+): CustomDiscountInput {
+  if (
+    values.custom_discount_by === "amount" &&
+    values.custom_discount_amount !== undefined
+  ) {
+    return {
+      custom_discount_amount: Math.round(values.custom_discount_amount * 100),
+    }
+  }
+  if (
+    values.custom_discount_by === "percent" &&
+    values.custom_discount_percent !== undefined
+  ) {
+    return {
+      custom_discount_rate_bp: Math.round(values.custom_discount_percent * 100),
+    }
+  }
+  return {}
 }
 
 /** The totals the server would bill for these lines; nothing is saved. */
@@ -150,18 +189,14 @@ export function toCreateInvoicePayload(
     },
     patient_type: values.patient_type,
     hn_card_no: values.hn_card_no.trim() || undefined,
-    discount_reference_code: values.discount_reference_code || undefined,
-    corporate_patient_id: values.corporate_patient_id.trim() || undefined,
-    discount_employee_id: values.discount_employee_id,
-    discount_doctor_id: values.discount_doctor_id,
     discount_policy_id: values.discount_policy_id,
+    discount_member_code: values.discount_member_code.trim() || undefined,
+    ...customDiscountInput(values),
+    remarks: emptyToNull(values.remarks),
     delivery_at: localDateTimeToIso(values.delivery_at),
     payment_method: values.payment_method,
-    // An online bill is paid through its link, never at the counter.
-    paid_amount:
-      values.payment_method === PaymentMethod.Online
-        ? 0
-        : values.paid_amount * 100,
+    // Online: what the payment link charges; the rest stays due.
+    paid_amount: values.paid_amount * 100,
     test_type_details: takesDetails
       ? Object.fromEntries(
           Object.entries(values.test_type_details).filter(
@@ -243,8 +278,8 @@ export type PrintInvoiceInput = { id: number; reprintReason?: string }
 /**
  * Logs the print and returns the bill PDF: the Customer Copy, the Lab Copy (Lab and Outsourcing items), then
  * a Non-Lab Copy per other department, each with its room in the branch. The first print is the "Original Copy"; later ones are "Duplicate Copy" and
- * answer `REPRINT_REASON_REQUIRED` without a reason. An online bill not yet fully paid answers
- * `ONLINE_PAYMENT_INCOMPLETE` (with `paid_amount` and `due_amount` in the context).
+ * answer `REPRINT_REASON_REQUIRED` without a reason. An online bill whose link amount is not yet paid answers
+ * `ONLINE_PAYMENT_INCOMPLETE` (with `paid_amount`, and `due_amount`: what the link still charges).
  */
 export async function printInvoice({
   id,
@@ -265,4 +300,63 @@ export async function previewInvoice(id: number): Promise<Blob> {
     { responseType: "blob" }
   )
   return response.data
+}
+
+export type DiscountApprovalListParams = Omit<
+  ListParams,
+  "filter" | "include" | "sort"
+> & {
+  filter?: { status?: DiscountApprovalFilter }
+}
+
+/**
+ * The cash in-charge's list: this branch's bills whose discount needs an approval the user may
+ * decide, `pending` unless `filter[status]` says `approved` or `rejected`. Newest bill first.
+ */
+export async function listDiscountApprovals(
+  params: DiscountApprovalListParams
+): Promise<PaginatedResponse<Invoice>> {
+  const response = await apiClient.get<PaginatedResponse<Invoice>>(
+    `${basePath}/discount-approvals`,
+    { params }
+  )
+  return response.data
+}
+
+export type ApproveInvoiceDiscountInput = {
+  id: number
+  amount?: number
+  rate_bp?: number
+  remark?: string
+}
+
+/**
+ * Approve the bill's pending discount: as requested (nothing sent), or changed to `amount` (paisa)
+ * or `rate_bp` (basis points of the tests it covers). A larger amount than requested is allowed only
+ * up to the due (`DISCOUNT_EXCEEDS_DUE`, with `max_amount`); a decided one answers
+ * `DISCOUNT_ALREADY_DECIDED`. Returns the repriced bill.
+ */
+export async function approveInvoiceDiscount({
+  id,
+  ...body
+}: ApproveInvoiceDiscountInput): Promise<Invoice> {
+  const response = await apiClient.post<ResourceResponse<Invoice>>(
+    `${basePath}/invoices/${id}/discount/approve`,
+    { ...body, remark: body.remark?.trim() || undefined }
+  )
+  return response.data.data
+}
+
+export type RejectInvoiceDiscountInput = { id: number; remark: string }
+
+/** Reject the bill's pending discount with a reason: it comes off and becomes due. Final. */
+export async function rejectInvoiceDiscount({
+  id,
+  remark,
+}: RejectInvoiceDiscountInput): Promise<Invoice> {
+  const response = await apiClient.post<ResourceResponse<Invoice>>(
+    `${basePath}/invoices/${id}/discount/reject`,
+    { remark: remark.trim() }
+  )
+  return response.data.data
 }

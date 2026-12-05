@@ -8,17 +8,21 @@ import {
 } from "@tanstack/react-query"
 
 import {
+  approveInvoiceDiscount,
   cancelInvoice,
   createInvoice,
   getInvoice,
+  listDiscountApprovals,
   listInvoices,
   listPatientTypes,
-  lookupDiscountReferences,
+  lookupDiscountMember,
   previewInvoice,
   printInvoice,
   quoteInvoice,
   refreshInvoicePayment,
+  rejectInvoiceDiscount,
   resendPaymentLink,
+  type DiscountApprovalListParams,
   type InvoiceListParams,
   type QuoteInput,
 } from "@/modules/shared/billing/invoices/api"
@@ -35,8 +39,11 @@ export const invoiceKeys = {
   detail: (id: number) => [...invoiceKeys.details(), id] as const,
   quote: (input: QuoteInput) => [...invoiceKeys.all, "quote", input] as const,
   patientTypes: () => [...invoiceKeys.all, "patient-types"] as const,
-  discountReferences: (patientType: PatientType, search: string) =>
-    [...invoiceKeys.all, "discount-references", patientType, search] as const,
+  discountMember: (discountPolicyId: number, code: string) =>
+    [...invoiceKeys.all, "discount-member", discountPolicyId, code] as const,
+  discountApprovals: () => [...invoiceKeys.all, "discount-approvals"] as const,
+  discountApprovalList: (params: DiscountApprovalListParams) =>
+    [...invoiceKeys.discountApprovals(), params] as const,
 }
 
 export function useInvoices(params: InvoiceListParams) {
@@ -67,18 +74,65 @@ export function usePatientTypes() {
   })
 }
 
-/** Reference data: cached for a minute per term. `search` is submitted with Enter; "" runs no request. */
-export function useDiscountReferenceLookup(
-  patientType: PatientType,
-  search: string
+/**
+ * The listed code's name for the bill form. `code` is submitted with Enter; "" runs no request.
+ * An unknown code is an answer (`DISCOUNT_MEMBER_NOT_FOUND`), not worth retrying.
+ */
+export function useDiscountMemberLookup(
+  discountPolicyId: number | undefined,
+  code: string
 ) {
-  const term = search.trim()
+  const term = code.trim()
   return useQuery({
-    queryKey: invoiceKeys.discountReferences(patientType, term),
-    queryFn: () => lookupDiscountReferences(patientType, term),
-    enabled: term !== "",
+    queryKey: invoiceKeys.discountMember(discountPolicyId ?? 0, term),
+    queryFn: () => lookupDiscountMember(discountPolicyId ?? 0, term),
+    enabled: discountPolicyId !== undefined && term !== "",
     staleTime: 60_000,
+    retry: false,
   })
+}
+
+/** The cash in-charge's list; refetched when a decision is made here. */
+export function useDiscountApprovals(params: DiscountApprovalListParams) {
+  return useQuery({
+    queryKey: invoiceKeys.discountApprovalList(params),
+    queryFn: () => listDiscountApprovals(params),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/**
+ * Approve / Reject reprice the bill: the returned bill replaces the cached one, and the approval
+ * and invoice lists refetch. A refusal (decided meanwhile, more than the due) refetches the bill.
+ */
+function useInvoiceDiscountDecision<TInput extends { id: number }>(
+  mutationFn: (input: TInput) => Promise<Invoice>
+) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn,
+    onSuccess: (record: Invoice) => {
+      queryClient.setQueryData(invoiceKeys.detail(record.id), record)
+    },
+    onError: (_error, { id }) => {
+      queryClient.invalidateQueries({ queryKey: invoiceKeys.detail(id) })
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({
+        queryKey: invoiceKeys.discountApprovals(),
+      })
+      queryClient.invalidateQueries({ queryKey: invoiceKeys.lists() })
+    },
+  })
+}
+
+export function useApproveInvoiceDiscount() {
+  return useInvoiceDiscountDecision(approveInvoiceDiscount)
+}
+
+export function useRejectInvoiceDiscount() {
+  return useInvoiceDiscountDecision(rejectInvoiceDiscount)
 }
 
 /** Server totals for the lines on the form; off until a test is chosen. */

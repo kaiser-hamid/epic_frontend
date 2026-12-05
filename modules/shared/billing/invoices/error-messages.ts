@@ -17,11 +17,15 @@ export const InvoiceErrorCode = {
   OnlinePaymentInProgress: "ONLINE_PAYMENT_IN_PROGRESS",
   InvoiceHasPayment: "INVOICE_HAS_PAYMENT",
   InvoiceOpenedRecord: "INVOICE_OPENED_RECORD",
+  PatientTypeInactive: "PATIENT_TYPE_INACTIVE",
+  DiscountMemberNotFound: "DISCOUNT_MEMBER_NOT_FOUND",
+  DiscountAlreadyDecided: "DISCOUNT_ALREADY_DECIDED",
+  DiscountExceedsDue: "DISCOUNT_EXCEEDS_DUE",
 } as const
 
 /**
- * `ONLINE_PAYMENT_INCOMPLETE` names both amounts, taken from the error's context (paisa); other
- * errors use `invoiceErrorMessages`.
+ * `ONLINE_PAYMENT_INCOMPLETE` names both amounts and `DISCOUNT_EXCEEDS_DUE` the largest discount
+ * allowed, taken from the error's context (paisa); other errors use `invoiceErrorMessages`.
  */
 export function invoiceErrorText(error: unknown): string {
   if (
@@ -34,11 +38,25 @@ export function invoiceErrorText(error: unknown): string {
       error.context.due_amount
     )
   }
+  if (
+    hasErrorCode(error, InvoiceErrorCode.DiscountExceedsDue) &&
+    typeof error.context.max_amount === "number"
+  ) {
+    return discountExceedsDueText(error.context.max_amount)
+  }
   return errorMessage(error, invoiceErrorMessages)
 }
 
-export function onlinePaymentIncompleteText(paid: number, due: number): string {
-  return `${formatTaka(paid)} paid, ${formatTaka(due)} due. Online invoices cannot be printed with a due amount.`
+/** `toPay`: what the payment link still charges. */
+export function onlinePaymentIncompleteText(
+  paid: number,
+  toPay: number
+): string {
+  return `${formatTaka(paid)} paid, ${formatTaka(toPay)} still to pay online. Online invoices print once the online payment is complete.`
+}
+
+export function discountExceedsDueText(maxAmount: number): string {
+  return `The discount can be at most ${formatTaka(maxAmount)}: the payable can't drop below what is already paid or charged online.`
 }
 
 export const invoiceErrorMessages: Partial<Record<string, string>> = {
@@ -56,7 +74,7 @@ export const invoiceErrorMessages: Partial<Record<string, string>> = {
   [InvoiceErrorCode.ServicesNotCombinable]:
     "One bill, one Blood Bank service: Autologous PRP or Therapeutic Phlebotomy is billed on its own, without components or another procedure.",
   [InvoiceErrorCode.OnlinePaymentIncomplete]:
-    "This online invoice is not fully paid yet, so it can't be printed.",
+    "The online payment of this invoice is not complete yet, so it can't be printed.",
   [InvoiceErrorCode.PaymentLinkNotAllowed]:
     "This invoice is already paid; no payment link is needed.",
   [InvoiceErrorCode.PaymentGatewayUnavailable]:
@@ -69,6 +87,14 @@ export const invoiceErrorMessages: Partial<Record<string, string>> = {
     "Money was already paid on this invoice, so it can't be cancelled.",
   [InvoiceErrorCode.InvoiceOpenedRecord]:
     "This invoice opened a Blood Bank case, so it can't be cancelled.",
+  [InvoiceErrorCode.PatientTypeInactive]:
+    "This patient type is disabled. Pick another one.",
+  [InvoiceErrorCode.DiscountMemberNotFound]:
+    "No active entry with this code in the discount's list.",
+  [InvoiceErrorCode.DiscountAlreadyDecided]:
+    "This discount was already approved or rejected. The bill has been reloaded.",
+  [InvoiceErrorCode.DiscountExceedsDue]:
+    "The discount can't be more than the due amount.",
   INVALID_QUERY: "This list filter is not supported.",
   [ErrorCode.Forbidden]: "You don't have access to this bill.",
 }
