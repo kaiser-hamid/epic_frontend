@@ -30,10 +30,10 @@ import {
   DiscountApprovalStatus,
   discountApprovalLabels,
   InvoiceAction,
+  PaymentStatus,
 } from "@/modules/shared/billing/enums"
 import { DiscountApprovalBadge } from "@/modules/shared/billing/invoices/components/discount-approval-badge"
 import { InvoiceCancelButton } from "@/modules/shared/billing/invoices/components/invoice-cancel-button"
-import { InvoiceDiscountDecisionButtons } from "@/modules/shared/billing/invoices/components/invoice-discount-decision"
 import { InvoicePaymentFollowUp } from "@/modules/shared/billing/invoices/components/invoice-payment-follow-up"
 import { InvoicePrintButtons } from "@/modules/shared/billing/invoices/components/invoice-print-actions"
 import { PaymentMethodBadge } from "@/modules/shared/billing/invoices/components/payment-method-badge"
@@ -89,7 +89,6 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
         }
         actions={
           <div className="flex flex-wrap gap-2">
-            <InvoiceDiscountDecisionButtons invoice={record} />
             <InvoicePaymentFollowUp invoice={record} />
             <InvoiceCancelButton invoice={record} />
             <InvoicePrintButtons
@@ -204,7 +203,10 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
                     <PaymentStatusBadge status={record.payment_status} />
                     {record.due_amount > 0 ? (
                       <>
-                        <Money paisa={record.due_amount} /> due
+                        <Money paisa={record.due_amount} />
+                        {record.payment_status === PaymentStatus.Due
+                          ? null
+                          : " due"}
                       </>
                     ) : null}
                   </span>
