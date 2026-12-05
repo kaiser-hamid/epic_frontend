@@ -135,14 +135,14 @@ export const discountApprovalStatusLabels: Record<
 }
 
 /**
- * Mirrors the backend `Modules\Shared\Billing\Enums\DiscountMemberList`: the list a discount's
- * code is checked against (`sh_discount_members`). The field labels come with the policy.
+ * Mirrors the backend `Modules\Shared\Billing\Enums\DiscountReferenceType`: who a discount is
+ * given for, picked on the bill and linked to it: a staff account, a lab, or a special doctor /
+ * medical ward. The field labels come with the policy.
  */
-export const DiscountMemberList = {
+export const DiscountReferenceType = {
   Staff: "staff",
   Lab: "lab",
-  SpecialDoctor: "special_doctor",
-  Thesis: "thesis",
+  SpecialDoctorWard: "special_doctor_ward",
 } as const
-export type DiscountMemberList =
-  (typeof DiscountMemberList)[keyof typeof DiscountMemberList]
+export type DiscountReferenceType =
+  (typeof DiscountReferenceType)[keyof typeof DiscountReferenceType]

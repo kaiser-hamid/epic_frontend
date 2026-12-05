@@ -172,10 +172,10 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
                   )
                 }
               />
-              {discount?.member ? (
+              {discount?.reference ? (
                 <Detail
-                  label={discount.member.code_label}
-                  value={`${discount.member.code} · ${discount.member.name}`}
+                  label={discount.reference.code_label}
+                  value={`${discount.reference.code} · ${discount.reference.name}`}
                 />
               ) : null}
               <Detail

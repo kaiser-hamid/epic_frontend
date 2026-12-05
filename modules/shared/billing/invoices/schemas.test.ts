@@ -16,7 +16,6 @@ const valid: InvoiceValues = {
   referral: { is_self_referral: false, doctor_id: 3, remark: "" },
   patient_type: "general",
   hn_card_no: "",
-  discount_member_code: "",
   remarks: "",
   delivery_at: `${todayIsoDate()}T19:00`,
   payment_method: "cash",

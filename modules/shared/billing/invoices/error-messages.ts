@@ -18,7 +18,7 @@ export const InvoiceErrorCode = {
   InvoiceHasPayment: "INVOICE_HAS_PAYMENT",
   InvoiceOpenedRecord: "INVOICE_OPENED_RECORD",
   PatientTypeInactive: "PATIENT_TYPE_INACTIVE",
-  DiscountMemberNotFound: "DISCOUNT_MEMBER_NOT_FOUND",
+  DiscountReferenceNotFound: "DISCOUNT_REFERENCE_NOT_FOUND",
   DiscountAlreadyDecided: "DISCOUNT_ALREADY_DECIDED",
   DiscountExceedsDue: "DISCOUNT_EXCEEDS_DUE",
 } as const
@@ -89,8 +89,8 @@ export const invoiceErrorMessages: Partial<Record<string, string>> = {
     "This invoice opened a Blood Bank case, so it can't be cancelled.",
   [InvoiceErrorCode.PatientTypeInactive]:
     "This patient type is disabled. Pick another one.",
-  [InvoiceErrorCode.DiscountMemberNotFound]:
-    "No active entry with this code in the discount's list.",
+  [InvoiceErrorCode.DiscountReferenceNotFound]:
+    "This entry is not active any more. Pick another one.",
   [InvoiceErrorCode.DiscountAlreadyDecided]:
     "This discount was already approved or rejected. The bill has been reloaded.",
   [InvoiceErrorCode.DiscountExceedsDue]:

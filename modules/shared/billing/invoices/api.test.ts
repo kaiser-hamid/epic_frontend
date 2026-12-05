@@ -47,7 +47,6 @@ const values: InvoiceValues = {
   referral: { is_self_referral: false, doctor_id: 3, remark: "" },
   patient_type: "general",
   hn_card_no: "",
-  discount_member_code: "",
   remarks: "",
   delivery_at: "2026-11-09T19:00",
   payment_method: "cash",
@@ -151,19 +150,19 @@ describe("toCreateInvoicePayload", () => {
   it("sends the patient type with only the fields that were filled", () => {
     expect(body(values)).toMatchObject({ patient_type: "general" })
     expect(body(values)).not.toHaveProperty("hn_card_no")
-    expect(body(values)).not.toHaveProperty("discount_member_code")
+    expect(body(values)).not.toHaveProperty("discount_reference_id")
 
     const sent = body({
       ...values,
       patient_type: "lab_to_lab",
       discount_policy_id: 4,
-      discount_member_code: " LAB-07 ",
+      discount_reference_id: 7,
       remarks: "Referred by partner lab",
     })
     expect(sent).toMatchObject({
       patient_type: "lab_to_lab",
       discount_policy_id: 4,
-      discount_member_code: "LAB-07",
+      discount_reference_id: 7,
       remarks: "Referred by partner lab",
     })
   })

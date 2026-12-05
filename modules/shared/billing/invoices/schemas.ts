@@ -160,10 +160,10 @@ export const invoiceSchema = z
     hn_card_no: text(50),
     discount_policy_id: id("Select a discount.").optional(),
     /**
-     * The listed code a policy with a member list needs (Employee Code, Lab Code, …); the name
-     * beside it is only shown. The server checks the code against the list.
+     * The record a policy with a reference is given for (a staff account, lab, special doctor or
+     * ward), picked by code or name. The server checks it again.
      */
-    discount_member_code: text(30),
+    discount_reference_id: z.number().int().positive().optional(),
     /**
      * A custom policy's discount (Requested Discount, Known Customer / VIP): Discount (Amt) in
      * taka or Discount (%), each with up to two decimals. Only the one typed last
@@ -265,7 +265,6 @@ export const emptyInvoiceValues: InvoiceValues = {
   referral: { is_self_referral: false, remark: "" },
   patient_type: PatientType.General,
   hn_card_no: "",
-  discount_member_code: "",
   remarks: "",
   delivery_at: "",
   payment_method: PaymentMethod.Cash,

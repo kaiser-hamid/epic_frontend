@@ -2,7 +2,7 @@ import type {
   BillingStatus,
   DiscountApproval,
   DiscountApprovalStatus,
-  DiscountMemberList,
+  DiscountReferenceType,
   InvoiceAction,
   PatientType,
   PatientTypeField,
@@ -24,15 +24,19 @@ export type DiscountRate = {
   discount_percent: number
 }
 
-/** The labels of a policy's code and name fields, when its code is checked against a list. */
-export type DiscountMemberListOption = {
-  value: DiscountMemberList
+/** A policy's reference type with the labels of its code and name fields. */
+export type DiscountReferenceOption = {
+  type: DiscountReferenceType
   code_label: string
   name_label: string
 }
 
-/** `DiscountMemberResource`: the listed code and its name (`GET /api/billing/discount-members/lookup`). */
-export type DiscountMember = { code: string; name: string }
+/**
+ * `DiscountReferenceResource`: a record a discount can be given for (staff account, lab, special
+ * doctor or ward), from `GET /api/billing/discount-references/lookup`; `id` is sent as
+ * `discount_reference_id`.
+ */
+export type DiscountReference = { id: number; code: string; name: string }
 
 /**
  * `BillingDiscountResource`: the discount policy the bill applied. `amount` is its part of the
@@ -49,13 +53,8 @@ export type InvoiceDiscount = {
   /** The percent the cashier typed on a custom discount; null otherwise. */
   custom_percent: number | null
   amount: number
-  member:
-    | (Omit<DiscountMemberListOption, "value"> & {
-        list: DiscountMemberList
-        code: string
-        name: string
-      })
-    | null
+  /** The record the discount was given for, its code and name as billed. */
+  reference: (DiscountReferenceOption & { code: string; name: string }) | null
   approval: DiscountApproval | null
   approval_status: DiscountApprovalStatus
   requested_amount: number
@@ -189,7 +188,7 @@ export type InvoiceQuote = {
 
 /**
  * A patient type's discount policy. `is_custom`: the cashier types Discount (Amt) or (%).
- * `member_list`: the bill needs a listed code (`discount_member_code`). `requires_approval`: the
+ * `reference`: the bill names the record the discount is given for (`discount_reference_id`). `requires_approval`: the
  * discount waits for the cash in-charge.
  */
 export type DiscountPolicy = {
@@ -198,7 +197,7 @@ export type DiscountPolicy = {
   name: string
   rates: DiscountRate[]
   is_custom: boolean
-  member_list: DiscountMemberListOption | null
+  reference: DiscountReferenceOption | null
   requires_approval: boolean
 }
 

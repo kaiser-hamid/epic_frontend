@@ -12,7 +12,6 @@ import { AutocompleteInput } from "@/components/autocomplete-input"
 import { focusNextField } from "@/components/form"
 import { TextControl } from "@/components/form-controls"
 import { DecimalInput } from "@/components/number-input"
-import { ReadonlyInput } from "@/components/readonly-input"
 import { RequiredMark } from "@/components/required-mark"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import {
@@ -22,15 +21,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { hasErrorCode } from "@/lib/api-error"
 import {
   PatientTypeField,
   type PatientType,
 } from "@/modules/shared/billing/enums"
 import { useInvoiceFormQuote } from "@/modules/shared/billing/invoices/components/invoice-totals"
-import { InvoiceErrorCode } from "@/modules/shared/billing/invoices/error-messages"
 import {
-  useDiscountMemberLookup,
+  useDiscountReferenceLookup,
   usePatientTypes,
 } from "@/modules/shared/billing/invoices/queries"
 import {
@@ -38,7 +35,7 @@ import {
   type InvoiceValues,
 } from "@/modules/shared/billing/invoices/schemas"
 import type {
-  DiscountMember,
+  DiscountReference,
   DiscountPolicy,
 } from "@/modules/shared/billing/invoices/types"
 
@@ -46,7 +43,7 @@ const NO_DISCOUNT = "__none__"
 
 /** The policy's fields, cleared whenever the patient type or the policy changes. */
 const POLICY_FIELDS = [
-  "discount_member_code",
+  "discount_reference_id",
   "custom_discount_amount",
   "custom_discount_percent",
   "custom_discount_by",
@@ -55,8 +52,8 @@ const POLICY_FIELDS = [
 /**
  * Patient type ("General Patient" until another is chosen; disabled types show greyed out), the
  * fields that type needs (HN Card: the card number), and at most one of the type's discount
- * policies. A policy with a member list asks for its code (Employee Code, Lab Code, …) and shows
- * the name the lookup finds; a custom policy asks for Discount (Amt) or Discount (%). A policy that
+ * policies. A policy with a reference asks who it is given for (a staff member, lab, special
+ * doctor or ward), searched by code or name; a custom policy asks for Discount (Amt) or Discount (%). A policy that
  * needs approval saves the bill with the discount pending. Changing the type or the policy clears
  * their fields. The discount itself is calculated by the server.
  */
@@ -75,7 +72,7 @@ export function InvoiceDiscountFields() {
   )
 
   function clearPolicyFields() {
-    setValue("discount_member_code", "")
+    setValue("discount_reference_id", undefined)
     setValue("custom_discount_amount", undefined)
     setValue("custom_discount_percent", undefined)
     setValue("custom_discount_by", undefined)
@@ -180,39 +177,69 @@ export function InvoiceDiscountFields() {
       </div>
 
       {/* Remounting (key) drops a picked name when the policy changes. */}
-      {policy?.member_list ? (
-        <DiscountMemberFields key={policy.id} policy={policy} />
+      {policy?.reference ? (
+        <DiscountReferenceFields key={policy.id} policy={policy} />
       ) : null}
       {policy?.is_custom ? <CustomDiscountFields key={policy.id} /> : null}
     </div>
   )
 }
 
-const MEMBER_CODE = "discount_member_code"
+const REFERENCE = "discount_reference_id"
 
 /**
- * The listed code of the picked policy (Employee Code, Lab Code, …): Enter on the code looks it up
- * and the name shows beside it. Only the code is sent; the server checks it again on save.
+ * Who the picked policy's discount is given for (Employee Code / Name, Lab Code / Name, Doctor /
+ * Ward Code / Name). Like the marketing employee, code and name both search: Enter in either looks
+ * up the typed text and picking fills both. The picked record's id is sent; editing either field
+ * drops it. The server checks it again on save.
  */
-function DiscountMemberFields({ policy }: { policy: DiscountPolicy }) {
+function DiscountReferenceFields({ policy }: { policy: DiscountPolicy }) {
   const { control } = useFormContext<InvoiceValues>()
   const {
-    field: { ref, value, onChange, onBlur },
+    field: { ref, onChange, onBlur },
     fieldState,
-  } = useController({ control, name: MEMBER_CODE })
-  const [picked, setPicked] = useState<DiscountMember | null>(null)
+  } = useController({ control, name: REFERENCE })
+  const [picked, setPicked] = useState<DiscountReference | null>(null)
+  const [code, setCode] = useState("")
+  const [referenceName, setReferenceName] = useState("")
+  // Code and name share one search: Enter in either runs it for that field's text.
   const [search, setSearch] = useState("")
-  const lookup = useDiscountMemberLookup(policy.id, search)
-  const notFound = hasErrorCode(
-    lookup.error,
-    InvoiceErrorCode.DiscountMemberNotFound
-  )
-  const labels = policy.member_list
+  const lookup = useDiscountReferenceLookup(policy.id, search)
+  const labels = policy.reference
+  const nameId = `${REFERENCE}.name`
 
-  function pick(member: DiscountMember) {
-    setPicked(member)
-    onChange(member.code)
-    const input = document.getElementById(MEMBER_CODE)
+  const listProps = {
+    onSearch: (term: string) =>
+      term === search ? void lookup.refetch() : setSearch(term),
+    items: lookup.data,
+    loading: lookup.isFetching && !lookup.data,
+    error: lookup.isError,
+    picked: picked !== null,
+    getKey: (reference: DiscountReference) => String(reference.id),
+    renderItem: (reference: DiscountReference) => (
+      <span>
+        <span className="font-medium">{reference.code}</span> · {reference.name}
+      </span>
+    ),
+    listClassName: "w-80",
+    onSelect: pick,
+  }
+
+  function edit(next: { code: string; name: string }) {
+    setCode(next.code)
+    setReferenceName(next.name)
+    if (picked) {
+      setPicked(null)
+      onChange(undefined)
+    }
+  }
+
+  function pick(reference: DiscountReference) {
+    setPicked(reference)
+    setCode(reference.code)
+    setReferenceName(reference.name)
+    onChange(reference.id)
+    const input = document.getElementById(nameId)
     if (input) {
       focusNextField(input)
     }
@@ -221,43 +248,37 @@ function DiscountMemberFields({ policy }: { policy: DiscountPolicy }) {
   return (
     <div className="grid gap-3 rounded-lg border p-3 sm:grid-cols-6">
       <Field data-invalid={fieldState.invalid} className="sm:col-span-2">
-        <FieldLabel htmlFor={MEMBER_CODE}>
+        <FieldLabel htmlFor={REFERENCE}>
           {labels?.code_label ?? "Code"}
           <RequiredMark />
         </FieldLabel>
         <AutocompleteInput
-          id={MEMBER_CODE}
+          {...listProps}
+          id={REFERENCE}
           ref={ref}
-          value={value}
-          onValueChange={(text) => {
-            setPicked(null)
-            onChange(text)
-          }}
-          onBlur={onBlur}
-          onSearch={(term) =>
-            term === search ? void lookup.refetch() : setSearch(term)
+          value={code}
+          onValueChange={(text) =>
+            edit({ code: text, name: picked ? "" : referenceName })
           }
-          items={lookup.data ? [lookup.data] : notFound ? [] : undefined}
-          loading={lookup.isFetching && !lookup.data && !notFound}
-          error={lookup.isError && !notFound}
-          picked={picked !== null}
-          getKey={(member) => member.code}
-          renderItem={(member) => (
-            <span>
-              <span className="font-medium">{member.code}</span> · {member.name}
-            </span>
-          )}
-          onSelect={pick}
-          listClassName="w-80"
+          onBlur={onBlur}
           aria-invalid={fieldState.invalid}
         />
         <FieldError errors={[fieldState.error]} />
       </Field>
       <Field className="sm:col-span-4">
-        <FieldLabel htmlFor={`${MEMBER_CODE}.name`}>
+        <FieldLabel htmlFor={nameId}>
           {labels?.name_label ?? "Name"}
+          <RequiredMark />
         </FieldLabel>
-        <ReadonlyInput id={`${MEMBER_CODE}.name`} value={picked?.name} />
+        <AutocompleteInput
+          {...listProps}
+          id={nameId}
+          value={referenceName}
+          onValueChange={(text) =>
+            edit({ code: picked ? "" : code, name: text })
+          }
+          aria-invalid={fieldState.invalid}
+        />
       </Field>
     </div>
   )

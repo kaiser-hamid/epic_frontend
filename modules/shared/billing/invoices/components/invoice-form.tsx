@@ -171,8 +171,8 @@ function InvoiceEntryForm({
             hasErrorCode(error, InvoiceErrorCode.PaidAmountExceedsPayable) ||
             hasErrorCode(error, InvoiceErrorCode.DueNotAllowed)
               ? "paid_amount"
-              : hasErrorCode(error, InvoiceErrorCode.DiscountMemberNotFound)
-                ? "discount_member_code"
+              : hasErrorCode(error, InvoiceErrorCode.DiscountReferenceNotFound)
+                ? "discount_reference_id"
                 : hasErrorCode(error, InvoiceErrorCode.PatientTypeInactive)
                   ? "patient_type"
                   : null

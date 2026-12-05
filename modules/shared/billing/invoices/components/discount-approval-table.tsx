@@ -75,9 +75,9 @@ const columns = helper.columns([
               ? discountApprovalLabels[discount.approval]
               : discount.name}
           </span>
-          {discount.member ? (
+          {discount.reference ? (
             <span className="text-xs text-muted-foreground">
-              {discount.member.code} · {discount.member.name}
+              {discount.reference.code} · {discount.reference.name}
             </span>
           ) : null}
         </div>

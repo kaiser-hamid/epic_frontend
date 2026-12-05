@@ -15,7 +15,7 @@ import {
 } from "@/modules/shared/billing/invoices/schemas"
 import type {
   DiscountApprovalFilter,
-  DiscountMember,
+  DiscountReference,
   Invoice,
   InvoiceFilters,
   InvoiceQuote,
@@ -59,16 +59,16 @@ export async function listPatientTypes(): Promise<PatientTypeOption[]> {
 }
 
 /**
- * The listed code of a discount policy with a member list, and its name (case-insensitive code).
- * `DISCOUNT_MEMBER_NOT_FOUND` (404) when the list has no active code like it.
+ * Active records of a discount policy's reference type (staff accounts, labs, special doctors /
+ * wards) whose code or name contains the search (case-insensitive), an exact code first; at most 20.
  */
-export async function lookupDiscountMember(
+export async function lookupDiscountReferences(
   discountPolicyId: number,
-  code: string
-): Promise<DiscountMember> {
-  const response = await apiClient.get<ResourceResponse<DiscountMember>>(
-    `${basePath}/discount-members/lookup`,
-    { params: { discount_policy_id: discountPolicyId, code } }
+  search: string
+): Promise<DiscountReference[]> {
+  const response = await apiClient.get<ResourceResponse<DiscountReference[]>>(
+    `${basePath}/discount-references/lookup`,
+    { params: { discount_policy_id: discountPolicyId, search } }
   )
   return response.data.data
 }
@@ -190,7 +190,7 @@ export function toCreateInvoicePayload(
     patient_type: values.patient_type,
     hn_card_no: values.hn_card_no.trim() || undefined,
     discount_policy_id: values.discount_policy_id,
-    discount_member_code: values.discount_member_code.trim() || undefined,
+    discount_reference_id: values.discount_reference_id,
     ...customDiscountInput(values),
     remarks: emptyToNull(values.remarks),
     delivery_at: localDateTimeToIso(values.delivery_at),

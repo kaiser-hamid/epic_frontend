@@ -15,7 +15,7 @@ import {
   listDiscountApprovals,
   listInvoices,
   listPatientTypes,
-  lookupDiscountMember,
+  lookupDiscountReferences,
   previewInvoice,
   printInvoice,
   quoteInvoice,
@@ -39,8 +39,13 @@ export const invoiceKeys = {
   detail: (id: number) => [...invoiceKeys.details(), id] as const,
   quote: (input: QuoteInput) => [...invoiceKeys.all, "quote", input] as const,
   patientTypes: () => [...invoiceKeys.all, "patient-types"] as const,
-  discountMember: (discountPolicyId: number, code: string) =>
-    [...invoiceKeys.all, "discount-member", discountPolicyId, code] as const,
+  discountReferences: (discountPolicyId: number, search: string) =>
+    [
+      ...invoiceKeys.all,
+      "discount-references",
+      discountPolicyId,
+      search,
+    ] as const,
   discountApprovals: () => [...invoiceKeys.all, "discount-approvals"] as const,
   discountApprovalList: (params: DiscountApprovalListParams) =>
     [...invoiceKeys.discountApprovals(), params] as const,
@@ -75,20 +80,19 @@ export function usePatientTypes() {
 }
 
 /**
- * The listed code's name for the bill form. `code` is submitted with Enter; "" runs no request.
- * An unknown code is an answer (`DISCOUNT_MEMBER_NOT_FOUND`), not worth retrying.
+ * Records of the policy's reference type matching a code or name, for the bill form. `search` is submitted
+ * with Enter; "" runs no request.
  */
-export function useDiscountMemberLookup(
+export function useDiscountReferenceLookup(
   discountPolicyId: number | undefined,
-  code: string
+  search: string
 ) {
-  const term = code.trim()
+  const term = search.trim()
   return useQuery({
-    queryKey: invoiceKeys.discountMember(discountPolicyId ?? 0, term),
-    queryFn: () => lookupDiscountMember(discountPolicyId ?? 0, term),
+    queryKey: invoiceKeys.discountReferences(discountPolicyId ?? 0, term),
+    queryFn: () => lookupDiscountReferences(discountPolicyId ?? 0, term),
     enabled: discountPolicyId !== undefined && term !== "",
     staleTime: 60_000,
-    retry: false,
   })
 }
 
