@@ -78,9 +78,14 @@ function lineDiscount(
  * opens the Blood Bank case for those items.
  *
  * Needle and tube lines come from Add Vacuette and are read-only, with their quantity; they can
- * be removed, but saving then asks for Add Vacuette again.
+ * be removed, but saving then asks for Add Vacuette again. `actions` (the form's Add Vacuette)
+ * sit next to Add test.
  */
-export function InvoiceTestItemsFields() {
+export function InvoiceTestItemsFields({
+  actions,
+}: {
+  actions?: React.ReactNode
+}) {
   const { control, formState } = useFormContext<InvoiceValues>()
   const items = useFieldArray({ control, name: "items" })
   const lines = useWatch({ control, name: "items" })
@@ -141,16 +146,13 @@ export function InvoiceTestItemsFields() {
         </TableBody>
       </Table>
       <FieldError errors={[itemsError?.root ?? itemsError]} />
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="self-start"
-        onClick={addTest}
-      >
-        <PlusIcon data-icon="inline-start" />
-        Add test
-      </Button>
+      <div className="flex gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={addTest}>
+          <PlusIcon data-icon="inline-start" />
+          Add test
+        </Button>
+        {actions}
+      </div>
     </div>
   )
 }

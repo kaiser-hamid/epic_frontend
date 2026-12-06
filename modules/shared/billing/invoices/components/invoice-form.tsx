@@ -297,7 +297,28 @@ function InvoiceEntryForm({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <InvoiceTestItemsFields />
+            <InvoiceTestItemsFields
+              actions={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={
+                    collectionItems.isPending ||
+                    createInvoice.isPending ||
+                    createInvoice.isSuccess
+                  }
+                  onClick={addVacuette}
+                >
+                  {collectionItems.isPending ? (
+                    <Spinner />
+                  ) : (
+                    <SyringeIcon data-icon="inline-start" />
+                  )}
+                  Add Vacuette
+                </Button>
+              }
+            />
           </CardContent>
         </Card>
 
@@ -328,58 +349,35 @@ function InvoiceEntryForm({
           </CardContent>
         </Card>
 
-        {/* Bill tools on the left, the form actions on the right. */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              disabled={
-                collectionItems.isPending ||
-                createInvoice.isPending ||
-                createInvoice.isSuccess
-              }
-              onClick={addVacuette}
-            >
-              {collectionItems.isPending ? (
-                <Spinner />
-              ) : (
-                <SyringeIcon data-icon="inline-start" />
-              )}
-              Add Vacuette
-            </Button>
-            {/* Placeholder: document capture comes later. */}
-            <Button type="button" variant="outline" size="lg" disabled>
-              <CameraIcon data-icon="inline-start" />
-              Capture Doc
-            </Button>
-          </div>
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              // Not while saving: the page is about to move on to the saved bill.
-              disabled={createInvoice.isPending || createInvoice.isSuccess}
-              onClick={onRestart}
-            >
-              Clear
-            </Button>
-            {/* Stays disabled after success too: the page is on its way to the bill. */}
-            <Button
-              type="submit"
-              size="lg"
-              disabled={
-                createInvoice.isPending ||
-                createInvoice.isSuccess ||
-                collectionItems.isPending
-              }
-            >
-              {createInvoice.isPending ? <Spinner /> : null}
-              {saveLabel}
-            </Button>
-          </div>
+        <div className="flex justify-end gap-2">
+          {/* Placeholder: document capture comes later. */}
+          <Button type="button" variant="outline" size="lg" disabled>
+            <CameraIcon data-icon="inline-start" />
+            Capture Doc
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            // Not while saving: the page is about to move on to the saved bill.
+            disabled={createInvoice.isPending || createInvoice.isSuccess}
+            onClick={onRestart}
+          >
+            Clear
+          </Button>
+          {/* Stays disabled after success too: the page is on its way to the bill. */}
+          <Button
+            type="submit"
+            size="lg"
+            disabled={
+              createInvoice.isPending ||
+              createInvoice.isSuccess ||
+              collectionItems.isPending
+            }
+          >
+            {createInvoice.isPending ? <Spinner /> : null}
+            {saveLabel}
+          </Button>
         </div>
       </Form>
       <ConfirmDialog
