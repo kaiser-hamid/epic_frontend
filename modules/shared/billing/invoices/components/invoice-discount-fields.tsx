@@ -52,8 +52,8 @@ const POLICY_FIELDS = [
 /**
  * Patient type ("General Patient" until another is chosen; disabled types show greyed out), the
  * fields that type needs (HN Card: the card number), and at most one of the type's discount
- * policies. A policy with a reference asks who it is given for (a staff member, lab, special
- * doctor or ward), searched by code or name; a custom policy asks for Discount (Amt) or Discount (%). A policy that
+ * policies. A policy with a reference asks who it is given for (a staff member, or an
+ * entry of a Config > Marketing list), searched by code or name; a custom policy asks for Discount (Amt) or Discount (%). A policy that
  * needs approval saves the bill with the discount pending. Changing the type or the policy clears
  * their fields. The discount itself is calculated by the server.
  */

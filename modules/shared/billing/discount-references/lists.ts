@@ -1,0 +1,72 @@
+import {
+  directorShareholderKindLabels,
+  specialDoctorWardKindLabels,
+} from "@/modules/shared/billing/enums"
+
+/**
+ * The Config > Marketing lists, in tab order. `slug` is the backend URL segment
+ * (`/api/marketing/{slug}`, `DiscountReferenceType::slug()`); `kinds` is the label map of the
+ * list's `kind` (required there), null when the list has none.
+ */
+export const marketingLists = [
+  {
+    slug: "corporates",
+    label: "Corporates",
+    noun: "corporate",
+    kinds: null,
+  },
+  {
+    slug: "labs",
+    label: "Lab to Lab",
+    noun: "lab",
+    kinds: null,
+  },
+  {
+    slug: "vendors",
+    label: "EPIC Vendors",
+    noun: "vendor",
+    kinds: null,
+  },
+  {
+    slug: "sister-concerns",
+    label: "EPIC Sister Concerns",
+    noun: "sister concern",
+    kinds: null,
+  },
+  {
+    slug: "director-shareholders",
+    label: "Directors & Shareholders",
+    noun: "director or shareholder",
+    kinds: directorShareholderKindLabels,
+  },
+  {
+    slug: "special-doctor-wards",
+    label: "Special Doctors & Wards",
+    noun: "special doctor or ward",
+    kinds: specialDoctorWardKindLabels,
+  },
+] as const satisfies readonly {
+  slug: string
+  label: string
+  noun: string
+  kinds: Record<string, string> | null
+}[]
+
+export type MarketingListSlug = (typeof marketingLists)[number]["slug"]
+
+/** A list as the screens use it: its kinds as a plain value → label map. */
+export type MarketingList = {
+  slug: MarketingListSlug
+  label: string
+  noun: string
+  kinds: Readonly<Record<string, string>> | null
+}
+
+export const defaultMarketingList: MarketingList = marketingLists[0]
+
+/** The list with this slug; the first list for an unknown one (e.g. a hand-edited URL). */
+export function marketingList(slug: string | null): MarketingList {
+  return (
+    marketingLists.find((list) => list.slug === slug) ?? defaultMarketingList
+  )
+}

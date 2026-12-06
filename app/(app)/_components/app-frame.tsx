@@ -4,6 +4,7 @@ import { LayoutDashboardIcon } from "lucide-react"
 
 import { bloodBankNav } from "@/modules/blood-bank/nav"
 import { billingNav } from "@/modules/shared/billing/nav"
+import { configNav } from "@/modules/shared/config/nav"
 import { AppShell } from "@/modules/shared/layout/app-shell"
 import type { NavItem } from "@/modules/shared/layout/nav"
 import { miscellaneousNav } from "@/modules/shared/miscellaneous/nav"
@@ -18,6 +19,7 @@ const navItems: NavItem[] = [
   billingNav,
   bloodBankNav,
   userManagementNav,
+  configNav,
   miscellaneousNav,
 ]
 

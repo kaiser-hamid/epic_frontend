@@ -44,14 +44,16 @@ app/
   (app)/billing/invoices/[invoiceId]/page.tsx     # bill detail + print
   (app)/blood-bank/cases/page.tsx                 # list (cases are opened by Blood Bank bills, never created here)
   (app)/blood-bank/cases/[caseId]/page.tsx        # detail, edit details dialog, Add donor link
+  (app)/config/marketing/page.tsx                 # Config > Marketing: discount reference lists, one tab each (sh.discount_reference.view)
   (app)/miscellaneous/sms-logs/page.tsx           # SMS log (sh.sms_log.view)
 proxy.ts                                # optimistic session-cookie redirect only
 modules/
   shared/                               # mirrors backend Shared
     auth/                               # useMe, login, logout, password, sessions, AuthGate, UserMenu
     rbac/                               # useCan, <Can>, <RequirePermission>
-    billing/                            # nav (Billing group), invoices/: bill form, list, detail, print, quote totals
+    billing/                            # nav (Billing group), invoices/: bill form, list, detail, print, quote totals; discount-references/: Config > Marketing lists
     notification/                       # enums (SmsStatus, SmsPurpose), sms-logs/: SMS log list (refreshes while any row is queued)
+    config/                             # nav (Config group): master data screens (Marketing)
     miscellaneous/                      # nav (Miscellaneous group): screens of no business module
     layout/                             # AppShell (sidebar-07), NavMain, breadcrumbs, NavItem type
     patient/                            # patient lookup, PatientCombobox

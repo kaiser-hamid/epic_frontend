@@ -160,8 +160,8 @@ export const invoiceSchema = z
     hn_card_no: text(50),
     discount_policy_id: id("Select a discount.").optional(),
     /**
-     * The record a policy with a reference is given for (a staff account, lab, special doctor or
-     * ward), picked by code or name. The server checks it again.
+     * The record a policy with a reference is given for (a staff account, or an entry of
+     * a Config > Marketing list), picked by code or name. The server checks it again.
      */
     discount_reference_id: z.number().int().positive().optional(),
     /**

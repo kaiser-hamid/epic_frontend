@@ -133,16 +133,52 @@ export const discountApprovalStatusLabels: Record<
   approved: "Approved",
   rejected: "Rejected",
 }
-
 /**
  * Mirrors the backend `Modules\Shared\Billing\Enums\DiscountReferenceType`: who a discount is
- * given for, picked on the bill and linked to it: a staff account, a lab, or a special doctor /
- * medical ward. The field labels come with the policy.
+ * given for, picked on the bill and linked to it: a staff account, or an entry of a Config >
+ * Marketing list (corporate, lab, vendor, sister concern, director or shareholder, special doctor
+ * or medical ward). The field labels come with the policy.
  */
 export const DiscountReferenceType = {
   Staff: "staff",
+  Corporate: "corporate",
   Lab: "lab",
+  Vendor: "vendor",
+  SisterConcern: "sister_concern",
+  DirectorShareholder: "director_shareholder",
   SpecialDoctorWard: "special_doctor_ward",
 } as const
 export type DiscountReferenceType =
   (typeof DiscountReferenceType)[keyof typeof DiscountReferenceType]
+
+/** Mirrors the backend `DirectorShareholderKind`: what a Directors & Shareholders entry is. */
+export const DirectorShareholderKind = {
+  Director: "director",
+  Shareholder: "shareholder",
+} as const
+export type DirectorShareholderKind =
+  (typeof DirectorShareholderKind)[keyof typeof DirectorShareholderKind]
+
+export const directorShareholderKindLabels: Record<
+  DirectorShareholderKind,
+  string
+> = {
+  director: "Director",
+  shareholder: "Shareholder",
+}
+
+/** Mirrors the backend `SpecialDoctorWardKind`: what a Special Doctors & Wards entry is. */
+export const SpecialDoctorWardKind = {
+  Doctor: "doctor",
+  Ward: "ward",
+} as const
+export type SpecialDoctorWardKind =
+  (typeof SpecialDoctorWardKind)[keyof typeof SpecialDoctorWardKind]
+
+export const specialDoctorWardKindLabels: Record<
+  SpecialDoctorWardKind,
+  string
+> = {
+  doctor: "Special Doctor",
+  ward: "Medical Ward",
+}

@@ -32,8 +32,8 @@ export type DiscountReferenceOption = {
 }
 
 /**
- * `DiscountReferenceResource`: a record a discount can be given for (staff account, lab, special
- * doctor or ward), from `GET /api/billing/discount-references/lookup`; `id` is sent as
+ * `DiscountReferenceResource`: a record a discount can be given for (a staff account, or
+ * an entry of a Config > Marketing list), from `GET /api/billing/discount-references/lookup`; `id` is sent as
  * `discount_reference_id`.
  */
 export type DiscountReference = { id: number; code: string; name: string }

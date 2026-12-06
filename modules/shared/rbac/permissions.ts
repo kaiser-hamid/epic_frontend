@@ -28,6 +28,8 @@ export const SharedPermission = {
     "sh.billing.discount.approve.known_customer",
   DoctorCreate: "sh.doctor.create",
   SmsLogView: "sh.sms_log.view",
+  DiscountReferenceView: "sh.discount_reference.view",
+  DiscountReferenceManage: "sh.discount_reference.manage",
 } as const
 
 export type SharedPermission =
