@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest"
 
-import { toCreateInvoicePayload } from "@/modules/shared/billing/invoices/api"
+import {
+  collectionItemsInput,
+  toCreateInvoicePayload,
+  withVacuetteLines,
+  type CollectionItem,
+} from "@/modules/shared/billing/invoices/api"
 import {
   emptyNewPatient,
   type InvoiceValues,
@@ -11,6 +16,7 @@ const bloodBankItem: TestItem = {
   id: 30,
   code: "BB-003",
   name: "Packed Red Cells",
+  kind: "service",
   department_id: 4,
   department_name: "Blood Component",
   test_type: "blood_bank",
@@ -165,5 +171,49 @@ describe("toCreateInvoicePayload", () => {
       discount_reference_id: 7,
       remarks: "Referred by partner lab",
     })
+  })
+})
+
+describe("Add Vacuette", () => {
+  const needle: CollectionItem = {
+    ...generalItem,
+    id: 90,
+    code: "NDL01",
+    name: "Vacuette Needle",
+    kind: "consumable",
+    rate: 2000,
+    quantity: 2,
+  }
+  const oldTube = { ...needle, id: 91, code: "CNT02", quantity: 1 }
+
+  it("asks with the tests only, and the found patient's id over the typed age", () => {
+    const lines = [
+      { test_item_id: 12, item: generalItem },
+      { test_item_id: 91, item: oldTube, quantity: 1 },
+      {},
+    ]
+    expect(collectionItemsInput({ ...values, items: lines })).toEqual({
+      items: [{ test_item_id: 12, quantity: 1 }],
+      patient_age_years: 40,
+    })
+    expect(
+      collectionItemsInput({ ...values, items: lines, patient_id: 9 })
+    ).toEqual({ items: [{ test_item_id: 12, quantity: 1 }], patient_id: 9 })
+  })
+
+  it("replaces the needle and tube lines, after the tests, and bills them with their quantity", () => {
+    const lines = withVacuetteLines(
+      [
+        { test_item_id: 91, item: oldTube, quantity: 1 },
+        { test_item_id: 12, item: generalItem },
+        {},
+      ],
+      [needle]
+    )
+    expect(lines.map((line) => line.test_item_id)).toEqual([12, 90, undefined])
+    expect(body({ ...values, items: lines }).items).toEqual([
+      { test_item_id: 12, quantity: 1 },
+      { test_item_id: 90, quantity: 2 },
+    ])
   })
 })

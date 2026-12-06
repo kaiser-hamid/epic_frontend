@@ -1,15 +1,17 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
+import { CameraIcon, SyringeIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { Controller, FormProvider, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 
+import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Form } from "@/components/form"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { Textarea } from "@/components/ui/textarea"
+import { Input } from "@/components/ui/input"
 import {
   Card,
   CardAction,
@@ -22,6 +24,10 @@ import { Spinner } from "@/components/ui/spinner"
 import { errorMessage, hasErrorCode, isApiError } from "@/lib/api-error"
 import { applyServerErrors } from "@/lib/form-errors"
 import { PaymentMethod } from "@/modules/shared/billing/enums"
+import {
+  collectionItemsInput,
+  withVacuetteLines,
+} from "@/modules/shared/billing/invoices/api"
 import { InvoiceDiscountFields } from "@/modules/shared/billing/invoices/components/invoice-discount-fields"
 import { InvoicePatientFields } from "@/modules/shared/billing/invoices/components/invoice-patient-fields"
 import {
@@ -36,7 +42,10 @@ import {
   InvoiceErrorCode,
   invoiceErrorMessages,
 } from "@/modules/shared/billing/invoices/error-messages"
-import { useCreateInvoice } from "@/modules/shared/billing/invoices/queries"
+import {
+  useCollectionItems,
+  useCreateInvoice,
+} from "@/modules/shared/billing/invoices/queries"
 import {
   defaultDeliveryAt,
   emptyInvoiceValues,
@@ -69,8 +78,14 @@ export type TestTypeDetailsFields = Partial<Record<TestType, React.ReactNode>>
  * - Online Payment ("Save Invoice"): the bill is saved and its payment link texted to the
  *   patient. The bill page then offers Refresh Invoice and Resend Link, and Print once paid.
  *
+ * Add Vacuette puts the needles and tubes the tests need on the bill (replacing those already
+ * there), so the total shows them before saving. Save only checks them: when they don't match the
+ * tests (`COLLECTION_ITEMS_MISMATCH`) nothing is saved and a dialog asks to add them again; it
+ * never adds them itself. Capture Doc is a placeholder, disabled until that feature is built.
+ *
  * The page stays mounted when the user navigates away and back, so after a save the form is
- * remounted (new key), which drops every value and starts a new idempotency key.
+ * remounted (new key), which drops every value and starts a new idempotency key. Clear does the
+ * same, to start the bill over.
  */
 export function InvoiceForm({
   testTypeDetails = {},
@@ -82,20 +97,23 @@ export function InvoiceForm({
     <InvoiceEntryForm
       key={session}
       testTypeDetails={testTypeDetails}
-      onSaved={() => setSession((current) => current + 1)}
+      onRestart={() => setSession((current) => current + 1)}
     />
   )
 }
 
 function InvoiceEntryForm({
   testTypeDetails,
-  onSaved,
+  onRestart,
 }: {
   testTypeDetails: TestTypeDetailsFields
-  onSaved: () => void
+  /** Remounts the form empty, with a new idempotency key. */
+  onRestart: () => void
 }) {
   const router = useRouter()
   const createInvoice = useCreateInvoice()
+  const collectionItems = useCollectionItems()
+  const [vacuetteMismatch, setVacuetteMismatch] = useState(false)
   const canPrint = useCan(SharedPermission.BillingPrint)
   // The backend lets both add a doctor (DoctorPolicy::create).
   const canAddDoctor = useCanAny([
@@ -126,8 +144,41 @@ function InvoiceEntryForm({
     }
   }, [hasDetails, form])
 
+  function addVacuette() {
+    const input = collectionItemsInput(form.getValues())
+    if (input.items.length === 0) {
+      toast.error("Add a test first.")
+      return
+    }
+    collectionItems.mutate(input, {
+      onSuccess: (vacuette) => {
+        // The lines as they are now: a test may have been picked while this ran.
+        form.setValue(
+          "items",
+          withVacuetteLines(form.getValues("items"), vacuette),
+          { shouldDirty: true }
+        )
+        form.clearErrors("items")
+        setVacuetteMismatch(false)
+        toast.success(
+          vacuette.length === 0
+            ? "These tests need no needle or tube."
+            : "Vacuette added. Check the total, then save."
+        )
+      },
+      onError: (error) => {
+        toast.error(errorMessage(error, invoiceErrorMessages))
+      },
+    })
+  }
+
   function onSubmit(values: InvoiceValues) {
-    if (createInvoice.isPending || createInvoice.isSuccess) {
+    // Not while Add Vacuette is still changing the lines (Enter in a field submits too).
+    if (
+      createInvoice.isPending ||
+      createInvoice.isSuccess ||
+      collectionItems.isPending
+    ) {
       return
     }
     createInvoice.mutate(
@@ -151,9 +202,13 @@ function InvoiceEntryForm({
             }
           }
           router.push(`/billing/invoices/${record.id}`)
-          onSaved()
+          onRestart()
         },
         onError: (error) => {
+          if (hasErrorCode(error, InvoiceErrorCode.CollectionItemsMismatch)) {
+            setVacuetteMismatch(true)
+            return
+          }
           if (applyServerErrors(error, form.setError)) {
             // The percent is sent in basis points, under another key than the form's field.
             const percentError =
@@ -204,7 +259,8 @@ function InvoiceEntryForm({
     <FormProvider {...form}>
       <Form
         onSubmit={form.handleSubmit(onSubmit)}
-        className="flex flex-col gap-6"
+        // 1 inch of space below the actions, so the bottom of the form is not stuck to the screen edge.
+        className="flex flex-col gap-6 pb-24"
       >
         {/* DOM order is the Enter order: left column, then right, row by row. */}
         <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
@@ -272,20 +328,69 @@ function InvoiceEntryForm({
           </CardContent>
         </Card>
 
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => router.back()}>
-            Cancel
-          </Button>
-          {/* Stays disabled after success too: the page is on its way to the bill. */}
-          <Button
-            type="submit"
-            disabled={createInvoice.isPending || createInvoice.isSuccess}
-          >
-            {createInvoice.isPending ? <Spinner /> : null}
-            {saveLabel}
-          </Button>
+        {/* Bill tools on the left, the form actions on the right. */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              disabled={
+                collectionItems.isPending ||
+                createInvoice.isPending ||
+                createInvoice.isSuccess
+              }
+              onClick={addVacuette}
+            >
+              {collectionItems.isPending ? (
+                <Spinner />
+              ) : (
+                <SyringeIcon data-icon="inline-start" />
+              )}
+              Add Vacuette
+            </Button>
+            {/* Placeholder: document capture comes later. */}
+            <Button type="button" variant="outline" size="lg" disabled>
+              <CameraIcon data-icon="inline-start" />
+              Capture Doc
+            </Button>
+          </div>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              // Not while saving: the page is about to move on to the saved bill.
+              disabled={createInvoice.isPending || createInvoice.isSuccess}
+              onClick={onRestart}
+            >
+              Clear
+            </Button>
+            {/* Stays disabled after success too: the page is on its way to the bill. */}
+            <Button
+              type="submit"
+              size="lg"
+              disabled={
+                createInvoice.isPending ||
+                createInvoice.isSuccess ||
+                collectionItems.isPending
+              }
+            >
+              {createInvoice.isPending ? <Spinner /> : null}
+              {saveLabel}
+            </Button>
+          </div>
         </div>
       </Form>
+      <ConfirmDialog
+        open={vacuetteMismatch}
+        onOpenChange={setVacuetteMismatch}
+        title="Add the vacuette again?"
+        description="The needles and tubes on this bill don't match its tests, so it was not saved. Add them again, check the total, then save."
+        confirmLabel="Add Vacuette"
+        pending={collectionItems.isPending}
+        onConfirm={addVacuette}
+      />
     </FormProvider>
   )
 }
@@ -298,13 +403,12 @@ function RemarksField() {
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
           <FieldLabel htmlFor="remarks">Remarks</FieldLabel>
-          <Textarea
+          <Input
             id="remarks"
             ref={field.ref}
             value={field.value}
             onChange={field.onChange}
             onBlur={field.onBlur}
-            rows={2}
             maxLength={1000}
             aria-invalid={fieldState.invalid}
           />

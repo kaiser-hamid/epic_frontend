@@ -11,6 +11,7 @@ import {
   approveInvoiceDiscount,
   cancelInvoice,
   createInvoice,
+  getCollectionItems,
   getInvoice,
   listDiscountApprovals,
   listInvoices,
@@ -150,6 +151,11 @@ export function useInvoiceQuote(input: QuoteInput | null) {
     placeholderData: keepPreviousData,
     staleTime: 60_000,
   })
+}
+
+/** Add Vacuette; never cached: the tests and the patient change while the bill is filled in. */
+export function useCollectionItems() {
+  return useMutation({ mutationFn: getCollectionItems })
 }
 
 /**

@@ -21,7 +21,11 @@ import type {
   InvoiceQuote,
   PatientTypeOption,
 } from "@/modules/shared/billing/invoices/types"
-import type { TestType } from "@/modules/shared/test-catalog/enums"
+import {
+  TestItemKind,
+  type TestType,
+} from "@/modules/shared/test-catalog/enums"
+import type { TestItem } from "@/modules/shared/test-catalog/types"
 
 const basePath = "/api/billing"
 
@@ -142,14 +146,84 @@ function newPatientPayload(patient: NewPatientValues) {
 
 /**
  * Picked lines → `{ test_item_id, quantity }`, skipping rows without a test. The quantity is
- * not entered on the form: every line is billed as 1.
+ * not entered on the form: a test is billed as 1, a needle or tube line as Add Vacuette gave it.
  */
 export function billedLines(lines: readonly Partial<TestLineValues>[]) {
   return lines.flatMap((line) =>
     line.test_item_id === undefined
       ? []
-      : [{ test_item_id: line.test_item_id, quantity: 1 }]
+      : [{ test_item_id: line.test_item_id, quantity: line.quantity ?? 1 }]
   )
+}
+
+export function isVacuetteLine(line: Partial<TestLineValues>): boolean {
+  return line.item?.kind === TestItemKind.Consumable
+}
+
+/** A needle or tube the bill's tests need: the catalog item plus how many to bill. */
+export type CollectionItem = TestItem & { quantity: number }
+
+export type CollectionItemsInput = {
+  items: { test_item_id: number; quantity: number }[]
+  patient_id?: number
+  patient_date_of_birth?: string
+  patient_age_years?: number
+}
+
+/**
+ * The tests on the form and the patient's age (it picks the needle: the butterfly one under 1
+ * year) as Add Vacuette sends them: the found patient's id, else the typed date of birth, else
+ * the typed age in years.
+ */
+export function collectionItemsInput(
+  values: Pick<InvoiceValues, "items" | "patient_id" | "patient">
+): CollectionItemsInput {
+  const items = billedLines(
+    values.items.filter((line) => !isVacuetteLine(line))
+  )
+  if (values.patient_id !== undefined) {
+    return { items, patient_id: values.patient_id }
+  }
+  if (values.patient.date_of_birth !== "") {
+    return { items, patient_date_of_birth: values.patient.date_of_birth }
+  }
+  return { items, patient_age_years: values.patient.age_years }
+}
+
+/**
+ * The form's lines with the needle and tube lines replaced by `vacuette`: the tests first, then
+ * the needle and tubes, then one empty row to add the next test.
+ */
+export function withVacuetteLines(
+  lines: readonly Partial<TestLineValues>[],
+  vacuette: readonly CollectionItem[]
+): Partial<TestLineValues>[] {
+  return [
+    ...lines.filter(
+      (line) => line.test_item_id !== undefined && !isVacuetteLine(line)
+    ),
+    ...vacuette.map(({ quantity, ...item }) => ({
+      test_item_id: item.id,
+      item,
+      quantity,
+    })),
+    {},
+  ]
+}
+
+/**
+ * Add Vacuette: the needles and tubes the tests need, the needle first. Nothing is saved; saving
+ * refuses a bill whose needle and tube lines differ (`COLLECTION_ITEMS_MISMATCH`).
+ * `COLLECTION_ITEM_MISSING` when the catalog has no active needle or tube for them.
+ */
+export async function getCollectionItems(
+  input: CollectionItemsInput
+): Promise<CollectionItem[]> {
+  const response = await apiClient.post<ResourceResponse<CollectionItem[]>>(
+    `${basePath}/invoices/collection-items`,
+    input
+  )
+  return response.data.data
 }
 
 /**

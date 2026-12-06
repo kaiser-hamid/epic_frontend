@@ -78,12 +78,17 @@ export function patientFormValues(patient: Patient): NewPatientValues {
   }
 }
 
-/** One test line. The quantity is not entered: every line is billed as 1 (see `billedLines`). */
+/**
+ * One bill line. The quantity is not entered: a test is billed as 1, a needle or tube line (put on
+ * by Add Vacuette) as many as its tests need (see `billedLines`).
+ */
 export const testLineSchema = z.object({
   /** Unset on a row with no test picked; such a row is ignored. */
   test_item_id: id("Select a test.").optional(),
   /** The looked-up item, for display (department, rate, test type) only; never sent. */
   item: z.custom<TestItem>().optional(),
+  /** Set on needle and tube lines only, from Add Vacuette. */
+  quantity: z.number().int().positive().optional(),
 })
 
 export type TestLineValues = z.infer<typeof testLineSchema>

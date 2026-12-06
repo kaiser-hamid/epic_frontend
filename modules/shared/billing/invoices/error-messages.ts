@@ -21,6 +21,8 @@ export const InvoiceErrorCode = {
   DiscountReferenceNotFound: "DISCOUNT_REFERENCE_NOT_FOUND",
   DiscountAlreadyDecided: "DISCOUNT_ALREADY_DECIDED",
   DiscountExceedsDue: "DISCOUNT_EXCEEDS_DUE",
+  CollectionItemsMismatch: "COLLECTION_ITEMS_MISMATCH",
+  CollectionItemMissing: "COLLECTION_ITEM_MISSING",
 } as const
 
 /**
@@ -95,6 +97,10 @@ export const invoiceErrorMessages: Partial<Record<string, string>> = {
     "This discount was already approved or rejected. The bill has been reloaded.",
   [InvoiceErrorCode.DiscountExceedsDue]:
     "The discount can't be more than the due amount.",
+  [InvoiceErrorCode.CollectionItemsMismatch]:
+    "The needles and tubes on this bill don't match its tests. Press Add Vacuette again.",
+  [InvoiceErrorCode.CollectionItemMissing]:
+    "A needle or tube these tests need is not set up in the catalog. Please report it to IT.",
   INVALID_QUERY: "This list filter is not supported.",
   [ErrorCode.Forbidden]: "You don't have access to this bill.",
 }

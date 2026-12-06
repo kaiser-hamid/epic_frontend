@@ -34,3 +34,16 @@ export const DiscountGroup = {
 } as const
 
 export type DiscountGroup = (typeof DiscountGroup)[keyof typeof DiscountGroup]
+
+/**
+ * Mirrors the backend `Modules\Shared\TestCatalog\Enums\TestItemKind`: what an item is on a bill.
+ * A `consumable` (needle, tube) is never picked from the lookup; Add Vacuette puts it on the bill.
+ */
+export const TestItemKind = {
+  Exam: "exam",
+  Consumable: "consumable",
+  UrgentDelivery: "urgent_delivery",
+  Service: "service",
+} as const
+
+export type TestItemKind = (typeof TestItemKind)[keyof typeof TestItemKind]

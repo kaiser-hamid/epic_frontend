@@ -36,6 +36,7 @@ function testItem(
     id: 1,
     code: "T1",
     name: "Test",
+    kind: "exam",
     department_id: 1,
     department_name: null,
     test_type: testType,

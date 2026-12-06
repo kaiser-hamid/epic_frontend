@@ -26,6 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { formatTaka } from "@/lib/format"
+import { isVacuetteLine } from "@/modules/shared/billing/invoices/api"
 import { useInvoiceFormQuote } from "@/modules/shared/billing/invoices/components/invoice-totals"
 import {
   type InvoiceValues,
@@ -37,12 +38,18 @@ import type { TestItem } from "@/modules/shared/test-catalog/types"
 
 type TestLine = TestLineValues
 
-/** Catalog rate (quantity is always 1), for the preview only. The server bills from its own catalog. */
+/**
+ * Catalog rate × quantity (1 for a test), for the preview only. The server bills from its own
+ * catalog.
+ */
 function lineAmount(line: Partial<TestLine> | undefined): number | null {
-  return line?.item ? line.item.rate : null
+  return line?.item ? line.item.rate * (line.quantity ?? 1) : null
 }
 
-/** The discount the server's quote gives one test: its percent (0 without a discount policy) and paisa. */
+/**
+ * The discount the server's quote gives one test: its percent (0 without a discount policy) and
+ * paisa.
+ */
 type LineDiscount = { percent: number; amount: number }
 
 function lineDiscount(
@@ -51,22 +58,27 @@ function lineDiscount(
 ): LineDiscount | undefined {
   const quoted =
     testItemId === undefined ? undefined : quotedLines.get(testItemId)
-  return quoted === undefined
+  if (quoted === undefined) {
+    return undefined
+  }
+  const percent = quoted.discount_percent ?? 0
+  // No discount (a service, a needle or tube, no policy) shows a dash, like an unquoted line.
+  return percent === 0 && quoted.discount_amount === 0
     ? undefined
-    : {
-        percent: quoted.discount_percent ?? 0,
-        amount: quoted.discount_amount,
-      }
+    : { percent, amount: quoted.discount_amount }
 }
 
 /**
  * Tests billed on the invoice. Item ID (code) and name search the catalog; the other
  * columns are read-only. Amounts preview the catalog rate; the totals are the server's.
  * Disc(%) and Disc(Amt) show the discount the server's quote gives each test, for information
- * only: the Amount stays the rate.
+ * only: the Amount stays the rate. A line with no discount shows a dash in both.
  *
  * General and Blood Bank items may share one bill. With a Blood Bank item on it, saving also
  * opens the Blood Bank case for those items.
+ *
+ * Needle and tube lines come from Add Vacuette and are read-only, with their quantity; they can
+ * be removed, but saving then asks for Add Vacuette again.
  */
 export function InvoiceTestItemsFields() {
   const { control, formState } = useFormContext<InvoiceValues>()
@@ -186,7 +198,10 @@ function TestLineRow({
 }: {
   index: number
   otherLines: Partial<TestLine>[]
-  /** From the server's quote; shown only, the Amount stays the catalog rate. Undefined until quoted. */
+  /**
+   * From the server's quote; shown only, the Amount stays the catalog rate. Undefined (a dash)
+   * until quoted, and when the line has no discount.
+   */
   discount: LineDiscount | undefined
   canRemove: boolean
   isLast: boolean
@@ -218,6 +233,7 @@ function TestLineRow({
   const nameId = `items.${index}.item.name`
   const amount = lineAmount(line)
   const rowLabel = `Test ${index + 1}`
+  const isVacuette = isVacuetteLine(line)
 
   const listProps = {
     onSearch: (term: string) =>
@@ -273,29 +289,47 @@ function TestLineRow({
         />
       </TableCell>
       <TableCell className="min-w-28">
-        <AutocompleteInput
-          {...listProps}
-          id={fieldName}
-          ref={inputRef}
-          aria-label={`${rowLabel} item ID`}
-          aria-invalid={fieldState.invalid}
-          value={code}
-          onValueChange={(text) =>
-            edit({ code: text, name: item ? "" : itemName })
-          }
-          onBlur={onBlur}
-        />
+        {isVacuette ? (
+          <ReadonlyInput
+            id={fieldName}
+            aria-label={`${rowLabel} item ID`}
+            value={item?.code}
+          />
+        ) : (
+          <AutocompleteInput
+            {...listProps}
+            id={fieldName}
+            ref={inputRef}
+            aria-label={`${rowLabel} item ID`}
+            aria-invalid={fieldState.invalid}
+            value={code}
+            onValueChange={(text) =>
+              edit({ code: text, name: item ? "" : itemName })
+            }
+            onBlur={onBlur}
+          />
+        )}
         <FieldError errors={[fieldState.error]} className="mt-1" />
       </TableCell>
       <TableCell className="min-w-56">
-        <AutocompleteInput
-          {...listProps}
-          id={nameId}
-          aria-label={`${rowLabel} item name`}
-          aria-invalid={fieldState.invalid}
-          value={itemName}
-          onValueChange={(text) => edit({ code: item ? "" : code, name: text })}
-        />
+        {isVacuette ? (
+          <ReadonlyInput
+            id={nameId}
+            aria-label={`${rowLabel} item name`}
+            value={item?.name}
+          />
+        ) : (
+          <AutocompleteInput
+            {...listProps}
+            id={nameId}
+            aria-label={`${rowLabel} item name`}
+            aria-invalid={fieldState.invalid}
+            value={itemName}
+            onValueChange={(text) =>
+              edit({ code: item ? "" : code, name: text })
+            }
+          />
+        )}
       </TableCell>
       <TableCell className="min-w-28">
         <ReadonlyInput
@@ -305,12 +339,12 @@ function TestLineRow({
         />
       </TableCell>
       <TableCell className="w-20 min-w-20">
-        {/* Every test is billed once (`billedLines` sends 1); `<Form>` skips the box. */}
+        {/* A test is billed once (`billedLines` sends 1), a needle or tube as Add Vacuette gave it; `<Form>` skips the box. */}
         <Input
           disabled
           aria-label={`${rowLabel} quantity`}
           className="tabular-nums"
-          value={item ? "1" : ""}
+          value={item ? String(line.quantity ?? 1) : ""}
         />
       </TableCell>
       <TableCell className="min-w-28">

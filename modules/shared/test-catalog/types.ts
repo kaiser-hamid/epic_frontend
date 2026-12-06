@@ -1,5 +1,6 @@
 import type {
   DiscountGroup,
+  TestItemKind,
   TestType,
 } from "@/modules/shared/test-catalog/enums"
 
@@ -10,12 +11,13 @@ import type {
  * (bed charge, additional donor charge) doesn't. Items of any test type may share one bill.
  * `discount_group` is the discount table column the item is discounted under (null = never by a
  * policy); `discount_percent` is the item's own rate (null follows the policy, 0 is never
- * discounted).
+ * discounted). `kind` `consumable` is a needle or tube, put on a bill by Add Vacuette.
  */
 export type TestItem = {
   id: number
   code: string
   name: string
+  kind: TestItemKind
   department_id: number
   department_name: string | null
   test_type: TestType
