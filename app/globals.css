@@ -51,42 +51,78 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+ * Epic brand palette: the only place colour values are defined. Gives `bg-primary-50` …
+ * `text-primary-900`, `bg-secondary-500`, `text-accent-700`, `bg-canvas`, `border-line`,
+ * `text-ink-muted` and so on. The plain names (`bg-primary`, `bg-accent`, `border-border`) are the
+ * shadcn semantic tokens below, mapped onto this palette. See CLAUDE.md "Brand colors".
+ */
+@theme static {
+  --color-primary-50: #f0f7f4;
+  --color-primary-100: #dbece5;
+  --color-primary-200: #b2d7c8;
+  --color-primary-300: #80bca3;
+  --color-primary-400: #409b76;
+  --color-primary-500: #007a48;
+  --color-primary-600: #00683d;
+  --color-primary-700: #005532;
+  --color-primary-800: #004328;
+  --color-primary-900: #00311d;
+  --color-secondary-50: #f1f3f4;
+  --color-secondary-300: #869da1;
+  --color-secondary-500: #0e3b43;
+  --color-secondary-700: #0a292f;
+  --color-accent-50: #fcf6e9;
+  --color-accent-100: #f7e8c9;
+  --color-accent-500: #e0a526;
+  --color-accent-700: #866317;
+  --color-surface: #ffffff;
+  --color-canvas: #f7f9f8;
+  --color-line: #dde5e1;
+  --color-ink: #1a2421;
+  --color-ink-body: #3f4a46;
+  --color-ink-muted: #5f6b66;
+  --color-danger: #c53030;
+}
+
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --success: #057b49; /* Epic logo green */
-  --warning: #b45309;
-  --info: #1d4ed8;
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  /* shadcn semantic tokens, mapped onto the brand palette above. */
+  --background: var(--color-surface);
+  --foreground: var(--color-ink);
+  --card: var(--color-surface);
+  --card-foreground: var(--color-ink);
+  --popover: var(--color-surface);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-primary-500);
+  --primary-foreground: var(--color-surface);
+  --secondary: var(--color-secondary-500);
+  --secondary-foreground: var(--color-surface);
+  --muted: var(--color-secondary-50);
+  --muted-foreground: var(--color-ink-muted);
+  /* shadcn's hover / highlight background (menu items, ghost buttons): the soft accent. */
+  --accent: var(--color-accent-50);
+  --accent-foreground: var(--color-ink);
+  --destructive: var(--color-danger);
+  --success: var(--color-primary-500);
+  --warning: #d97706;
+  --info: #2563eb;
+  --border: var(--color-line);
+  --input: var(--color-line);
+  --ring: var(--color-primary-400);
+  --chart-1: var(--color-primary-500);
+  --chart-2: var(--color-secondary-500);
+  --chart-3: var(--color-accent-500);
+  --chart-4: var(--color-primary-300);
+  --chart-5: var(--color-secondary-300);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: var(--color-surface);
+  --sidebar-foreground: var(--color-ink-body);
+  --sidebar-primary: var(--color-primary-500);
+  --sidebar-primary-foreground: var(--color-surface);
+  --sidebar-accent: var(--color-primary-50);
+  --sidebar-accent-foreground: var(--color-primary-700);
+  --sidebar-border: var(--color-line);
+  --sidebar-ring: var(--color-primary-400);
 }
 
 .dark {
@@ -96,8 +132,8 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
+  --primary: var(--color-primary-300);
+  --primary-foreground: var(--color-primary-900);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -105,12 +141,12 @@
   --accent: oklch(0.269 0 0);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
-  --success: #34b383; /* lighter Epic green for dark backgrounds */
+  --success: var(--color-primary-300);
   --warning: #f0b429;
   --info: #7cb3ff;
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --ring: var(--color-primary-400);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -118,7 +154,7 @@
   --chart-5: oklch(0.269 0 0);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary: var(--color-primary-300);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);

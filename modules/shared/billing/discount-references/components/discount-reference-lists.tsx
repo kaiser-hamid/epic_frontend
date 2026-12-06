@@ -166,7 +166,11 @@ export function DiscountReferenceLists() {
       <Tabs value={list.slug} onValueChange={switchList}>
         <TabsList className="flex-wrap">
           {marketingLists.map((option) => (
-            <TabsTrigger key={option.slug} value={option.slug}>
+            <TabsTrigger
+              key={option.slug}
+              value={option.slug}
+              className="data-active:bg-primary data-active:text-primary-foreground data-active:hover:text-primary-foreground"
+            >
               {option.label}
             </TabsTrigger>
           ))}

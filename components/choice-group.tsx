@@ -18,7 +18,7 @@ export type ChoiceOption<T extends string> = {
 const optionTones: Record<ChoiceTone, string> = {
   default: "has-data-checked:border-primary has-data-checked:bg-primary/5",
   success:
-    "has-data-checked:border-green-600 has-data-checked:bg-green-600/10 has-data-checked:text-green-700 dark:has-data-checked:border-green-500 dark:has-data-checked:text-green-400",
+    "has-data-checked:border-success has-data-checked:bg-success/10 has-data-checked:text-success",
   info: "has-data-checked:border-info has-data-checked:bg-info/10 has-data-checked:text-info",
   destructive:
     "has-data-checked:border-destructive has-data-checked:bg-destructive/10 has-data-checked:text-destructive",
@@ -26,8 +26,7 @@ const optionTones: Record<ChoiceTone, string> = {
 
 const boxTones: Record<ChoiceTone, string> = {
   default: "data-checked:border-primary data-checked:bg-primary",
-  success:
-    "data-checked:border-green-600 data-checked:bg-green-600 dark:data-checked:border-green-500 dark:data-checked:bg-green-500",
+  success: "data-checked:border-success data-checked:bg-success",
   info: "data-checked:border-info data-checked:bg-info",
   destructive: "data-checked:border-destructive data-checked:bg-destructive",
 }

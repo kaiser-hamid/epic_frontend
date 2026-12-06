@@ -269,7 +269,7 @@ export function DonorExaminationCard({
                   onBlur={field.onBlur}
                   disabled={readOnly}
                   aria-invalid={fieldState.invalid}
-                  className="data-checked:bg-green-600 dark:data-checked:bg-green-500"
+                  className="data-checked:border-success data-checked:bg-success"
                 />
                 <FieldLabel htmlFor={id("accept")} className="font-normal">
                   Accept donor

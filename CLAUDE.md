@@ -158,13 +158,39 @@ Page → module component → `queries.ts` hook → `api.ts` → `apiClient` →
 - Age: show only its largest unit, everywhere: `78Y`; under a year `5M`; under a month `22D`. Use the server's `age_label` when the response has one, otherwise `formatPatientAge(patient)` / `formatAge(years)` from `@/modules/shared/patient/format`. Never build an age string by hand (no `${age}y`).
 - Dates: API sends ISO 8601; display in `Asia/Dhaka` via `<DateTime>` / `lib/format.ts`. Send ISO strings back.
 - Human-facing numbers (`case_no`, `unit_no`, `invoice_no`) come from the API; never generate them in the UI.
-- Styling: Tailwind utilities and shadcn tokens (`bg-background`, `text-muted-foreground`); merge classes with `cn()` from `@/lib/utils`. Icons in buttons use `data-icon="inline-start|inline-end"`. No inline styles, no hardcoded colors.
+- Styling: Tailwind utilities and shadcn tokens (`bg-background`, `text-muted-foreground`); merge classes with `cn()` from `@/lib/utils`. Icons in buttons use `data-icon="inline-start|inline-end"`. No inline styles, no hardcoded colors; colors follow "Brand colors" below.
 - Check `components/`, `components/ui` and `modules/shared` for an existing component before writing a new one. Add shadcn components with `npx shadcn@latest add <name>`.
 - Branding: use `<Logo>` (full wordmark, size by height) or `<LogoMark>` (square "E" for tight spots) from `@/components/logo`; never reference the image files directly. Source: `public/assets/images/default/epic_logo.png`; `epic_mark.png` and `app/icon.png` (favicon) are cropped from it.
 - Loading states: `<PageLoader>` (animated Epic logo, full screen) only for page-level waits such as the session check and app-shell Suspense; `Skeleton` for content inside a page; `Spinner` inside buttons and inputs.
 - UI text is English.
 - `process.env` only in `next.config.ts`, `lib/env.ts` (server-only, zod-validated), `lib/public-env.ts` (`NEXT_PUBLIC_*`, browser-visible) and test configs.
 - Prettier style: no semicolons, double quotes, trailing commas (es5). Run `npm run format` before finishing.
+
+## Brand colors
+
+Every color in the UI comes from the Epic brand palette. Tailwind v4 is CSS-first: there is no `tailwind.config.js`, and the palette is defined only in `app/globals.css`, in two layers.
+
+1. **Brand scales** (`@theme static`), usable as utilities:
+
+   | Name                           | Values                                                                                                                 |
+   | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+   | `primary-50` … `-900`          | Epic green, `primary-500` = `#007A48`                                                                                  |
+   | `secondary-50/300/500/700`     | dark teal, `secondary-500` = `#0E3B43`                                                                                 |
+   | `accent-50/100/500/700`        | gold, `accent-500` = `#E0A526`                                                                                         |
+   | `surface`, `canvas`, `line`    | `#FFFFFF` (page background, cards, popovers), `#F7F9F8` (a subtle band or panel on white), `#DDE5E1` (borders, inputs) |
+   | `ink`, `ink-body`, `ink-muted` | `#1A2421` (headings, strong text), `#3F4A46` (body text), `#5F6B66` (secondary text)                                   |
+   | `danger`, `warning`, `info`    | `#C53030`, `#D97706`, `#2563EB`                                                                                        |
+
+2. **shadcn semantic tokens** (`:root`) mapped onto those scales: `background` / `card` / `popover` = surface (white), `foreground` = ink, `muted-foreground` = ink-muted, `border` / `input` = line, `ring` = primary-400, `primary` = primary-500, `secondary` = secondary-500 (white text), `accent` = accent-50 (shadcn's hover / highlight background, so the gold stays subtle), `destructive` = danger, `success` = primary-500, `warning`, `info`, the sidebar (surface, active item primary-50 / primary-700) and `chart-1…5`.
+
+Rules:
+
+- **Semantic token first.** Use `bg-primary` / `text-primary-foreground` for the main action, `bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `border-border`, and `destructive` / `success` / `warning` / `info` for status (Badge variants, `ChoiceGroup` tones). They also carry the `.dark` values; the scales do not.
+- **Scale shades only where no semantic token fits:** a tint or emphasis such as `bg-primary-50` for a selected row, `text-primary-700` on a light green background, `bg-secondary-500` for a dark band, `bg-accent-100` / `text-accent-700` for a highlight. Gold (`accent-500`) is an accent: small marks that draw the eye, never large areas or body text.
+- **Status means meaning, not hue:** red only for destructive / failed / invalid, amber (`warning`) for pending or attention, green (`success`) for done or accepted, blue (`info`) for neutral information.
+- **Never** use Tailwind's default palette (`green-600`, `red-500`, `amber-…`, `gray-…`), hex / rgb / oklch values, arbitrary colors (`bg-[#…]`) or inline `style` colors in components. The only exception is the logo artwork (`components/logo.tsx`, `components/page-loader.tsx`), which keeps the logo's own colors.
+- **A color the palette lacks** is added to `app/globals.css` (scale or semantic token, with its `.dark` value when semantic) and to the table above first, then used by name. Never change a brand value without the brand owner's say-so.
+- shadcn components in `components/ui` read the semantic tokens; restyle them through the tokens, not by editing color classes in the component.
 
 ## Testing
 
