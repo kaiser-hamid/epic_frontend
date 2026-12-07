@@ -44,16 +44,16 @@ app/
   (app)/billing/invoices/[invoiceId]/page.tsx     # bill detail + print
   (app)/blood-bank/cases/page.tsx                 # list (cases are opened by Blood Bank bills, never created here)
   (app)/blood-bank/cases/[caseId]/page.tsx        # detail, edit details dialog, Add donor link
-  (app)/config/marketing/[list]/page.tsx          # Config > Marketing > one page per discount reference list (sh.discount_reference.view); /config/marketing redirects to the first (or ?list=)
+  (app)/marketing/discount-beneficiaries/[list]/page.tsx  # Marketing > Discount Beneficiaries: one page per discount reference list (sh.discount_reference.view); /marketing/discount-beneficiaries redirects to the first (or ?list=)
   (app)/miscellaneous/sms-logs/page.tsx           # SMS log (sh.sms_log.view)
 proxy.ts                                # optimistic session-cookie redirect only
 modules/
   shared/                               # mirrors backend Shared
     auth/                               # useMe, login, logout, password, sessions, AuthGate, UserMenu
     rbac/                               # useCan, <Can>, <RequirePermission>
-    billing/                            # nav (Billing group), invoices/: bill form, list, detail, print, quote totals; discount-references/: Config > Marketing lists
+    billing/                            # nav (Billing group), invoices/: bill form, list, detail, print, quote totals; discount-references/: the Discount Beneficiaries lists
     notification/                       # enums (SmsStatus, SmsPurpose), sms-logs/: SMS log list (refreshes while any row is queued)
-    config/                             # nav (Config group): master data screens (Marketing)
+    marketing/                          # nav (Marketing group): Discount Beneficiaries (the discount reference lists), …
     miscellaneous/                      # nav (Miscellaneous group): screens of no business module
     layout/                             # AppShell (sidebar-07), NavMain, breadcrumbs, NavItem type
     patient/                            # patient lookup, PatientCombobox

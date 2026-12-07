@@ -65,7 +65,7 @@ export async function listPatientTypes(): Promise<PatientTypeOption[]> {
 
 /**
  * Active records of a discount policy's reference type (staff accounts, or the
- * entries of a Config > Marketing list) whose code or name contains the search (case-insensitive), an exact code first; at most 20.
+ * entries of a Marketing > Discount Beneficiaries list) whose code or name contains the search (case-insensitive), an exact code first; at most 20.
  */
 export async function lookupDiscountReferences(
   discountPolicyId: number,

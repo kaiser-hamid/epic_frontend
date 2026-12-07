@@ -92,7 +92,7 @@ const ACTIVE = "active"
 const INACTIVE = "inactive"
 
 /**
- * Config > Marketing > one discount reference list (corporates, labs, vendors, sister concerns,
+ * Marketing > Discount Beneficiaries: one list (corporates, labs, vendors, sister concerns,
  * directors & shareholders, special doctors & wards), each on its own page. It searches code,
  * name or phone, filters by status (and kind where it has one), and lets managers add, edit,
  * activate / deactivate and delete entries. Key it by `slug` so switching lists starts fresh.

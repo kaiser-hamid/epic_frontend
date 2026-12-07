@@ -135,8 +135,8 @@ export const discountApprovalStatusLabels: Record<
 }
 /**
  * Mirrors the backend `Modules\Shared\Billing\Enums\DiscountReferenceType`: who a discount is
- * given for, picked on the bill and linked to it: a staff account, or an entry of a Config >
- * Marketing list (corporate, lab, vendor, sister concern, director or shareholder, special doctor
+ * given for, picked on the bill and linked to it: a staff account, or an entry of a Marketing > Discount Beneficiaries
+ * list (corporate, lab, vendor, sister concern, director or shareholder, special doctor
  * or medical ward). The field labels come with the policy.
  */
 export const DiscountReferenceType = {

@@ -38,7 +38,7 @@ import {
 import type { DiscountReferenceRecord } from "@/modules/shared/billing/discount-references/types"
 
 /**
- * Add or edit an entry of a Config > Marketing list (`record` null = add). The backend generates
+ * Add or edit an entry of a Marketing > Discount Beneficiaries list (`record` null = add). The backend generates
  * the code on save (`COR0001`); editing shows it read-only, as it never changes. Mount it with a
  * `key` per record so the form starts from that record's values. A backdrop click does not close
  * it.

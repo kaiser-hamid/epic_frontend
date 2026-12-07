@@ -4,7 +4,7 @@ import {
 } from "@/modules/shared/billing/enums"
 
 /**
- * The Config > Marketing lists, in menu order; each has its page at `/config/marketing/{slug}`. `slug` is the backend URL segment
+ * The Marketing > Discount Beneficiaries lists, in menu order; each has its page at `/marketing/discount-beneficiaries/{slug}`. `slug` is the backend URL segment
  * (`/api/marketing/{slug}`, `DiscountReferenceType::slug()`); `kinds` is the label map of the
  * list's `kind` (required there), null when the list has none.
  */

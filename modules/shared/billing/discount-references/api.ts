@@ -21,7 +21,7 @@ export type DiscountReferenceListParams = Omit<
   filter?: DiscountReferenceFilters
 }
 
-/** One Config > Marketing list, deleted entries left out. Sorted by name unless `sort` says otherwise. */
+/** One Marketing > Discount Beneficiaries list, deleted entries left out. Sorted by name unless `sort` says otherwise. */
 export async function listDiscountReferences(
   list: MarketingList,
   params: DiscountReferenceListParams

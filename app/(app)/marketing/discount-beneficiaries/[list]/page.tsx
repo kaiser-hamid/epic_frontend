@@ -9,14 +9,14 @@ import { RequirePermission } from "@/modules/shared/rbac/require-permission"
 
 export async function generateMetadata({
   params,
-}: PageProps<"/config/marketing/[list]">): Promise<Metadata> {
+}: PageProps<"/marketing/discount-beneficiaries/[list]">): Promise<Metadata> {
   const list = findMarketingList((await params).list)
-  return { title: list?.label ?? "Marketing" }
+  return { title: list?.label ?? "Discount Beneficiaries" }
 }
 
 export default async function MarketingListPage({
   params,
-}: PageProps<"/config/marketing/[list]">) {
+}: PageProps<"/marketing/discount-beneficiaries/[list]">) {
   const list = findMarketingList((await params).list)
   if (list === null) {
     notFound()

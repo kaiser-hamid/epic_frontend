@@ -5,9 +5,9 @@ import { marketingList } from "@/modules/shared/billing/discount-references/list
 /** Each list has its own page now; old links (`?list=labs`) land on theirs, others on the first. */
 export default async function MarketingPage({
   searchParams,
-}: PageProps<"/config/marketing">) {
+}: PageProps<"/marketing/discount-beneficiaries">) {
   const { list } = await searchParams
   redirect(
-    `/config/marketing/${marketingList(typeof list === "string" ? list : null).slug}`
+    `/marketing/discount-beneficiaries/${marketingList(typeof list === "string" ? list : null).slug}`
   )
 }

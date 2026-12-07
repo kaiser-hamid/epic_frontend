@@ -166,7 +166,7 @@ export const invoiceSchema = z
     discount_policy_id: id("Select a discount.").optional(),
     /**
      * The record a policy with a reference is given for (a staff account, or an entry of
-     * a Config > Marketing list), picked by code or name. The server checks it again.
+     * a Marketing > Discount Beneficiaries list), picked by code or name. The server checks it again.
      */
     discount_reference_id: z.number().int().positive().optional(),
     /**

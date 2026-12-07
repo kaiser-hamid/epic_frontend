@@ -1,5 +1,5 @@
 /**
- * An entry of a Config > Marketing list (backend `DiscountReferenceRecordResource`). `kind` is set
+ * An entry of a Marketing > Discount Beneficiaries list (backend `DiscountReferenceRecordResource`). `kind` is set
  * on the lists with kinds (directors & shareholders, special doctors & wards) and null on the
  * others. `is_used`: a bill names it, so it can only be deactivated, not deleted.
  */

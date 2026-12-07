@@ -8,7 +8,7 @@ import type { DiscountReferenceRecord } from "@/modules/shared/billing/discount-
 export const REFERENCE_PHONE = /^\+?[0-9][0-9\- ]{4,19}$/
 
 /**
- * An entry of a Config > Marketing list. `kind` ("" when not chosen) is required on the lists
+ * An entry of a Marketing > Discount Beneficiaries list. `kind` ("" when not chosen) is required on the lists
  * with kinds and ignored on the others. The code is not part of it: the backend generates it on
  * create (`COR0001`) and it never changes.
  */

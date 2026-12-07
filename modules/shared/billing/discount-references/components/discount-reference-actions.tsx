@@ -29,7 +29,7 @@ import type { DiscountReferenceRecord } from "@/modules/shared/billing/discount-
 type ReferenceDialog = "edit" | "status" | "delete"
 
 /**
- * Three-dot menu of a Config > Marketing row (`sh.discount_reference.manage` only): edit,
+ * Three-dot menu of a Marketing > Discount Beneficiaries row (`sh.discount_reference.manage` only): edit,
  * activate / deactivate, and delete while no bill names the entry (`is_used`).
  */
 export function DiscountReferenceRowActions({
