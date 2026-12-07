@@ -3,6 +3,7 @@
 import { ChevronRightIcon } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { Fragment } from "react"
 
 import {
   Collapsible,
@@ -12,6 +13,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -31,13 +33,17 @@ import {
 import { useMe } from "@/modules/shared/auth/queries"
 import {
   isActivePath,
+  isNavGroup,
+  navLinks,
+  type NavGroup,
   type NavItem,
+  type NavLink,
   type NavSubItem,
 } from "@/modules/shared/layout/nav"
 import { allows } from "@/modules/shared/rbac/use-can"
 import type { Me } from "@/modules/shared/auth/types"
 
-/** Drops links the user lacks permission for, then parents left without links. */
+/** Drops links the user lacks permission for, then groups and parents left without links. */
 export function visibleNavItems(
   items: NavItem[],
   me: Me | null | undefined
@@ -56,15 +62,22 @@ export function visibleNavItems(
     if (!item.items) {
       return [item]
     }
-    const subItems = item.items.filter(permitted)
+    const subItems = item.items.flatMap((subItem): NavSubItem[] => {
+      if (!isNavGroup(subItem)) {
+        return permitted(subItem) ? [subItem] : []
+      }
+      const links = subItem.items.filter(permitted)
+      return links.length > 0 ? [{ ...subItem, items: links }] : []
+    })
     return subItems.length > 0 ? [{ ...item, items: subItems }] : []
   })
 }
 
 /**
  * sidebar-07 navigation: icon parents that expand into a sub menu with a
- * vertical guide line. In icon-only mode a parent opens its links in a
- * dropdown to the right instead.
+ * vertical guide line; a sub menu entry may itself be a collapsible group of
+ * links (third level). In icon-only mode a parent opens its links in a
+ * dropdown to the right instead, each group as a labelled section.
  */
 export function NavMain({ items }: { items: NavItem[] }) {
   const pathname = usePathname()
@@ -122,8 +135,8 @@ function NavParent({
 }) {
   const { state, isMobile } = useSidebar()
   const Icon = item.icon
-  const active = subItems.some((subItem) =>
-    isActivePath(pathname, subItem.href)
+  const active = navLinks(subItems).some((link) =>
+    isActivePath(pathname, link.href)
   )
 
   if (state === "collapsed" && !isMobile) {
@@ -139,11 +152,41 @@ function NavParent({
           <DropdownMenuContent side="right" align="start" className="min-w-48">
             <DropdownMenuLabel>{item.title}</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {subItems.map((subItem) => (
-              <DropdownMenuItem key={subItem.href} asChild>
-                <Link href={subItem.href}>{subItem.title}</Link>
-              </DropdownMenuItem>
-            ))}
+            {subItems.map((subItem, index) => {
+              const previous = subItems[index - 1]
+              // A group is set apart from whatever comes before and after it.
+              const separated =
+                previous !== undefined &&
+                (isNavGroup(subItem) || isNavGroup(previous))
+
+              return (
+                <Fragment
+                  key={isNavGroup(subItem) ? subItem.title : subItem.href}
+                >
+                  {separated ? <DropdownMenuSeparator /> : null}
+                  {isNavGroup(subItem) ? (
+                    <DropdownMenuGroup>
+                      <DropdownMenuLabel className="text-xs text-muted-foreground">
+                        {subItem.title}
+                      </DropdownMenuLabel>
+                      {subItem.items.map((link) => (
+                        <DropdownMenuItem
+                          key={link.href}
+                          asChild
+                          className="pl-4"
+                        >
+                          <Link href={link.href}>{link.title}</Link>
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuGroup>
+                  ) : (
+                    <DropdownMenuItem asChild>
+                      <Link href={subItem.href}>{subItem.title}</Link>
+                    </DropdownMenuItem>
+                  )}
+                </Fragment>
+              )
+            })}
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>
@@ -162,21 +205,72 @@ function NavParent({
         </CollapsibleTrigger>
         <CollapsibleContent>
           <SidebarMenuSub>
-            {subItems.map((subItem) => (
-              <SidebarMenuSubItem key={subItem.href}>
-                <SidebarMenuSubButton
-                  asChild
-                  isActive={isActivePath(pathname, subItem.href)}
-                >
-                  <Link href={subItem.href}>
-                    <span>{subItem.title}</span>
-                  </Link>
-                </SidebarMenuSubButton>
-              </SidebarMenuSubItem>
-            ))}
+            {subItems.map((subItem) =>
+              isNavGroup(subItem) ? (
+                <NavSubGroup
+                  key={subItem.title}
+                  group={subItem}
+                  pathname={pathname}
+                />
+              ) : (
+                <NavSubLink
+                  key={subItem.href}
+                  link={subItem}
+                  pathname={pathname}
+                />
+              )
+            )}
           </SidebarMenuSub>
         </CollapsibleContent>
       </SidebarMenuItem>
+    </Collapsible>
+  )
+}
+
+function NavSubLink({ link, pathname }: { link: NavLink; pathname: string }) {
+  return (
+    <SidebarMenuSubItem>
+      <SidebarMenuSubButton
+        asChild
+        isActive={isActivePath(pathname, link.href)}
+      >
+        <Link href={link.href}>
+          <span>{link.title}</span>
+        </Link>
+      </SidebarMenuSubButton>
+    </SidebarMenuSubItem>
+  )
+}
+
+/** Third level: a sub menu entry that opens its own links, open by itself on one of their pages. */
+function NavSubGroup({
+  group,
+  pathname,
+}: {
+  group: NavGroup
+  pathname: string
+}) {
+  const active = group.items.some((link) => isActivePath(pathname, link.href))
+
+  return (
+    <Collapsible asChild defaultOpen={active} className="group/sub-collapsible">
+      <SidebarMenuSubItem>
+        <CollapsibleTrigger asChild>
+          <SidebarMenuSubButton asChild>
+            <button type="button" className="w-full">
+              <span className="truncate">{group.title}</span>
+              <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/sub-collapsible:rotate-90" />
+            </button>
+          </SidebarMenuSubButton>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <SidebarMenuSub className="mr-0 pr-0">
+            {group.items.map((link) => (
+              <NavSubLink key={link.href} link={link} pathname={pathname} />
+            ))}
+          </SidebarMenuSub>
+        </CollapsibleContent>
+      </SidebarMenuSubItem>
     </Collapsible>
   )
 }

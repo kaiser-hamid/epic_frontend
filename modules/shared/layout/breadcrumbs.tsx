@@ -19,7 +19,11 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
-import { isActivePath, type NavItem } from "@/modules/shared/layout/nav"
+import {
+  isActivePath,
+  isNavGroup,
+  type NavItem,
+} from "@/modules/shared/layout/nav"
 
 type Crumb = { label: string; href?: string }
 
@@ -96,7 +100,7 @@ function humanize(segment: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-/** Module → page (from the nav config) → remaining URL segments. */
+/** Module → group, if any → page (from the nav config) → remaining URL segments. */
 export function buildCrumbs(
   pathname: string,
   navItems: NavItem[],
@@ -110,15 +114,27 @@ export function buildCrumbs(
   const crumbs: Crumb[] = []
   let consumed = ""
 
+  // Each link with the titles above it: module, then its group if it has one.
   const match = navItems
-    .flatMap((item) => (item.items ?? []).map((subItem) => ({ item, subItem })))
-    .filter(({ subItem }) => isActivePath(pathname, subItem.href))
-    .sort((a, b) => b.subItem.href.length - a.subItem.href.length)[0]
+    .flatMap((item) =>
+      (item.items ?? []).flatMap((subItem) =>
+        isNavGroup(subItem)
+          ? subItem.items.map((link) => ({
+              trail: [item.title, subItem.title],
+              link,
+            }))
+          : [{ trail: [item.title], link: subItem }]
+      )
+    )
+    .filter(({ link }) => isActivePath(pathname, link.href))
+    .sort((a, b) => b.link.href.length - a.link.href.length)[0]
 
   if (match) {
-    crumbs.push({ label: match.item.title })
-    crumbs.push({ label: match.subItem.title, href: match.subItem.href })
-    consumed = match.subItem.href
+    for (const label of match.trail) {
+      crumbs.push({ label })
+    }
+    crumbs.push({ label: match.link.title, href: match.link.href })
+    consumed = match.link.href
   } else {
     const direct = navItems.find(
       (item) =>

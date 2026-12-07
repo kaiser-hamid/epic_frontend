@@ -4,7 +4,7 @@ import {
 } from "@/modules/shared/billing/enums"
 
 /**
- * The Config > Marketing lists, in tab order. `slug` is the backend URL segment
+ * The Config > Marketing lists, in menu order; each has its page at `/config/marketing/{slug}`. `slug` is the backend URL segment
  * (`/api/marketing/{slug}`, `DiscountReferenceType::slug()`); `kinds` is the label map of the
  * list's `kind` (required there), null when the list has none.
  */
@@ -64,9 +64,12 @@ export type MarketingList = {
 
 export const defaultMarketingList: MarketingList = marketingLists[0]
 
+/** The list with this slug, or null for an unknown one (the list page answers 404). */
+export function findMarketingList(slug: string | null): MarketingList | null {
+  return marketingLists.find((list) => list.slug === slug) ?? null
+}
+
 /** The list with this slug; the first list for an unknown one (e.g. a hand-edited URL). */
 export function marketingList(slug: string | null): MarketingList {
-  return (
-    marketingLists.find((list) => list.slug === slug) ?? defaultMarketingList
-  )
+  return findMarketingList(slug) ?? defaultMarketingList
 }

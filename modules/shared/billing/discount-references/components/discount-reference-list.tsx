@@ -1,12 +1,7 @@
 "use client"
 
 import { PlusIcon, SearchIcon } from "lucide-react"
-import {
-  parseAsBoolean,
-  parseAsString,
-  parseAsStringLiteral,
-  useQueryStates,
-} from "nuqs"
+import { parseAsBoolean, parseAsString, useQueryStates } from "nuqs"
 import { useEffect, useMemo, useState } from "react"
 
 import { dataTableColumnHelper } from "@/components/data-table/columns"
@@ -27,15 +22,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
 import { DiscountReferenceRowActions } from "@/modules/shared/billing/discount-references/components/discount-reference-actions"
 import { DiscountReferenceDialog } from "@/modules/shared/billing/discount-references/components/discount-reference-dialog"
 import {
-  defaultMarketingList,
   marketingList,
-  marketingLists,
   type MarketingList,
+  type MarketingListSlug,
 } from "@/modules/shared/billing/discount-references/lists"
 import { useDiscountReferences } from "@/modules/shared/billing/discount-references/queries"
 import {
@@ -98,29 +91,24 @@ const ALL = "all"
 const ACTIVE = "active"
 const INACTIVE = "inactive"
 
-const listSlugs = marketingLists.map((list) => list.slug)
-
 /**
- * Config > Marketing: one tab per discount reference list (corporates, labs, vendors, sister
- * concerns, directors & shareholders, special doctors & wards), the tab kept in the URL
- * (`?list=`). Each list searches code, name or phone, filters by status (and kind where it has
- * one), and lets managers add, edit, activate / deactivate and delete entries.
+ * Config > Marketing > one discount reference list (corporates, labs, vendors, sister concerns,
+ * directors & shareholders, special doctors & wards), each on its own page. It searches code,
+ * name or phone, filters by status (and kind where it has one), and lets managers add, edit,
+ * activate / deactivate and delete entries. Key it by `slug` so switching lists starts fresh.
  */
-export function DiscountReferenceLists() {
+export function DiscountReferenceList({ slug }: { slug: MarketingListSlug }) {
   const canManage = useCan(SharedPermission.DiscountReferenceManage)
   const { page, perPage, sort, setPage, setSort, resetPage } = useListParams()
   const [filters, setFilters] = useQueryStates(
     {
-      list: parseAsStringLiteral(listSlugs).withDefault(
-        defaultMarketingList.slug
-      ),
       search: parseAsString,
       active: parseAsBoolean,
       kind: parseAsString,
     },
     { history: "replace" }
   )
-  const list = marketingList(filters.list)
+  const list = marketingList(slug)
   const columns = useMemo(() => columnsFor(list, canManage), [list, canManage])
   const [adding, setAdding] = useState(false)
 
@@ -147,36 +135,11 @@ export function DiscountReferenceLists() {
     per_page: perPage,
   })
 
-  function switchList(slug: string) {
-    setSearchInput("")
-    setFilters({
-      list: marketingList(slug).slug,
-      search: null,
-      active: null,
-      kind: null,
-    })
-    setSort(null)
-  }
-
   const statusValue =
     filters.active === null ? ALL : filters.active ? ACTIVE : INACTIVE
 
   return (
     <div className="flex flex-col gap-4">
-      <Tabs value={list.slug} onValueChange={switchList}>
-        <TabsList className="flex-wrap">
-          {marketingLists.map((option) => (
-            <TabsTrigger
-              key={option.slug}
-              value={option.slug}
-              className="data-active:bg-primary data-active:text-primary-foreground data-active:hover:text-primary-foreground"
-            >
-              {option.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-
       <div className="flex flex-wrap items-end gap-3">
         <Field className="w-64">
           <FieldLabel htmlFor="filter_search">Search</FieldLabel>

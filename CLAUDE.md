@@ -44,7 +44,7 @@ app/
   (app)/billing/invoices/[invoiceId]/page.tsx     # bill detail + print
   (app)/blood-bank/cases/page.tsx                 # list (cases are opened by Blood Bank bills, never created here)
   (app)/blood-bank/cases/[caseId]/page.tsx        # detail, edit details dialog, Add donor link
-  (app)/config/marketing/page.tsx                 # Config > Marketing: discount reference lists, one tab each (sh.discount_reference.view)
+  (app)/config/marketing/[list]/page.tsx          # Config > Marketing > one page per discount reference list (sh.discount_reference.view); /config/marketing redirects to the first (or ?list=)
   (app)/miscellaneous/sms-logs/page.tsx           # SMS log (sh.sms_log.view)
 proxy.ts                                # optimistic session-cookie redirect only
 modules/
@@ -67,7 +67,7 @@ modules/
       components/                       # resource-specific components
     enums.ts                            # mirrors backend PHP enums
     permissions.ts                      # mirrors backend bb.* permission enum
-    nav.ts                              # one sidebar parent item (icon) with permissioned sub-items
+    nav.ts                              # one sidebar parent item (icon) with permissioned sub-items (links or groups of links)
 components/
   ui/                                   # shadcn generated; edit sparingly
   data-table/                           # DataTable, pagination, column helper, useListParams
@@ -118,7 +118,7 @@ The backend decides; the frontend reflects. Never re-implement Policy or status 
 
 - `useMe()` (`staleTime: Infinity`) returns user, the session branch, `is_super_admin`, `must_change_password`, and `permissions` for that branch.
 - `useCan(permission)` / `<Can permission>` hide actions. Permission names come from each module's `permissions.ts` (`as const`), never string literals.
-- Sidebar follows shadcn **sidebar-07**: each module exports one `NavItem` from `nav.ts` (title, lucide icon, `items` = sub-links each with a `permission`); register it in `app/(app)/_components/app-frame.tsx`. Parents expand into a sub menu with the left guide line; in icon-collapsed mode they open a dropdown. Links without permission are hidden, and a parent with no visible links disappears.
+- Sidebar follows shadcn **sidebar-07**: each module exports one `NavItem` from `nav.ts` (title, lucide icon, `items` = sub-links each with a `permission`); register it in `app/(app)/_components/app-frame.tsx`. Parents expand into a sub menu with the left guide line; in icon-collapsed mode they open a dropdown. A sub item may be a `NavGroup` (`title` + `items` of links, no deeper nesting): a third level that collapses on its own and opens by itself on one of its pages, shown in the icon-mode dropdown as a labelled section, and in the breadcrumb between module and page. Links without permission are hidden, and a group or parent with no visible links disappears.
 - The header shows breadcrumbs built from the URL and the nav config (module → page → remaining segments). Record pages replace the raw id with a readable label via `useBreadcrumbLabel(String(id), record?.case_no)` from `modules/shared/layout/breadcrumbs`.
 - Every protected page wraps its content in `<RequirePermission>` (403 screen), because hiding a link does not protect a URL.
 - Record-level actions use the `abilities` object the backend Resource returns (e.g. `record.abilities.cancel`), computed from its Policies (branch check, status, reprint rights). Prefer `abilities` over `useCan` whenever a record is involved.

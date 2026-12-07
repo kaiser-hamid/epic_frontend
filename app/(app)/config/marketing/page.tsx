@@ -1,20 +1,13 @@
-import type { Metadata } from "next"
+import { redirect } from "next/navigation"
 
-import { PageHeader } from "@/components/page-header"
-import { DiscountReferenceLists } from "@/modules/shared/billing/discount-references/components/discount-reference-lists"
-import { SharedPermission } from "@/modules/shared/rbac/permissions"
-import { RequirePermission } from "@/modules/shared/rbac/require-permission"
+import { marketingList } from "@/modules/shared/billing/discount-references/lists"
 
-export const metadata: Metadata = { title: "Marketing" }
-
-export default function MarketingPage() {
-  return (
-    <RequirePermission permission={SharedPermission.DiscountReferenceView}>
-      <PageHeader
-        title="Marketing"
-        description="The lists a discount is given for: the cashier picks an active entry on the bill."
-      />
-      <DiscountReferenceLists />
-    </RequirePermission>
+/** Each list has its own page now; old links (`?list=labs`) land on theirs, others on the first. */
+export default async function MarketingPage({
+  searchParams,
+}: PageProps<"/config/marketing">) {
+  const { list } = await searchParams
+  redirect(
+    `/config/marketing/${marketingList(typeof list === "string" ? list : null).slug}`
   )
 }

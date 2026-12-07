@@ -2,8 +2,8 @@ import type { LucideIcon } from "lucide-react"
 
 import type { Permission } from "@/modules/shared/rbac/use-can"
 
-/** A page link inside a module's sub menu. */
-export type NavSubItem = {
+/** A page link inside a module's sub menu (second or third level). */
+export type NavLink = {
   title: string
   href: string
   /**
@@ -11,6 +11,27 @@ export type NavSubItem = {
    * only for pages every user may see.
    */
   permission?: Permission | readonly Permission[]
+}
+
+/**
+ * A collapsible group inside a module's sub menu: the third level. It has no page of its own and
+ * shows while any of its links does.
+ */
+export type NavGroup = {
+  title: string
+  items: NavLink[]
+}
+
+/** An entry of a module's sub menu: a link, or a group of links (no deeper nesting). */
+export type NavSubItem = NavLink | NavGroup
+
+export function isNavGroup(item: NavSubItem): item is NavGroup {
+  return "items" in item
+}
+
+/** Every link of a sub menu, groups flattened. */
+export function navLinks(items: NavSubItem[]): NavLink[] {
+  return items.flatMap((item) => (isNavGroup(item) ? item.items : [item]))
 }
 
 /**

@@ -63,7 +63,55 @@ describe("visibleNavItems", () => {
   it("shows everything to a super admin", () => {
     expect(visibleNavItems(navItems, me([], true))).toEqual(navItems)
   })
+
+  it("filters a group's links and drops a group left empty", () => {
+    expect(visibleNavItems([configNav], me(["m.view"]))).toEqual([
+      {
+        ...configNav,
+        items: [
+          {
+            title: "Marketing",
+            items: [
+              {
+                title: "Labs",
+                href: "/config/marketing/labs",
+                permission: "m.view",
+              },
+            ],
+          },
+        ],
+      },
+    ])
+    expect(visibleNavItems([configNav], me(["u.view"]))).toEqual([
+      {
+        ...configNav,
+        items: [
+          { title: "Users", href: "/config/users", permission: "u.view" },
+        ],
+      },
+    ])
+    expect(visibleNavItems([configNav], me([]))).toEqual([])
+  })
 })
+
+const configNav: NavItem = {
+  title: "Config",
+  icon: ListIcon,
+  items: [
+    {
+      title: "Marketing",
+      items: [
+        { title: "Labs", href: "/config/marketing/labs", permission: "m.view" },
+        {
+          title: "Vendors",
+          href: "/config/marketing/vendors",
+          permission: "v.view",
+        },
+      ],
+    },
+    { title: "Users", href: "/config/users", permission: "u.view" },
+  ],
+}
 
 describe("buildCrumbs", () => {
   it("builds module, page and trailing segments, linking all but the last", () => {
@@ -82,6 +130,14 @@ describe("buildCrumbs", () => {
       { label: "Blood Bank" },
       { label: "Cases", href: "/blood-bank/cases" },
       { label: "BB-0012" },
+    ])
+  })
+
+  it("puts a group's title between the module and the page", () => {
+    expect(buildCrumbs("/config/marketing/labs", [configNav])).toEqual([
+      { label: "Config" },
+      { label: "Marketing" },
+      { label: "Labs" },
     ])
   })
 
