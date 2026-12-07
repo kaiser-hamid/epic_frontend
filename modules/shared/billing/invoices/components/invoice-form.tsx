@@ -1,12 +1,13 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { CameraIcon, SyringeIcon } from "lucide-react"
+import { SyringeIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { Controller, FormProvider, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 
+import { CameraCaptureDialog } from "@/components/camera-capture-dialog"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Form } from "@/components/form"
 import { Button } from "@/components/ui/button"
@@ -29,6 +30,7 @@ import {
   withVacuetteLines,
 } from "@/modules/shared/billing/invoices/api"
 import { InvoiceDiscountFields } from "@/modules/shared/billing/invoices/components/invoice-discount-fields"
+import { InvoiceDocumentField } from "@/modules/shared/billing/invoices/components/invoice-document-field"
 import { InvoicePatientFields } from "@/modules/shared/billing/invoices/components/invoice-patient-fields"
 import {
   InvoiceDeliveryField,
@@ -81,7 +83,11 @@ export type TestTypeDetailsFields = Partial<Record<TestType, React.ReactNode>>
  * Add Vacuette puts the needles and tubes the tests need on the bill (replacing those already
  * there), so the total shows them before saving. Save only checks them: when they don't match the
  * tests (`COLLECTION_ITEMS_MISMATCH`) nothing is saved and a dialog asks to add them again; it
- * never adds them itself. Capture Doc is a placeholder, disabled until that feature is built.
+ * never adds them itself.
+ *
+ * Capture Doc photographs the bill's document (prescription / requisition) with the webcam; the
+ * photo goes with the bill. Every bill needs one: Save without it sends nothing and a warning
+ * dialog offers Capture Doc, after which the user saves again.
  *
  * The page stays mounted when the user navigates away and back, so after a save the form is
  * remounted (new key), which drops every value and starts a new idempotency key. Clear does the
@@ -114,6 +120,8 @@ function InvoiceEntryForm({
   const createInvoice = useCreateInvoice()
   const collectionItems = useCollectionItems()
   const [vacuetteMismatch, setVacuetteMismatch] = useState(false)
+  const [cameraOpen, setCameraOpen] = useState(false)
+  const [documentMissing, setDocumentMissing] = useState(false)
   const canPrint = useCan(SharedPermission.BillingPrint)
   // The backend lets both add a doctor (DoctorPolicy::create).
   const canAddDoctor = useCanAny([
@@ -179,6 +187,11 @@ function InvoiceEntryForm({
       createInvoice.isSuccess ||
       collectionItems.isPending
     ) {
+      return
+    }
+    // The last check, once the fields are valid: the bill's document photo.
+    if (values.document === undefined) {
+      setDocumentMissing(true)
       return
     }
     createInvoice.mutate(
@@ -349,12 +362,11 @@ function InvoiceEntryForm({
           </CardContent>
         </Card>
 
-        <div className="flex justify-end gap-2">
-          {/* Placeholder: document capture comes later. */}
-          <Button type="button" variant="outline" size="lg" disabled>
-            <CameraIcon data-icon="inline-start" />
-            Capture Doc
-          </Button>
+        <div className="flex items-start justify-end gap-2">
+          <InvoiceDocumentField
+            onCapture={() => setCameraOpen(true)}
+            disabled={createInvoice.isPending || createInvoice.isSuccess}
+          />
           <Button
             type="button"
             variant="outline"
@@ -388,6 +400,28 @@ function InvoiceEntryForm({
         confirmLabel="Add Vacuette"
         pending={collectionItems.isPending}
         onConfirm={addVacuette}
+      />
+      <ConfirmDialog
+        open={documentMissing}
+        onOpenChange={setDocumentMissing}
+        title="Capture the document first"
+        description="Every bill needs a photo of its document (prescription or requisition), so it was not saved. Capture it, then save again."
+        confirmLabel="Capture Doc"
+        onConfirm={() => {
+          setDocumentMissing(false)
+          setCameraOpen(true)
+        }}
+      />
+      <CameraCaptureDialog
+        open={cameraOpen}
+        onOpenChange={setCameraOpen}
+        title="Capture document"
+        description="Hold the prescription or requisition in front of the camera, then press Capture."
+        fileName="bill-document.jpg"
+        onCapture={(file) => {
+          form.setValue("document", file, { shouldDirty: true })
+          form.clearErrors("document")
+        }}
       />
     </FormProvider>
   )

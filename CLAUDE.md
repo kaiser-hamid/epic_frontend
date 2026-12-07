@@ -40,7 +40,7 @@ app/
   (app)/layout.tsx                      # authenticated area, Suspense boundaries
   (app)/_components/app-frame.tsx       # registers module nav items for AppShell (client)
   (app)/billing/invoices/page.tsx                 # Invoice list
-  (app)/billing/invoices/new/page.tsx             # New Invoice Entry (composes Blood Bank's CareOfField into the form's test type slot)
+  (app)/billing/invoices/new/page.tsx             # New Invoice Entry (composes Blood Bank's CareOfField into the form's test type slot); sent as multipart with the required Capture Doc photo (`document`)
   (app)/billing/invoices/[invoiceId]/page.tsx     # bill detail + print
   (app)/blood-bank/cases/page.tsx                 # list (cases are opened by Blood Bank bills, never created here)
   (app)/blood-bank/cases/[caseId]/page.tsx        # detail, edit details dialog, Add donor link
@@ -74,10 +74,12 @@ components/
   providers.tsx  form.tsx  logo.tsx  page-loader.tsx  page-header.tsx  confirm-dialog.tsx  reason-dialog.tsx
   money.tsx  date-time.tsx  forbidden.tsx  query-error.tsx  label-print-flow.tsx
   form-controls.tsx  phone-lookup.tsx   # labelled RHF controls (any FormProvider), Enter-to-search phone lookup
+  camera-capture-dialog.tsx             # webcam photo (live view → Capture → Retake / OK / rotate clockwise), no library
 hooks/                                  # generic hooks (use-debounced-value, use-mobile)
 lib/
   api-client.ts  api-error.ts  api-types.ts  query-client.ts  form-errors.ts
   dirty-values.ts  format.ts  route-params.ts  env.ts  utils.ts  print-service.ts
+  form-data.ts                          # body → multipart in Laravel bracket notation (requests carrying a file)
   form-schemas.ts  age-dob.ts            # shared zod field helpers, age <-> date of birth
 tests/e2e/
 ```

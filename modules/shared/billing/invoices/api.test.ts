@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import { toFormData } from "@/lib/form-data"
 import {
   collectionItemsInput,
   toCreateInvoicePayload,
@@ -151,6 +152,23 @@ describe("toCreateInvoicePayload", () => {
       body({ ...values, items, test_type_details: { care_type: "" } })
         .test_type_details
     ).toEqual({})
+  })
+
+  it("sends the document photo with the bill, as multipart form data", () => {
+    const photo = new File(["jpeg"], "bill-document.jpg", {
+      type: "image/jpeg",
+    })
+    const sent = toFormData(
+      toCreateInvoicePayload({ ...values, document: photo }, "key-1", [
+        "blood_bank",
+      ])
+    )
+
+    expect((sent.get("document") as File).name).toBe("bill-document.jpg")
+    expect(sent.get("items[0][test_item_id]")).toBe("12")
+    expect(sent.get("referral[is_self_referral]")).toBe("0")
+    expect(sent.get("patient[name]")).toBe("Rahim Uddin")
+    expect(sent.get("paid_amount")).toBe("712000")
   })
 
   it("sends the patient type with only the fields that were filled", () => {

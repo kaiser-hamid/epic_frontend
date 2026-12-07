@@ -4,6 +4,7 @@ import type {
   PaginatedResponse,
   ResourceResponse,
 } from "@/lib/api-types"
+import { toFormData } from "@/lib/form-data"
 import { localDateTimeToIso } from "@/lib/format"
 import { emptyToNull } from "@/lib/utils"
 import type { PatientType } from "@/modules/shared/billing/enums"
@@ -234,8 +235,9 @@ export async function getCollectionItems(
  * test type in `detailTestTypes` is on the bill: today a Blood Bank process item, whose case
  * takes "Care of" (empty values dropped, so the server reports what is missing). Lab or imaging
  * items open their own record but take no details, and Blood Bank charges open nothing. Empty
- * optional numbers stay `undefined` and are dropped from the JSON. The paid taka go as paisa
- * and the delivery time as UTC ISO 8601; "Given" is never sent.
+ * optional numbers stay `undefined` and are dropped from the body. The paid taka go as paisa
+ * and the delivery time as UTC ISO 8601; "Given" is never sent. `document` is the Capture Doc
+ * photo, which is why `createInvoice` sends the body as multipart form data.
  */
 export function toCreateInvoicePayload(
   values: InvoiceValues,
@@ -278,6 +280,7 @@ export function toCreateInvoicePayload(
           )
         )
       : undefined,
+    document: values.document,
   }
 }
 
@@ -290,7 +293,8 @@ export type CreateInvoiceInput = {
 }
 
 /**
- * Saves the bill (registering a new patient if needed). A bill with a Blood Bank process item (mixed with
+ * Saves the bill (registering a new patient if needed) with its document photo, as
+ * `multipart/form-data` (see `toFormData`). A bill with a Blood Bank process item (mixed with
  * other items or not) also opens its case in the same transaction.
  */
 export async function createInvoice({
@@ -300,7 +304,7 @@ export async function createInvoice({
 }: CreateInvoiceInput): Promise<Invoice> {
   const response = await apiClient.post<ResourceResponse<Invoice>>(
     `${basePath}/invoices`,
-    toCreateInvoicePayload(values, idempotencyKey, detailTestTypes)
+    toFormData(toCreateInvoicePayload(values, idempotencyKey, detailTestTypes))
   )
   return response.data.data
 }

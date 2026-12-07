@@ -199,6 +199,13 @@ export const invoiceSchema = z
      * `test_type_details.*`.
      */
     test_type_details: z.record(z.string(), z.string().optional()),
+    /**
+     * The photo of the bill's document (prescription / requisition), taken with Capture Doc.
+     * Every bill needs one, but saving without it opens a warning dialog instead of a field
+     * error, so it is optional here. The server answers `VALIDATION_FAILED` on `document` for a
+     * missing or refused file.
+     */
+    document: z.custom<File>((value) => value instanceof File).optional(),
   })
   .superRefine((values, ctx) => {
     if (values.patient_id === undefined) {
