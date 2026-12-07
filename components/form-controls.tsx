@@ -12,7 +12,11 @@ import { ChoiceGroup } from "@/components/choice-group"
 import { DateInput } from "@/components/date-input"
 import { EnumSelect } from "@/components/enum-select"
 import { SearchableSelect } from "@/components/searchable-select"
-import { NumberInput, toWholeNumber } from "@/components/number-input"
+import {
+  DecimalInput,
+  NumberInput,
+  toWholeNumber,
+} from "@/components/number-input"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Field,
@@ -264,6 +268,61 @@ export function NumberControl({
             }}
             onBlur={field.onBlur}
             max={max}
+            placeholder={placeholder}
+            disabled={disabled}
+            aria-invalid={fieldState.invalid}
+          />
+          {description ? (
+            <FieldDescription>{description}</FieldDescription>
+          ) : null}
+          <FieldError errors={[fieldState.error]} />
+        </Field>
+      )}
+    />
+  )
+}
+
+/**
+ * A number with up to `decimals` decimal places (taka and paisa, a percent). Put the unit in the
+ * label ("Rate (Tk)"). Empty is `undefined`.
+ */
+export function DecimalControl({
+  name,
+  label,
+  required,
+  hideLabel,
+  description,
+  placeholder,
+  disabled,
+  className,
+  max,
+  decimals = 2,
+}: ControlProps & {
+  name: NumberPath
+  max?: number
+  decimals?: number
+}) {
+  const { control } = useFormContext<Values>()
+
+  return (
+    <Controller
+      name={name}
+      control={control}
+      render={({ field, fieldState }) => (
+        <Field data-invalid={fieldState.invalid} className={className}>
+          <FieldLabel htmlFor={name} className={cn(hideLabel && "sr-only")}>
+            {label}
+            {required ? <RequiredMark /> : null}
+          </FieldLabel>
+          <DecimalInput
+            id={name}
+            name={field.name}
+            ref={field.ref}
+            value={field.value}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            max={max}
+            decimals={decimals}
             placeholder={placeholder}
             disabled={disabled}
             aria-invalid={fieldState.invalid}

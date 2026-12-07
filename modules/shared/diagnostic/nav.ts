@@ -1,0 +1,30 @@
+import { MicroscopeIcon } from "lucide-react"
+
+import type { NavItem } from "@/modules/shared/layout/nav"
+import { SharedPermission } from "@/modules/shared/rbac/permissions"
+
+/**
+ * Diagnostic System: Configuration (the test catalog's test items, shown as "Exams", and
+ * departments), …
+ */
+export const diagnosticNav: NavItem = {
+  title: "Diagnostic System",
+  icon: MicroscopeIcon,
+  items: [
+    {
+      title: "Configuration",
+      items: [
+        {
+          title: "Exams",
+          href: "/diagnostic/configuration/test-items",
+          permission: SharedPermission.TestItemView,
+        },
+        {
+          title: "Departments",
+          href: "/diagnostic/configuration/departments",
+          permission: SharedPermission.DepartmentView,
+        },
+      ],
+    },
+  ],
+}

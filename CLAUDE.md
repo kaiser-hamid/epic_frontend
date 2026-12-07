@@ -46,6 +46,10 @@ app/
   (app)/blood-bank/cases/[caseId]/page.tsx        # detail, edit details dialog, Add donor link
   (app)/marketing/discount-beneficiaries/[list]/page.tsx  # Marketing > Discount Beneficiaries: one page per discount reference list (sh.discount_reference.view); /marketing/discount-beneficiaries redirects to the first (or ?list=)
   (app)/miscellaneous/sms-logs/page.tsx           # SMS log (sh.sms_log.view)
+  (app)/diagnostic/configuration/test-items/page.tsx                    # Diagnostic System > Configuration > Exams: every test item kind (sh.test_item.view)
+  (app)/diagnostic/configuration/test-items/new/page.tsx                # New exam (full-page form, sh.test_item.create)
+  (app)/diagnostic/configuration/test-items/[testItemId]/edit/page.tsx  # Edit exam (sh.test_item.update)
+  (app)/diagnostic/configuration/departments/page.tsx                   # Departments: list, add/edit dialog (sh.department.*)
 proxy.ts                                # optimistic session-cookie redirect only
 modules/
   shared/                               # mirrors backend Shared
@@ -55,6 +59,8 @@ modules/
     notification/                       # enums (SmsStatus, SmsPurpose), sms-logs/: SMS log list (refreshes while any row is queued)
     marketing/                          # nav (Marketing group): Discount Beneficiaries (the discount reference lists), …
     miscellaneous/                      # nav (Miscellaneous group): screens of no business module
+    diagnostic/                         # nav (Diagnostic System group): Configuration > Exams, Departments
+    test-catalog/                       # enums, the bill's test item lookup; test-items/: Exams list + full-page form; departments/: list + dialog
     layout/                             # AppShell (sidebar-07), NavMain, breadcrumbs, NavItem type
     patient/                            # patient lookup, PatientCombobox
   blood-bank/
@@ -165,6 +171,7 @@ Page → module component → `queries.ts` hook → `api.ts` → `apiClient` →
 - Branding: use `<Logo>` (full wordmark, size by height) or `<LogoMark>` (square "E" for tight spots) from `@/components/logo`; never reference the image files directly. Source: `public/assets/images/default/epic_logo.png`; `epic_mark.png` and `app/icon.png` (favicon) are cropped from it.
 - Loading states: `<PageLoader>` (animated Epic logo, full screen) only for page-level waits such as the session check and app-shell Suspense; `Skeleton` for content inside a page; `Spinner` inside buttons and inputs.
 - UI text is English.
+- "Exam" is screen text only: the backend's test items are labelled "Exam(s)" in the UI, but code, types, query keys, API paths and URLs all say test items (`test-items`, `TestItemRecord`).
 - `process.env` only in `next.config.ts`, `lib/env.ts` (server-only, zod-validated), `lib/public-env.ts` (`NEXT_PUBLIC_*`, browser-visible) and test configs.
 - Prettier style: no semicolons, double quotes, trailing commas (es5). Run `npm run format` before finishing.
 

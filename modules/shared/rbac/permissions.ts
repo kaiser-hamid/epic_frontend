@@ -30,6 +30,12 @@ export const SharedPermission = {
   SmsLogView: "sh.sms_log.view",
   DiscountReferenceView: "sh.discount_reference.view",
   DiscountReferenceManage: "sh.discount_reference.manage",
+  TestItemView: "sh.test_item.view",
+  TestItemCreate: "sh.test_item.create",
+  TestItemUpdate: "sh.test_item.update",
+  DepartmentView: "sh.department.view",
+  DepartmentCreate: "sh.department.create",
+  DepartmentUpdate: "sh.department.update",
 } as const
 
 export type SharedPermission =

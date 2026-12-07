@@ -1,0 +1,87 @@
+"use client"
+
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query"
+
+import { testItemKeys } from "@/modules/shared/test-catalog/queries"
+import {
+  createTestItem,
+  getTestItem,
+  listContainerOptions,
+  listDepartmentOptions,
+  listTestItems,
+  updateTestItem,
+  type TestItemListParams,
+} from "@/modules/shared/test-catalog/test-items/api"
+import type { TestItemRecord } from "@/modules/shared/test-catalog/test-items/types"
+
+/** Under `testItemKeys.all`, so a change also drops the bill form's cached test item lookups. */
+export const testItemCatalogKeys = {
+  all: [...testItemKeys.all, "catalog"] as const,
+  lists: () => [...testItemCatalogKeys.all, "list"] as const,
+  list: (params: TestItemListParams) =>
+    [...testItemCatalogKeys.lists(), params] as const,
+  detail: (id: number) => [...testItemCatalogKeys.all, "detail", id] as const,
+  departmentOptions: () =>
+    [...testItemCatalogKeys.all, "department-options"] as const,
+  containerOptions: () =>
+    [...testItemCatalogKeys.all, "container-options"] as const,
+}
+
+export function useTestItems(params: TestItemListParams) {
+  return useQuery({
+    queryKey: testItemCatalogKeys.list(params),
+    queryFn: () => listTestItems(params),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useTestItem(id: number) {
+  return useQuery({
+    queryKey: testItemCatalogKeys.detail(id),
+    queryFn: () => getTestItem(id),
+  })
+}
+
+export function useTestItemDepartmentOptions() {
+  return useQuery({
+    queryKey: testItemCatalogKeys.departmentOptions(),
+    queryFn: listDepartmentOptions,
+    staleTime: 60_000,
+  })
+}
+
+export function useContainerOptions() {
+  return useQuery({
+    queryKey: testItemCatalogKeys.containerOptions(),
+    queryFn: listContainerOptions,
+    staleTime: 60_000,
+  })
+}
+
+/** Every test item query is refetched: lists, the saved item, container options and bill lookups. */
+function refreshAfterChange(queryClient: QueryClient, saved: TestItemRecord) {
+  queryClient.setQueryData(testItemCatalogKeys.detail(saved.id), saved)
+  queryClient.invalidateQueries({ queryKey: testItemKeys.all })
+}
+
+export function useCreateTestItem() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: createTestItem,
+    onSuccess: (saved) => refreshAfterChange(queryClient, saved),
+  })
+}
+
+export function useUpdateTestItem() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: updateTestItem,
+    onSuccess: (saved) => refreshAfterChange(queryClient, saved),
+  })
+}
