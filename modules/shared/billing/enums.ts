@@ -77,7 +77,6 @@ export const PatientType = {
   Vendor: "vendor",
   LabToLab: "lab_to_lab",
   SpecialDoctor: "special_doctor",
-  KnownCustomer: "known_customer",
   HospitalStaff: "hospital_staff",
 } as const
 export type PatientType = (typeof PatientType)[keyof typeof PatientType]
@@ -101,7 +100,6 @@ export const DiscountApproval = {
   SisterConcern: "sister_concern",
   Vendor: "vendor",
   Requested: "requested",
-  KnownCustomer: "known_customer",
 } as const
 export type DiscountApproval =
   (typeof DiscountApproval)[keyof typeof DiscountApproval]
@@ -111,7 +109,6 @@ export const discountApprovalLabels: Record<DiscountApproval, string> = {
   sister_concern: "Epic Sister Concern",
   vendor: "Epic Vendors & Service Provider",
   requested: "Requested Discount",
-  known_customer: "Known Customer / VIP / Political Figure",
 }
 
 /** Mirrors the backend `Modules\Shared\Billing\Enums\DiscountApprovalStatus`. Decisions are final. */

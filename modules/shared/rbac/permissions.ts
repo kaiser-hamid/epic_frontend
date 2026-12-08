@@ -24,8 +24,6 @@ export const SharedPermission = {
     "sh.billing.discount.approve.sister_concern",
   BillingDiscountApproveVendor: "sh.billing.discount.approve.vendor",
   BillingDiscountApproveRequested: "sh.billing.discount.approve.requested",
-  BillingDiscountApproveKnownCustomer:
-    "sh.billing.discount.approve.known_customer",
   DoctorCreate: "sh.doctor.create",
   SmsLogView: "sh.sms_log.view",
   DiscountReferenceView: "sh.discount_reference.view",
@@ -47,5 +45,4 @@ export const discountApprovalPermissions = [
   SharedPermission.BillingDiscountApproveSisterConcern,
   SharedPermission.BillingDiscountApproveVendor,
   SharedPermission.BillingDiscountApproveRequested,
-  SharedPermission.BillingDiscountApproveKnownCustomer,
 ] as const

@@ -176,7 +176,7 @@ export const invoiceSchema = z
      */
     discount_reference_id: z.number().int().positive().optional(),
     /**
-     * A custom policy's discount (Requested Discount, Known Customer / VIP): Discount (Amt) in
+     * A custom policy's discount (Requested Discount, also used for VIPs): Discount (Amt) in
      * taka or Discount (%), each with up to two decimals. Only the one typed last
      * (`custom_discount_by`) is sent; the other is filled from the server's quote.
      */
