@@ -18,6 +18,12 @@ import {
   MaritalStatus,
   PatientTitle,
 } from "@/modules/shared/patient/enums"
+
+/** The most prescription photos one bill takes (the server's limit too). */
+export const MAX_PRESCRIPTION_PHOTOS = 5
+
+const MAX_PRESCRIPTION_PHOTO_BYTES = 5 * 1024 * 1024
+const PRESCRIPTION_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"]
 import { PatientType, PaymentMethod } from "@/modules/shared/billing/enums"
 import type { Patient } from "@/modules/shared/patient/types"
 import { TestType } from "@/modules/shared/test-catalog/enums"
@@ -200,12 +206,29 @@ export const invoiceSchema = z
      */
     test_type_details: z.record(z.string(), z.string().optional()),
     /**
-     * The photo of the bill's document (prescription / requisition), taken with Capture Doc.
-     * Every bill needs one, but saving without it opens a warning dialog instead of a field
-     * error, so it is optional here. The server answers `VALIDATION_FAILED` on `document` for a
-     * missing or refused file.
+     * The photos of the prescription, taken with Capture Prescription, in the order taken: at
+     * most `MAX_PRESCRIPTION_PHOTOS`, each a JPEG, PNG or WebP of at most 5 MB. Every bill needs
+     * one, but saving without it opens a warning dialog instead of a field error, so an empty
+     * list passes here. The server checks them again and answers `VALIDATION_FAILED` on
+     * `documents` or `documents.{index}`.
      */
-    document: z.custom<File>((value) => value instanceof File).optional(),
+    documents: z
+      .array(
+        z
+          .custom<File>((value) => value instanceof File, "Not a photo.")
+          .refine(
+            (file) => PRESCRIPTION_PHOTO_TYPES.includes(file.type),
+            "The photo must be a JPEG, PNG or WebP image."
+          )
+          .refine(
+            (file) => file.size <= MAX_PRESCRIPTION_PHOTO_BYTES,
+            "The photo must be at most 5 MB."
+          )
+      )
+      .max(
+        MAX_PRESCRIPTION_PHOTOS,
+        `At most ${MAX_PRESCRIPTION_PHOTOS} photos.`
+      ),
   })
   .superRefine((values, ctx) => {
     if (values.patient_id === undefined) {
@@ -282,6 +305,7 @@ export const emptyInvoiceValues: InvoiceValues = {
   payment_method: PaymentMethod.Cash,
   paid_amount: undefined as unknown as number,
   test_type_details: {},
+  documents: [],
 }
 
 /**

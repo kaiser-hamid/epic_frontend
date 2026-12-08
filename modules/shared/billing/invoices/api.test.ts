@@ -60,6 +60,7 @@ const values: InvoiceValues = {
   paid_amount: 7120,
   given_amount: 7500,
   test_type_details: { care_type: "daycare" },
+  documents: [],
 }
 
 /** Round-trips through JSON like the request body, so `undefined` keys disappear. */
@@ -154,17 +155,21 @@ describe("toCreateInvoicePayload", () => {
     ).toEqual({})
   })
 
-  it("sends the document photo with the bill, as multipart form data", () => {
+  it("sends the prescription photos with the bill in order, as multipart form data", () => {
     const photo = new File(["jpeg"], "bill-document.jpg", {
       type: "image/jpeg",
     })
+    const page2 = new File(["jpeg"], "page-2.jpg", { type: "image/jpeg" })
     const sent = toFormData(
-      toCreateInvoicePayload({ ...values, document: photo }, "key-1", [
-        "blood_bank",
-      ])
+      toCreateInvoicePayload(
+        { ...values, documents: [photo, page2] },
+        "key-1",
+        ["blood_bank"]
+      )
     )
 
-    expect((sent.get("document") as File).name).toBe("bill-document.jpg")
+    expect((sent.get("documents[0]") as File).name).toBe("bill-document.jpg")
+    expect((sent.get("documents[1]") as File).name).toBe("page-2.jpg")
     expect(sent.get("items[0][test_item_id]")).toBe("12")
     expect(sent.get("referral[is_self_referral]")).toBe("0")
     expect(sent.get("patient[name]")).toBe("Rahim Uddin")

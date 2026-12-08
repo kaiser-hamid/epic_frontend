@@ -21,6 +21,7 @@ const valid: InvoiceValues = {
   payment_method: "cash",
   paid_amount: 500,
   test_type_details: {},
+  documents: [],
 }
 
 function issuePaths(values: unknown) {

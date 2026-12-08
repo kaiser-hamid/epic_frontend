@@ -51,6 +51,7 @@ import {
 import {
   defaultDeliveryAt,
   emptyInvoiceValues,
+  MAX_PRESCRIPTION_PHOTOS,
   recordTestTypes,
   invoiceSchema,
   type InvoiceValues,
@@ -85,9 +86,10 @@ export type TestTypeDetailsFields = Partial<Record<TestType, React.ReactNode>>
  * tests (`COLLECTION_ITEMS_MISMATCH`) nothing is saved and a dialog asks to add them again; it
  * never adds them itself.
  *
- * Capture Doc photographs the bill's document (prescription / requisition) with the webcam; the
- * photo goes with the bill. Every bill needs one: Save without it sends nothing and a warning
- * dialog offers Capture Doc, after which the user saves again.
+ * Capture Prescription photographs the prescription with the webcam, 1 to
+ * `MAX_PRESCRIPTION_PHOTOS` photos, which go with the bill; a photo is removed from its
+ * thumbnail, on the form or in the camera dialog. Every bill needs one: Save without it sends
+ * nothing and a warning dialog offers Capture Prescription, after which the user saves again.
  *
  * The page stays mounted when the user navigates away and back, so after a save the form is
  * remounted (new key), which drops every value and starts a new idempotency key. Clear does the
@@ -189,8 +191,8 @@ function InvoiceEntryForm({
     ) {
       return
     }
-    // The last check, once the fields are valid: the bill's document photo.
-    if (values.document === undefined) {
+    // The last check, once the fields are valid: the prescription photos.
+    if (values.documents.length === 0) {
       setDocumentMissing(true)
       return
     }
@@ -416,11 +418,13 @@ function InvoiceEntryForm({
         open={cameraOpen}
         onOpenChange={setCameraOpen}
         title="Capture prescription"
-        description="Hold the prescription in front of the camera, then press Capture."
-        fileName="bill-document.jpg"
-        onCapture={(file) => {
-          form.setValue("document", file, { shouldDirty: true })
-          form.clearErrors("document")
+        description="Hold the prescription in front of the camera, then press Capture. Press + to take another photo, or the tick to finish."
+        fileName="prescription"
+        photos={form.getValues("documents")}
+        maxPhotos={MAX_PRESCRIPTION_PHOTOS}
+        onDone={(files) => {
+          form.setValue("documents", files, { shouldDirty: true })
+          form.clearErrors("documents")
         }}
       />
     </FormProvider>

@@ -236,8 +236,9 @@ export async function getCollectionItems(
  * takes "Care of" (empty values dropped, so the server reports what is missing). Lab or imaging
  * items open their own record but take no details, and Blood Bank charges open nothing. Empty
  * optional numbers stay `undefined` and are dropped from the body. The paid taka go as paisa
- * and the delivery time as UTC ISO 8601; "Given" is never sent. `document` is the Capture Doc
- * photo, which is why `createInvoice` sends the body as multipart form data.
+ * and the delivery time as UTC ISO 8601; "Given" is never sent. `documents` are the prescription
+ * photos (`documents[0]`, `documents[1]`, …), which is why `createInvoice` sends the body as
+ * multipart form data.
  */
 export function toCreateInvoicePayload(
   values: InvoiceValues,
@@ -280,7 +281,7 @@ export function toCreateInvoicePayload(
           )
         )
       : undefined,
-    document: values.document,
+    documents: values.documents,
   }
 }
 
@@ -293,7 +294,7 @@ export type CreateInvoiceInput = {
 }
 
 /**
- * Saves the bill (registering a new patient if needed) with its document photo, as
+ * Saves the bill (registering a new patient if needed) with its prescription photos, as
  * `multipart/form-data` (see `toFormData`). A bill with a Blood Bank process item (mixed with
  * other items or not) also opens its case in the same transaction.
  */
