@@ -1,6 +1,11 @@
 "use client"
 
-import { EyeIcon, FileSearchIcon, PrinterIcon } from "lucide-react"
+import {
+  EyeIcon,
+  FileImageIcon,
+  FileSearchIcon,
+  PrinterIcon,
+} from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 
@@ -18,6 +23,7 @@ import {
 } from "@/modules/shared/billing/invoices/error-messages"
 import {
   usePreviewInvoice,
+  usePreviewPrescription,
   usePrintInvoice,
 } from "@/modules/shared/billing/invoices/queries"
 import { useCan } from "@/modules/shared/rbac/use-can"
@@ -112,14 +118,21 @@ function useInvoicePrinting({ invoiceId, invoiceNo }: InvoiceRef) {
  */
 type PrintableInvoiceRef = InvoiceRef & { printable: boolean }
 
-/** Bill page header: Preview and (with the print permission, once printable) Print. */
-export function InvoicePrintButtons(invoice: PrintableInvoiceRef) {
+/**
+ * Bill page header: View Prescription (when the bill has prescription photos), Preview and (with
+ * the print permission, once printable) Print.
+ */
+export function InvoicePrintButtons({
+  hasPrescription,
+  ...invoice
+}: PrintableInvoiceRef & { hasPrescription: boolean }) {
   const canPrint = useCan(SharedPermission.BillingPrint) && invoice.printable
   const { print, preview, isPrinting, isPreviewing, reasonDialog } =
     useInvoicePrinting(invoice)
 
   return (
     <div className="flex gap-2">
+      {hasPrescription ? <ViewPrescriptionButton {...invoice} /> : null}
       <Button
         type="button"
         variant="outline"
@@ -137,6 +150,42 @@ export function InvoicePrintButtons(invoice: PrintableInvoiceRef) {
       ) : null}
       {reasonDialog}
     </div>
+  )
+}
+
+/** Opens the bill's prescription photos (one per page) as a PDF in a new tab. */
+function ViewPrescriptionButton({ invoiceId, invoiceNo }: InvoiceRef) {
+  const previewPrescription = usePreviewPrescription()
+
+  function view() {
+    if (previewPrescription.isPending) {
+      return
+    }
+    previewPrescription.mutate(invoiceId, {
+      onSuccess: (blob) => {
+        if (!openPdf(blob)) {
+          toast.warning(`Prescription of ${invoiceNo} is ready`, {
+            description: "The browser blocked the new tab.",
+            action: { label: "Open PDF", onClick: () => openPdf(blob) },
+            duration: 15_000,
+          })
+        }
+      },
+      onError: (error) =>
+        toast.error(errorMessage(error, invoiceErrorMessages)),
+    })
+  }
+
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      onClick={view}
+      disabled={previewPrescription.isPending}
+    >
+      {previewPrescription.isPending ? <Spinner /> : <FileImageIcon />}
+      View Prescription
+    </Button>
   )
 }
 

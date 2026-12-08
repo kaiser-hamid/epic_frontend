@@ -18,6 +18,7 @@ import {
   listPatientTypes,
   lookupDiscountReferences,
   previewInvoice,
+  previewPrescription,
   printInvoice,
   quoteInvoice,
   refreshInvoicePayment,
@@ -222,6 +223,11 @@ export function useCancelInvoice() {
 
 export function usePrintInvoice() {
   return useMutation({ mutationFn: printInvoice })
+}
+
+/** Fetched on click and never cached, like the bill preview. */
+export function usePreviewPrescription() {
+  return useMutation({ mutationFn: previewPrescription })
 }
 
 /** Fetched on click and never cached: the preview shows the bill as it is now. */

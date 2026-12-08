@@ -122,6 +122,8 @@ export type Invoice = {
   hn_card_no: string | null
   /** The cashier's free-text note. */
   remarks: string | null
+  /** The prescription photos' URLs in the order taken (single bill only); empty on old bills. */
+  document_urls?: string[]
   discount?: InvoiceDiscount | null
   /**
    * While the discount waits for approval (with `items`): `base_amount`, the tests a typed % is

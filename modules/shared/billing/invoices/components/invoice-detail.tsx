@@ -95,6 +95,7 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
               invoiceId={record.id}
               invoiceNo={record.invoice_no}
               printable={record.allowed_actions.includes(InvoiceAction.Print)}
+              hasPrescription={(record.document_urls?.length ?? 0) > 0}
             />
           </div>
         }

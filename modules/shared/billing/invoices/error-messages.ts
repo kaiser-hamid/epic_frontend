@@ -23,6 +23,7 @@ export const InvoiceErrorCode = {
   DiscountExceedsDue: "DISCOUNT_EXCEEDS_DUE",
   CollectionItemsMismatch: "COLLECTION_ITEMS_MISMATCH",
   CollectionItemMissing: "COLLECTION_ITEM_MISSING",
+  PrescriptionNotFound: "PRESCRIPTION_NOT_FOUND",
 } as const
 
 /**
@@ -101,6 +102,8 @@ export const invoiceErrorMessages: Partial<Record<string, string>> = {
     "The needles and tubes on this bill don't match its tests. Press Add Vacuette again.",
   [InvoiceErrorCode.CollectionItemMissing]:
     "A needle or tube these tests need is not set up in the catalog. Please report it to IT.",
+  [InvoiceErrorCode.PrescriptionNotFound]:
+    "This invoice has no prescription photo.",
   INVALID_QUERY: "This list filter is not supported.",
   [ErrorCode.Forbidden]: "You don't have access to this bill.",
 }
