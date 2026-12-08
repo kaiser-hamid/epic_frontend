@@ -34,6 +34,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { errorMessage } from "@/lib/api-error"
 import { applyServerErrors } from "@/lib/form-errors"
+import { cn } from "@/lib/utils"
 import { genderLabels } from "@/modules/shared/patient/enums"
 import {
   consumableRoleLabels,
@@ -95,23 +96,34 @@ function ReadonlyField({
   )
 }
 
+/** Field grid of a section by its width on the page: three quarters, one quarter or full. */
+const sectionColumns = {
+  wide: "sm:grid-cols-2 lg:grid-cols-3",
+  narrow: "grid-cols-1",
+  full: "sm:grid-cols-2 lg:grid-cols-4",
+} as const
+
 function Section({
   title,
   description,
+  width = "full",
+  className,
   children,
 }: {
   title: string
   description?: string
+  width?: keyof typeof sectionColumns
+  className?: string
   children: React.ReactNode
 }) {
   return (
-    <Card>
+    <Card className={className}>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
         {description ? <CardDescription>{description}</CardDescription> : null}
       </CardHeader>
       <CardContent>
-        <FieldGroup className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <FieldGroup className={cn("grid gap-4", sectionColumns[width])}>
           {children}
         </FieldGroup>
       </CardContent>
@@ -161,19 +173,22 @@ function ReservedCodeFields() {
 
   return (
     <>
-      <div className="flex flex-col gap-3">
-        <CheckboxControl name="is_active" label="Active" />
-        <CheckboxControl
-          name="use_reserved_code"
-          label="Use a reserved code"
-          onCheckedChange={(checked) => {
-            if (!checked) {
-              setValue("code", "")
-              clearErrors("code")
-            }
-          }}
-        />
-      </div>
+      <CheckboxControl
+        name="is_active"
+        label="Active"
+        className="col-span-full"
+      />
+      <CheckboxControl
+        name="use_reserved_code"
+        label="Use a reserved code"
+        className="col-span-full"
+        onCheckedChange={(checked) => {
+          if (!checked) {
+            setValue("code", "")
+            clearErrors("code")
+          }
+        }}
+      />
       {useReservedCode ? (
         <EnumControl
           name="code"
@@ -221,78 +236,88 @@ function TestItemFields({ record }: { record: TestItemRecord | null }) {
 
   return (
     <>
-      <Section title="Exam">
-        {record ? (
-          <ReadonlyField id="code" label="Code" value={record.code} />
-        ) : null}
-        <TextControl
-          name="name"
-          label="Name"
-          required
-          className="sm:col-span-2"
-        />
-        <TextControl name="short_name" label="Short name" />
-        {record ? (
-          <ReadonlyField
-            id="kind"
-            label="Kind"
-            value={testItemKindLabels[record.kind]}
-          />
-        ) : (
-          <EnumControl
-            name="kind"
-            label="Kind"
+      <div className="grid gap-4 lg:grid-cols-4">
+        <Section title="Exam" width="wide" className="lg:col-span-3">
+          {record ? (
+            <ReadonlyField id="code" label="Code" value={record.code} />
+          ) : null}
+          <TextControl
+            name="name"
+            label="Name"
             required
-            labels={testItemKindLabels}
+            className="sm:col-span-2"
           />
-        )}
-        {record ? (
-          <>
+          <TextControl name="short_name" label="Short name" />
+          {record ? (
             <ReadonlyField
-              id="department_id"
-              label="Department"
-              value={`${record.department.name} (${record.department.code}) · ${testTypeLabels[record.department.test_type]}`}
+              id="kind"
+              label="Kind"
+              value={testItemKindLabels[record.kind]}
             />
-            <CheckboxControl name="is_active" label="Active" />
-          </>
-        ) : (
-          <>
+          ) : (
             <EnumControl
-              name="department_id"
-              label="Department"
+              name="kind"
+              label="Kind"
               required
-              searchable
-              labels={departmentLabels}
-              placeholder={
-                departments.isPending ? "Loading…" : "Select the department"
-              }
+              labels={testItemKindLabels}
             />
-            <ReservedCodeFields />
-          </>
-        )}
-      </Section>
+          )}
+          {record ? (
+            <>
+              <ReadonlyField
+                id="department_id"
+                label="Department"
+                value={`${record.department.name} (${record.department.code}) · ${testTypeLabels[record.department.test_type]}`}
+              />
+              <CheckboxControl
+                name="is_active"
+                label="Active"
+                className="col-span-full"
+              />
+            </>
+          ) : (
+            <>
+              <EnumControl
+                name="department_id"
+                label="Department"
+                required
+                searchable
+                labels={departmentLabels}
+                placeholder={
+                  departments.isPending ? "Loading…" : "Select the department"
+                }
+              />
+              <ReservedCodeFields />
+            </>
+          )}
+        </Section>
 
-      <Section title="Pricing">
-        <DecimalControl
-          name="rate"
-          label="Rate (Tk)"
-          required
-          max={1_000_000}
-        />
-        <DecimalControl name="old_rate" label="Old rate (Tk)" max={1_000_000} />
-        <EnumControl
-          name="discount_group"
-          label="Discount group"
-          optional
-          labels={discountGroupLabels}
-          placeholder="Never discounted by a policy"
-        />
-        <DecimalControl
-          name="discount_percent"
-          label="Own discount (%)"
-          max={100}
-        />
-      </Section>
+        <Section title="Pricing" width="narrow">
+          <DecimalControl
+            name="rate"
+            label="Rate (Tk)"
+            required
+            max={1_000_000}
+          />
+          <DecimalControl
+            name="old_rate"
+            label="Old rate (Tk)"
+            max={1_000_000}
+          />
+          <EnumControl
+            name="discount_group"
+            label="Discount group"
+            optional
+            labels={discountGroupLabels}
+            placeholder="Never discounted by a policy"
+          />
+          <DecimalControl
+            name="discount_percent"
+            label="Own discount (%)"
+            max={100}
+          />
+        </Section>
+      </div>
 
       {kind === TestItemKind.Exam ? (
         <Section
@@ -444,7 +469,7 @@ export function CreateTestItemForm() {
     <FormProvider {...form}>
       <Form
         onSubmit={form.handleSubmit(onSubmit)}
-        className="flex max-w-5xl flex-col gap-4"
+        className="flex max-w-7xl flex-col gap-4"
       >
         <TestItemFields record={null} />
         <FormButtons
@@ -490,7 +515,7 @@ export function EditTestItemForm({ record }: { record: TestItemRecord }) {
     <FormProvider {...form}>
       <Form
         onSubmit={form.handleSubmit(onSubmit)}
-        className="flex max-w-5xl flex-col gap-4"
+        className="flex max-w-7xl flex-col gap-4"
       >
         <TestItemFields record={record} />
         <FormButtons
