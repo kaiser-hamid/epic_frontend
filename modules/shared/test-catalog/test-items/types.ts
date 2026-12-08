@@ -15,6 +15,11 @@ export type ContainerOption = {
   name: string
 }
 
+/** A department's reserved (VIP) code no item has taken yet, e.g. `BC100`. */
+export type ReservedCodeOption = {
+  code: string
+}
+
 /**
  * A test item of the catalog, shown as an "Exam" (backend `TestItemRecordResource`). Money is
  * integer paisa (`rate`, `old_rate`); `discount_rate_bp` is basis points

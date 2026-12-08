@@ -10,6 +10,7 @@ import { TestItemKind } from "@/modules/shared/test-catalog/enums"
 import type { TestItemOutput } from "@/modules/shared/test-catalog/test-items/schemas"
 import type {
   ContainerOption,
+  ReservedCodeOption,
   TestItemFilters,
   TestItemRecord,
 } from "@/modules/shared/test-catalog/test-items/types"
@@ -59,9 +60,10 @@ const toBp = (percent: number | undefined) =>
   percent === undefined ? null : Math.round(percent * 100)
 
 /**
- * Form values → body (PUT takes every field each time; `code` and `kind` must stay the same on
- * edit). Taka become paisa and percents basis points. Fields the kind does not use are sent
- * empty, so a hidden field never reaches the backend.
+ * Form values → body (PUT takes every field each time; `code`, `kind` and the department must
+ * stay the same on edit). Taka become paisa and percents basis points. Fields the kind does not
+ * use are sent empty, so a hidden field never reaches the backend. `code` is the saved code (edit);
+ * see `toNewTestItemPayload` for add.
  */
 export function toTestItemPayload(values: TestItemOutput) {
   const isExam = values.kind === TestItemKind.Exam
@@ -69,7 +71,7 @@ export function toTestItemPayload(values: TestItemOutput) {
   const isConsumable = values.kind === TestItemKind.Consumable
 
   return {
-    code: values.code.trim(),
+    code: values.code,
     name: values.name.trim(),
     short_name: emptyToNull(values.short_name),
     kind: values.kind,
@@ -103,12 +105,47 @@ export function toTestItemPayload(values: TestItemOutput) {
   }
 }
 
-export async function createTestItem(
+/**
+ * A new item's body: no code (the backend generates the department's next one) unless a reserved
+ * code was picked, plus the form's idempotency key, so a resubmitted form returns the item
+ * already saved.
+ */
+export function toNewTestItemPayload(
+  values: TestItemOutput,
+  idempotencyKey: string
+) {
+  return {
+    ...toTestItemPayload(values),
+    code: values.use_reserved_code ? values.code : null,
+    idempotency_key: idempotencyKey,
+  }
+}
+
+export type CreateTestItemInput = {
   values: TestItemOutput
-): Promise<TestItemRecord> {
+  idempotencyKey: string
+}
+
+export async function createTestItem({
+  values,
+  idempotencyKey,
+}: CreateTestItemInput): Promise<TestItemRecord> {
   const response = await apiClient.post<ResourceResponse<TestItemRecord>>(
     basePath,
-    toTestItemPayload(values)
+    toNewTestItemPayload(values, idempotencyKey)
+  )
+  return response.data.data
+}
+
+/** A department's reserved codes no item has taken yet (`BC100`, `BC111`…), in number order. */
+export async function listReservedCodeOptions(
+  departmentId: number
+): Promise<ReservedCodeOption[]> {
+  const response = await apiClient.get<ResourceResponse<ReservedCodeOption[]>>(
+    `${basePath}/reserved-code-options`,
+    {
+      params: { department_id: departmentId },
+    }
   )
   return response.data.data
 }

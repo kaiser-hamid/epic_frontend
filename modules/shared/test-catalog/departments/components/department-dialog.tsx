@@ -41,8 +41,8 @@ import {
 } from "@/modules/shared/test-catalog/enums"
 
 /**
- * Add or edit a department (`department` null = add). The code is typed on add and shown
- * read-only on edit, as it never changes. Once the department has test items, its test type and
+ * Add or edit a department (`department` null = add). The code and numbering code are typed on
+ * add and shown read-only on edit, as they never change. Once the department has test items, its test type and
  * kind are fixed too. Mount it with a `key` per department so the form starts from its values. A
  * backdrop click does not close it.
  */
@@ -130,12 +130,31 @@ export function DepartmentDialog({
             </DialogHeader>
 
             {department ? (
-              <Field>
-                <FieldLabel htmlFor="department_code">Code</FieldLabel>
-                <ReadonlyInput id="department_code" value={department.code} />
-              </Field>
+              <>
+                <Field>
+                  <FieldLabel htmlFor="department_code">Code</FieldLabel>
+                  <ReadonlyInput id="department_code" value={department.code} />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="department_numbering_code">
+                    Numbering code
+                  </FieldLabel>
+                  <ReadonlyInput
+                    id="department_numbering_code"
+                    value={department.numbering_code}
+                  />
+                </Field>
+              </>
             ) : (
-              <TextControl name="code" label="Code" required />
+              <>
+                <TextControl name="code" label="Code" required />
+                <TextControl
+                  name="numbering_code"
+                  label="Numbering code"
+                  required
+                  description="Two letters that start its exam codes, e.g. BC → BC001."
+                />
+              </>
             )}
             <TextControl name="name" label="Name" required />
             <EnumControl

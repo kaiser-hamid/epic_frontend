@@ -10,9 +10,6 @@ import {
 } from "@/modules/shared/test-catalog/enums"
 import type { TestItemRecord } from "@/modules/shared/test-catalog/test-items/types"
 
-/** Letters and digits, then also `-`, `_`, `.` or `/` (`HAEM-001`, `D001`). Mirrors the backend rule. */
-export const TEST_ITEM_CODE = /^[A-Za-z0-9][A-Za-z0-9\-_./]*$/
-
 /** Most taka a rate may be (the backend's limit, 100,000,000 paisa). */
 const MAX_TAKA = 1_000_000
 
@@ -31,13 +28,15 @@ const percent = z
  * percent (`discount_percent`); `api.ts` sends paisa and basis points. The
  * department and container are picked by id as strings ("" = none). Fields the kind does not
  * use are hidden and sent empty; the backend checks the catalog rules (container, needle roles,
- * taken code) and puts its errors on the fields.
+ * reserved code) and puts its errors on the fields.
+ *
+ * `code` is the saved code on edit. On add the backend generates it (`BC001`) unless
+ * `use_reserved_code` is ticked and one of the department's free reserved codes is picked.
  */
 export const testItemSchema = z
   .object({
-    code: text(30)
-      .min(1, "Enter the code.")
-      .regex(TEST_ITEM_CODE, "Use letters, digits, -, _, . or /"),
+    code: z.string(),
+    use_reserved_code: z.boolean(),
     name: text(255).min(1, "Enter the name."),
     short_name: text(50),
     kind: optionalEnum(TestItemKind).refine(
@@ -62,6 +61,13 @@ export const testItemSchema = z
     is_active: z.boolean(),
   })
   .superRefine((values, context) => {
+    if (values.use_reserved_code && values.code === "") {
+      context.addIssue({
+        code: "custom",
+        path: ["code"],
+        message: "Select the reserved code.",
+      })
+    }
     if (values.kind === TestItemKind.UrgentDelivery) {
       if (values.urgent_min_lines === undefined) {
         context.addIssue({
@@ -99,6 +105,7 @@ export type TestItemOutput = z.output<typeof testItemSchema>
 
 export const emptyTestItem: TestItemValues = {
   code: "",
+  use_reserved_code: false,
   name: "",
   short_name: "",
   kind: TestItemKind.Exam,
@@ -129,6 +136,7 @@ const orUndefined = (value: number | null) => value ?? undefined
 export function testItemValues(item: TestItemRecord): TestItemOutput {
   return {
     code: item.code,
+    use_reserved_code: false,
     name: item.name,
     short_name: item.short_name ?? "",
     kind: item.kind,

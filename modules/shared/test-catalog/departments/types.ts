@@ -12,6 +12,8 @@ import type {
 export type Department = {
   id: number
   code: string
+  /** Two letters that start its exam codes (`BC` → `BC001`). */
+  numbering_code: string
   name: string
   test_type: TestType
   kind: DepartmentKind

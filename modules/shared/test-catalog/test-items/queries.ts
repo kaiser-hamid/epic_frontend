@@ -14,6 +14,7 @@ import {
   getTestItem,
   listContainerOptions,
   listDepartmentOptions,
+  listReservedCodeOptions,
   listTestItems,
   updateTestItem,
   type TestItemListParams,
@@ -31,6 +32,12 @@ export const testItemCatalogKeys = {
     [...testItemCatalogKeys.all, "department-options"] as const,
   containerOptions: () =>
     [...testItemCatalogKeys.all, "container-options"] as const,
+  reservedCodeOptions: (departmentId: number) =>
+    [
+      ...testItemCatalogKeys.all,
+      "reserved-code-options",
+      departmentId,
+    ] as const,
 }
 
 export function useTestItems(params: TestItemListParams) {
@@ -61,6 +68,15 @@ export function useContainerOptions() {
     queryKey: testItemCatalogKeys.containerOptions(),
     queryFn: listContainerOptions,
     staleTime: 60_000,
+  })
+}
+
+/** The department's free reserved codes, once a department is picked (`departmentId` 0 = none). */
+export function useReservedCodeOptions(departmentId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: testItemCatalogKeys.reservedCodeOptions(departmentId),
+    queryFn: () => listReservedCodeOptions(departmentId),
+    enabled: enabled && departmentId > 0,
   })
 }
 

@@ -3,10 +3,11 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useMemo } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import {
   FormProvider,
   useForm,
+  useFormContext,
   useWatch,
   type UseFormSetError,
 } from "react-hook-form"
@@ -45,6 +46,7 @@ import {
 import {
   useContainerOptions,
   useCreateTestItem,
+  useReservedCodeOptions,
   useTestItemDepartmentOptions,
   useUpdateTestItem,
 } from "@/modules/shared/test-catalog/test-items/queries"
@@ -118,9 +120,80 @@ function Section({
 }
 
 /**
+ * "Use a reserved code" under Active, and, once ticked, the department's free reserved codes
+ * (`BC100`…). Unticked, the backend generates the code. Unticking or picking another department
+ * clears the chosen code, as it belongs to one department.
+ */
+function ReservedCodeFields() {
+  const { setValue, clearErrors } = useFormContext<TestItemValues>()
+  const useReservedCode = useWatch<TestItemValues, "use_reserved_code">({
+    name: "use_reserved_code",
+  })
+  const departmentId = Number(
+    useWatch<TestItemValues, "department_id">({ name: "department_id" }) || 0
+  )
+  const options = useReservedCodeOptions(departmentId, useReservedCode)
+  const codeLabels = useMemo(
+    () =>
+      Object.fromEntries(
+        (options.data ?? []).map((option) => [option.code, option.code])
+      ),
+    [options.data]
+  )
+  const shownDepartment = useRef(departmentId)
+
+  useEffect(() => {
+    if (shownDepartment.current !== departmentId) {
+      shownDepartment.current = departmentId
+      setValue("code", "")
+    }
+  }, [departmentId, setValue])
+
+  function placeholder(): string {
+    if (departmentId === 0) {
+      return "Select the department first"
+    }
+    if (options.isPending) {
+      return "Loading…"
+    }
+    return options.data?.length ? "Select the code" : "No reserved code left"
+  }
+
+  return (
+    <>
+      <div className="flex flex-col gap-3">
+        <CheckboxControl name="is_active" label="Active" />
+        <CheckboxControl
+          name="use_reserved_code"
+          label="Use a reserved code"
+          onCheckedChange={(checked) => {
+            if (!checked) {
+              setValue("code", "")
+              clearErrors("code")
+            }
+          }}
+        />
+      </div>
+      {useReservedCode ? (
+        <EnumControl
+          name="code"
+          label="Code"
+          required
+          searchable
+          labels={codeLabels}
+          placeholder={placeholder()}
+          disabled={departmentId === 0}
+        />
+      ) : null}
+    </>
+  )
+}
+
+/**
  * The exam's fields in the order they are filled, in sections; the kind decides which of the
- * Delivery & collection, Urgent lines and Consumable sections show. Code and kind are typed on
- * add and shown read-only on edit (`record`), as they never change.
+ * Delivery & collection, Urgent lines and Consumable sections show. On add the code is generated
+ * unless a reserved one is picked; on edit (`record`) code, kind and department are read-only,
+ * as they never change.
  */
 function TestItemFields({ record }: { record: TestItemRecord | null }) {
   const kind = useWatch<TestItemValues, "kind">({ name: "kind" })
@@ -151,9 +224,7 @@ function TestItemFields({ record }: { record: TestItemRecord | null }) {
       <Section title="Exam">
         {record ? (
           <ReadonlyField id="code" label="Code" value={record.code} />
-        ) : (
-          <TextControl name="code" label="Code" required />
-        )}
+        ) : null}
         <TextControl
           name="name"
           label="Name"
@@ -175,17 +246,30 @@ function TestItemFields({ record }: { record: TestItemRecord | null }) {
             labels={testItemKindLabels}
           />
         )}
-        <EnumControl
-          name="department_id"
-          label="Department"
-          required
-          searchable
-          labels={departmentLabels}
-          placeholder={
-            departments.isPending ? "Loading…" : "Select the department"
-          }
-        />
-        <CheckboxControl name="is_active" label="Active (can be billed)" />
+        {record ? (
+          <>
+            <ReadonlyField
+              id="department_id"
+              label="Department"
+              value={`${record.department.name} (${record.department.code}) · ${testTypeLabels[record.department.test_type]}`}
+            />
+            <CheckboxControl name="is_active" label="Active" />
+          </>
+        ) : (
+          <>
+            <EnumControl
+              name="department_id"
+              label="Department"
+              required
+              searchable
+              labels={departmentLabels}
+              placeholder={
+                departments.isPending ? "Loading…" : "Select the department"
+              }
+            />
+            <ReservedCodeFields />
+          </>
+        )}
       </Section>
 
       <Section title="Pricing">
@@ -327,10 +411,14 @@ function showFailure(error: Error, setError: UseFormSetError<TestItemValues>) {
   }
 }
 
-/** New exam (any test item kind). On success the list opens. */
+/**
+ * New exam (any test item kind). One idempotency key per form, so a resubmission returns the
+ * item already saved. On success the list opens, the toast naming the generated code.
+ */
 export function CreateTestItemForm() {
   const router = useRouter()
   const createTestItem = useCreateTestItem()
+  const [idempotencyKey] = useState(() => crypto.randomUUID())
   const form = useForm<TestItemValues, unknown, TestItemOutput>({
     resolver: zodResolver(testItemSchema),
     defaultValues: emptyTestItem,
@@ -340,13 +428,16 @@ export function CreateTestItemForm() {
     if (createTestItem.isPending || createTestItem.isSuccess) {
       return
     }
-    createTestItem.mutate(values, {
-      onSuccess: (saved) => {
-        toast.success(`Added: ${saved.code} · ${saved.name}`)
-        router.push(testItemListHref)
-      },
-      onError: (error) => showFailure(error, form.setError),
-    })
+    createTestItem.mutate(
+      { values, idempotencyKey },
+      {
+        onSuccess: (saved) => {
+          toast.success(`Added: ${saved.code} · ${saved.name}`)
+          router.push(testItemListHref)
+        },
+        onError: (error) => showFailure(error, form.setError),
+      }
+    )
   }
 
   return (

@@ -46,6 +46,7 @@ function columnsFor(canUpdate: boolean) {
       header: "Code",
       cell: (info) => <span className="font-medium">{info.getValue()}</span>,
     }),
+    helper.accessor("numbering_code", { header: "Numbering code" }),
     helper.accessor("name", { header: "Name" }),
     helper.accessor("test_type", {
       header: "Test type",

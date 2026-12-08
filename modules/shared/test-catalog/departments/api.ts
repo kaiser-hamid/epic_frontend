@@ -27,10 +27,11 @@ export async function listDepartments(
   return response.data
 }
 
-/** Form values → body. The backend takes every field each time (PUT); the code must stay the same on edit. */
+/** Form values → body. The backend takes every field each time (PUT); the codes must stay the same on edit. */
 export function toDepartmentPayload(values: DepartmentOutput) {
   return {
     code: values.code.trim(),
+    numbering_code: values.numbering_code.trim().toUpperCase(),
     name: values.name.trim(),
     test_type: values.test_type,
     kind: values.kind,

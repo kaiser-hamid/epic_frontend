@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest"
 
-import { toTestItemPayload } from "@/modules/shared/test-catalog/test-items/api"
+import {
+  toNewTestItemPayload,
+  toTestItemPayload,
+} from "@/modules/shared/test-catalog/test-items/api"
 import {
   emptyTestItem,
   testItemSchema,
@@ -9,7 +12,6 @@ import {
 
 const exam = {
   ...emptyTestItem,
-  code: "HAEM-001",
   name: "Complete Blood Count",
   department_id: "4",
   rate: 450.5,
@@ -78,6 +80,27 @@ describe("test item form", () => {
       collection_count: 2,
       collect_individually: true,
       discount_rate_bp: 0,
+    })
+  })
+
+  it("leaves the code to the backend on add unless a reserved code is picked", () => {
+    expect(
+      issuePaths(testItemSchema.safeParse({ ...exam, use_reserved_code: true }))
+    ).toEqual(["code"])
+
+    const generated = testItemSchema.parse({ ...exam, code: "BC100" })
+    expect(toNewTestItemPayload(generated, "key-1")).toMatchObject({
+      code: null,
+      idempotency_key: "key-1",
+    })
+
+    const reserved = testItemSchema.parse({
+      ...exam,
+      use_reserved_code: true,
+      code: "BC100",
+    })
+    expect(toNewTestItemPayload(reserved, "key-1")).toMatchObject({
+      code: "BC100",
     })
   })
 })
