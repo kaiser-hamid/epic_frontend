@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { parseAsStringLiteral, useQueryState } from "nuqs"
 
 import { dataTableColumnHelper } from "@/components/data-table/columns"
@@ -16,6 +15,7 @@ import {
 } from "@/modules/shared/billing/enums"
 import { DiscountApprovalBadge } from "@/modules/shared/billing/invoices/components/discount-approval-badge"
 import { InvoiceDiscountDecisionButtons } from "@/modules/shared/billing/invoices/components/invoice-discount-decision"
+import { InvoiceCustomerCopyLink } from "@/modules/shared/billing/invoices/components/invoice-print-actions"
 import { useDiscountApprovals } from "@/modules/shared/billing/invoices/queries"
 import type {
   DiscountApprovalFilter,
@@ -34,12 +34,10 @@ const columns = helper.columns([
   helper.accessor("invoice_no", {
     header: "Invoice no",
     cell: ({ row }) => (
-      <Link
-        href={`/billing/invoices/${row.original.id}`}
-        className="font-medium underline-offset-4 hover:underline"
-      >
-        {row.original.invoice_no}
-      </Link>
+      <InvoiceCustomerCopyLink
+        invoiceId={row.original.id}
+        invoiceNo={row.original.invoice_no}
+      />
     ),
   }),
   helper.display({

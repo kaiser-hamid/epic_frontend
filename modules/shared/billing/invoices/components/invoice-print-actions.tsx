@@ -22,6 +22,7 @@ import {
   invoiceErrorText,
 } from "@/modules/shared/billing/invoices/error-messages"
 import {
+  usePreviewCustomerCopy,
   usePreviewInvoice,
   usePreviewPrescription,
   usePrintInvoice,
@@ -150,6 +151,45 @@ export function InvoicePrintButtons({
       ) : null}
       {reasonDialog}
     </div>
+  )
+}
+
+/**
+ * The invoice no as a link that opens the bill's Customer Copy (marked "Preview") as a PDF in a
+ * new tab: the discount approver looks at the bill without leaving the approvals list.
+ */
+export function InvoiceCustomerCopyLink({ invoiceId, invoiceNo }: InvoiceRef) {
+  const previewCustomerCopy = usePreviewCustomerCopy()
+
+  function open() {
+    if (previewCustomerCopy.isPending) {
+      return
+    }
+    previewCustomerCopy.mutate(invoiceId, {
+      onSuccess: (blob) => {
+        if (!openPdf(blob)) {
+          toast.warning(`Bill ${invoiceNo} is ready`, {
+            description: "The browser blocked the new tab.",
+            action: { label: "Open PDF", onClick: () => openPdf(blob) },
+            duration: 15_000,
+          })
+        }
+      },
+      onError: (error) =>
+        toast.error(errorMessage(error, invoiceErrorMessages)),
+    })
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={open}
+      disabled={previewCustomerCopy.isPending}
+      className="inline-flex items-center gap-1.5 font-medium underline-offset-4 hover:underline disabled:opacity-70"
+    >
+      {invoiceNo}
+      {previewCustomerCopy.isPending ? <Spinner className="size-3.5" /> : null}
+    </button>
   )
 }
 

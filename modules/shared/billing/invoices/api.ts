@@ -382,6 +382,18 @@ export async function previewInvoice(id: number): Promise<Blob> {
 }
 
 /**
+ * Only the Customer Copy of the bill PDF, marked "Preview", for the discount approver to look at.
+ * Not a print: nothing is logged.
+ */
+export async function previewCustomerCopy(id: number): Promise<Blob> {
+  const response = await apiClient.get<Blob>(
+    `${basePath}/invoices/${id}/preview/customer-copy`,
+    { responseType: "blob" }
+  )
+  return response.data
+}
+
+/**
  * The prescription photos as a PDF, one photo per page in the order taken, to look at on screen.
  * `PRESCRIPTION_NOT_FOUND` when the bill has none (saved before Capture Prescription).
  */
