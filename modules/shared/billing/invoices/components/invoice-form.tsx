@@ -404,9 +404,9 @@ function InvoiceEntryForm({
       <ConfirmDialog
         open={documentMissing}
         onOpenChange={setDocumentMissing}
-        title="Capture the document first"
-        description="Every bill needs a photo of its document (prescription or requisition), so it was not saved. Capture it, then save again."
-        confirmLabel="Capture Doc"
+        title="Capture the prescription first"
+        description="Every bill needs a photo of its prescription, so it was not saved. Capture it, then save again."
+        confirmLabel="Capture Prescription"
         onConfirm={() => {
           setDocumentMissing(false)
           setCameraOpen(true)
@@ -415,8 +415,8 @@ function InvoiceEntryForm({
       <CameraCaptureDialog
         open={cameraOpen}
         onOpenChange={setCameraOpen}
-        title="Capture document"
-        description="Hold the prescription or requisition in front of the camera, then press Capture."
+        title="Capture prescription"
+        description="Hold the prescription in front of the camera, then press Capture."
         fileName="bill-document.jpg"
         onCapture={(file) => {
           form.setValue("document", file, { shouldDirty: true })

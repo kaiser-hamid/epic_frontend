@@ -44,7 +44,7 @@ export function InvoiceDocumentField({
               onClick={onCapture}
             >
               <CameraIcon data-icon="inline-start" />
-              {field.value ? "Retake Doc" : "Capture Doc"}
+              {field.value ? "Retake Prescription" : "Capture Prescription"}
             </Button>
           </div>
           <FieldError errors={[fieldState.error]} />
