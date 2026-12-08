@@ -99,6 +99,7 @@ export function InvoiceReferralFields() {
   )
 }
 
+/** Code and name; then the degree; then the chamber address. */
 function doctorItem(doctor: Doctor) {
   return (
     <div className="flex flex-col">
@@ -107,6 +108,9 @@ function doctorItem(doctor: Doctor) {
       </span>
       {doctor.degree ? (
         <span className="text-xs text-muted-foreground">{doctor.degree}</span>
+      ) : null}
+      {doctor.address ? (
+        <span className="text-xs text-muted-foreground">{doctor.address}</span>
       ) : null}
     </div>
   )
