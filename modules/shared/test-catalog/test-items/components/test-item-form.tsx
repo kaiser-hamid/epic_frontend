@@ -29,12 +29,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field"
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { errorMessage } from "@/lib/api-error"
 import { applyServerErrors } from "@/lib/form-errors"
@@ -85,18 +80,15 @@ function ReadonlyField({
   id,
   label,
   value,
-  description,
 }: {
   id: string
   label: string
   value: string
-  description?: string
 }) {
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <ReadonlyInput id={id} value={value} />
-      {description ? <FieldDescription>{description}</FieldDescription> : null}
     </Field>
   )
 }
@@ -158,12 +150,7 @@ function TestItemFields({ record }: { record: TestItemRecord | null }) {
     <>
       <Section title="Exam">
         {record ? (
-          <ReadonlyField
-            id="code"
-            label="Code"
-            value={record.code}
-            description="Cannot be changed."
-          />
+          <ReadonlyField id="code" label="Code" value={record.code} />
         ) : (
           <TextControl name="code" label="Code" required />
         )}
@@ -179,7 +166,6 @@ function TestItemFields({ record }: { record: TestItemRecord | null }) {
             id="kind"
             label="Kind"
             value={testItemKindLabels[record.kind]}
-            description="Cannot be changed."
           />
         ) : (
           <EnumControl
@@ -209,31 +195,18 @@ function TestItemFields({ record }: { record: TestItemRecord | null }) {
           required
           max={1_000_000}
         />
-        <DecimalControl
-          name="old_rate"
-          label="Old rate (Tk)"
-          max={1_000_000}
-          description="For reference only; never priced."
-        />
-        <DecimalControl
-          name="vat_percent"
-          label="VAT (%)"
-          max={100}
-          description="Stored only; bills do not apply VAT yet."
-        />
+        <DecimalControl name="old_rate" label="Old rate (Tk)" max={1_000_000} />
         <EnumControl
           name="discount_group"
           label="Discount group"
           optional
           labels={discountGroupLabels}
           placeholder="Never discounted by a policy"
-          description="The discount table column it is discounted under."
         />
         <DecimalControl
           name="discount_percent"
           label="Own discount (%)"
           max={100}
-          description="Overrides the bill's policy. Empty follows the policy; 0 is never discounted."
         />
       </Section>
 
@@ -246,13 +219,11 @@ function TestItemFields({ record }: { record: TestItemRecord | null }) {
             name="normal_delivery_hours"
             label="Normal delivery (hours)"
             max={8760}
-            description="Empty = no delivery time."
           />
           <NumberControl
             name="urgent_delivery_hours"
             label="Urgent delivery (hours)"
             max={8760}
-            description="Empty = the normal hours."
           />
           <EnumControl
             name="gender"
@@ -280,7 +251,6 @@ function TestItemFields({ record }: { record: TestItemRecord | null }) {
             label="Collections"
             required
             max={10}
-            description="2 for a timed test drawn again later."
           />
           <CheckboxControl
             name="collect_individually"
@@ -304,7 +274,6 @@ function TestItemFields({ record }: { record: TestItemRecord | null }) {
             name="urgent_max_lines"
             label="Maximum lines"
             max={99}
-            description="Empty = no upper limit."
           />
         </Section>
       ) : null}
@@ -317,7 +286,6 @@ function TestItemFields({ record }: { record: TestItemRecord | null }) {
             required
             labels={consumableRoleLabels}
             placeholder="Select the role"
-            description="Only one active item can be the needle, and one the child needle."
           />
         </Section>
       ) : null}
@@ -347,7 +315,7 @@ function FormButtons({
   )
 }
 
-/** Backend errors onto the form, `vat_rate_bp` / `discount_rate_bp` onto their percent fields. */
+/** Backend errors onto the form, `discount_rate_bp` onto its percent field. */
 function showFailure(error: Error, setError: UseFormSetError<TestItemValues>) {
   const setFormError: UseFormSetError<TestItemValues> = (
     name,

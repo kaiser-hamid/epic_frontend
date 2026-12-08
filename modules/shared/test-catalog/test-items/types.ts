@@ -17,7 +17,7 @@ export type ContainerOption = {
 
 /**
  * A test item of the catalog, shown as an "Exam" (backend `TestItemRecordResource`). Money is
- * integer paisa (`rate`, `old_rate`); `vat_rate_bp` and `discount_rate_bp` are basis points
+ * integer paisa (`rate`, `old_rate`); `discount_rate_bp` is basis points
  * (`discount_rate_bp` 0 = never discounted, null = follows the bill's discount policy).
  * `test_type` and `opens_record` come from the department. Only exams have delivery hours, a
  * gender and collection settings; only urgent delivery items an urgent line range; only
@@ -35,7 +35,6 @@ export type TestItemRecord = {
   opens_record: boolean
   rate: number
   old_rate: number | null
-  vat_rate_bp: number | null
   discount_group: DiscountGroup | null
   discount_rate_bp: number | null
   normal_delivery_hours: number | null

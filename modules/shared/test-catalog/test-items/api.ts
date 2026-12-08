@@ -76,7 +76,6 @@ export function toTestItemPayload(values: TestItemOutput) {
     department_id: Number(values.department_id),
     rate: toPaisa(values.rate),
     old_rate: values.old_rate === undefined ? null : toPaisa(values.old_rate),
-    vat_rate_bp: toBp(values.vat_percent),
     discount_group: values.discount_group || null,
     discount_rate_bp: toBp(values.discount_percent),
     normal_delivery_hours: isExam

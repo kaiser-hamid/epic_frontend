@@ -28,7 +28,7 @@ const percent = z
 
 /**
  * The test item form ("Exam" on screen). Money is typed in taka (`rate`, `old_rate`) and rates in
- * percent (`vat_percent`, `discount_percent`); `api.ts` sends paisa and basis points. The
+ * percent (`discount_percent`); `api.ts` sends paisa and basis points. The
  * department and container are picked by id as strings ("" = none). Fields the kind does not
  * use are hidden and sent empty; the backend checks the catalog rules (container, needle roles,
  * taken code) and puts its errors on the fields.
@@ -47,7 +47,6 @@ export const testItemSchema = z
     department_id: z.string().min(1, "Select the department."),
     rate: taka,
     old_rate: taka.optional(),
-    vat_percent: percent.optional(),
     discount_group: optionalEnum(DiscountGroup),
     discount_percent: percent.optional(),
     normal_delivery_hours: wholeNumber(1, 8760).optional(),
@@ -106,7 +105,6 @@ export const emptyTestItem: TestItemValues = {
   department_id: "",
   rate: undefined as unknown as number,
   old_rate: undefined,
-  vat_percent: undefined,
   discount_group: "",
   discount_percent: undefined,
   normal_delivery_hours: undefined,
@@ -137,7 +135,6 @@ export function testItemValues(item: TestItemRecord): TestItemOutput {
     department_id: String(item.department.id),
     rate: item.rate / 100,
     old_rate: fromPaisa(item.old_rate),
-    vat_percent: fromBp(item.vat_rate_bp),
     discount_group: item.discount_group ?? "",
     discount_percent: fromBp(item.discount_rate_bp),
     normal_delivery_hours: orUndefined(item.normal_delivery_hours),
@@ -156,7 +153,6 @@ export function testItemValues(item: TestItemRecord): TestItemOutput {
 
 /** Backend field → form field, for errors on the fields typed in another unit. */
 const formFieldOf: Partial<Record<string, keyof TestItemValues>> = {
-  vat_rate_bp: "vat_percent",
   discount_rate_bp: "discount_percent",
 }
 
