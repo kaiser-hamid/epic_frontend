@@ -3,6 +3,7 @@
 import { CheckCircle2Icon, ClockIcon, XCircleIcon } from "lucide-react"
 
 import { DateTime } from "@/components/date-time"
+import { formatDeliveryTime } from "@/lib/format"
 import {
   DetailCardSkeleton,
   PageHeaderSkeleton,
@@ -189,7 +190,9 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
                 label="Delivery"
                 value={
                   record.delivery_at ? (
-                    <DateTime value={record.delivery_at} />
+                    <time dateTime={record.delivery_at}>
+                      {formatDeliveryTime(record.delivery_at)}
+                    </time>
                   ) : null
                 }
               />
