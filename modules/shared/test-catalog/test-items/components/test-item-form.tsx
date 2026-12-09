@@ -96,6 +96,15 @@ function ReadonlyField({
   )
 }
 
+/**
+ * The kinds a new item can be added as. Consumables are kept in their own panel and the urgent
+ * delivery charges are fixed items; saved ones of those kinds still open here to edit.
+ */
+const newItemKindLabels = {
+  [TestItemKind.Exam]: testItemKindLabels[TestItemKind.Exam],
+  [TestItemKind.Service]: testItemKindLabels[TestItemKind.Service],
+}
+
 /** Field grid of a section by its width on the page: three quarters, one quarter or full. */
 const sectionColumns = {
   wide: "sm:grid-cols-2 lg:grid-cols-3",
@@ -259,7 +268,7 @@ function TestItemFields({ record }: { record: TestItemRecord | null }) {
               name="kind"
               label="Kind"
               required
-              labels={testItemKindLabels}
+              labels={newItemKindLabels}
             />
           )}
           {record ? (
@@ -295,13 +304,15 @@ function TestItemFields({ record }: { record: TestItemRecord | null }) {
         <Section title="Pricing" width="narrow">
           <DecimalControl
             name="rate"
-            label="Rate (Tk)"
+            label="Rate"
+            unit="Tk"
             required
             max={1_000_000}
           />
           <DecimalControl
             name="old_rate"
-            label="Old rate (Tk)"
+            label="Old rate"
+            unit="Tk"
             max={1_000_000}
           />
           <EnumControl
@@ -313,7 +324,8 @@ function TestItemFields({ record }: { record: TestItemRecord | null }) {
           />
           <DecimalControl
             name="discount_percent"
-            label="Own discount (%)"
+            label="Own discount"
+            unit="%"
             max={100}
           />
         </Section>
@@ -326,12 +338,14 @@ function TestItemFields({ record }: { record: TestItemRecord | null }) {
         >
           <NumberControl
             name="normal_delivery_hours"
-            label="Normal delivery (hours)"
+            label="Normal delivery"
+            unit="HH"
             max={8760}
           />
           <NumberControl
             name="urgent_delivery_hours"
-            label="Urgent delivery (hours)"
+            label="Urgent delivery"
+            unit="HH"
             max={8760}
           />
           <EnumControl
@@ -364,6 +378,7 @@ function TestItemFields({ record }: { record: TestItemRecord | null }) {
           <CheckboxControl
             name="collect_individually"
             label="Collect in its own container"
+            className="col-span-full"
           />
         </Section>
       ) : null}

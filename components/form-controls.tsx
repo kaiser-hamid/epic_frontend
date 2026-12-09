@@ -223,6 +223,32 @@ export function DateControl({
   )
 }
 
+/** Turns `Input` into an input group's control (the classes of `InputGroupInput`). */
+const unitInputProps = {
+  "data-slot": "input-group-control",
+  className:
+    "flex-1 rounded-none border-0 bg-transparent shadow-none ring-0 focus-visible:ring-0 disabled:bg-transparent aria-invalid:ring-0 dark:bg-transparent dark:disabled:bg-transparent",
+}
+
+/** The input with its unit after it ("Tk", "%"), or the bare input when there is no unit. */
+function WithUnit({
+  unit,
+  children,
+}: {
+  unit: string | undefined
+  children: (inputProps: Partial<typeof unitInputProps>) => React.ReactNode
+}) {
+  if (!unit) {
+    return children({})
+  }
+  return (
+    <InputGroup>
+      {children(unitInputProps)}
+      <InputGroupAddon align="inline-end">{unit}</InputGroupAddon>
+    </InputGroup>
+  )
+}
+
 export function NumberControl({
   name,
   label,
@@ -233,10 +259,13 @@ export function NumberControl({
   disabled,
   className,
   max,
+  unit,
   dobName,
 }: ControlProps & {
   name: NumberPath
   max?: number
+  /** Shown after the input ("HH"). */
+  unit?: string
   /** Years-only age: also sets this date-of-birth field to match (see `age-dob.ts`). */
   dobName?: FieldPathByValue<Values, string>
 }) {
@@ -252,26 +281,31 @@ export function NumberControl({
             {label}
             {required ? <RequiredMark /> : null}
           </FieldLabel>
-          <NumberInput
-            id={name}
-            name={field.name}
-            ref={field.ref}
-            value={field.value}
-            onChange={(next) => {
-              field.onChange(next)
-              if (dobName) {
-                setValue(dobName, dobFromAge({ years: next }), {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                })
-              }
-            }}
-            onBlur={field.onBlur}
-            max={max}
-            placeholder={placeholder}
-            disabled={disabled}
-            aria-invalid={fieldState.invalid}
-          />
+          <WithUnit unit={unit}>
+            {(inputProps) => (
+              <NumberInput
+                {...inputProps}
+                id={name}
+                name={field.name}
+                ref={field.ref}
+                value={field.value}
+                onChange={(next) => {
+                  field.onChange(next)
+                  if (dobName) {
+                    setValue(dobName, dobFromAge({ years: next }), {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    })
+                  }
+                }}
+                onBlur={field.onBlur}
+                max={max}
+                placeholder={placeholder}
+                disabled={disabled}
+                aria-invalid={fieldState.invalid}
+              />
+            )}
+          </WithUnit>
           {description ? (
             <FieldDescription>{description}</FieldDescription>
           ) : null}
@@ -283,8 +317,8 @@ export function NumberControl({
 }
 
 /**
- * A number with up to `decimals` decimal places (taka and paisa, a percent). Put the unit in the
- * label ("Rate (Tk)"). Empty is `undefined`.
+ * A number with up to `decimals` decimal places (taka and paisa, a percent), its unit shown
+ * after the input ("Tk", "%"). Empty is `undefined`.
  */
 export function DecimalControl({
   name,
@@ -296,10 +330,13 @@ export function DecimalControl({
   disabled,
   className,
   max,
+  unit,
   decimals = 2,
 }: ControlProps & {
   name: NumberPath
   max?: number
+  /** Shown after the input ("Tk", "%"). */
+  unit?: string
   decimals?: number
 }) {
   const { control } = useFormContext<Values>()
@@ -314,19 +351,24 @@ export function DecimalControl({
             {label}
             {required ? <RequiredMark /> : null}
           </FieldLabel>
-          <DecimalInput
-            id={name}
-            name={field.name}
-            ref={field.ref}
-            value={field.value}
-            onChange={field.onChange}
-            onBlur={field.onBlur}
-            max={max}
-            decimals={decimals}
-            placeholder={placeholder}
-            disabled={disabled}
-            aria-invalid={fieldState.invalid}
-          />
+          <WithUnit unit={unit}>
+            {(inputProps) => (
+              <DecimalInput
+                {...inputProps}
+                id={name}
+                name={field.name}
+                ref={field.ref}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                max={max}
+                decimals={decimals}
+                placeholder={placeholder}
+                disabled={disabled}
+                aria-invalid={fieldState.invalid}
+              />
+            )}
+          </WithUnit>
           {description ? (
             <FieldDescription>{description}</FieldDescription>
           ) : null}
