@@ -25,6 +25,7 @@ const bloodBankItem: TestItem = {
   discount_group: "blood_bank",
   rate: 150000,
   discount_percent: null,
+  discount_not_allowed: false,
 }
 
 const generalItem: TestItem = {

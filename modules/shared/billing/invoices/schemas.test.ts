@@ -45,6 +45,7 @@ function testItem(
     discount_group: null,
     rate: 10000,
     discount_percent: null,
+    discount_not_allowed: false,
   }
 }
 

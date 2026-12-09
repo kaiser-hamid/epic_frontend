@@ -83,6 +83,24 @@ describe("test item form", () => {
     })
   })
 
+  it("sends Discount Not Allowed and an own discount of 0 % in step", () => {
+    const values = testItemSchema.parse(exam)
+
+    expect(
+      toTestItemPayload({
+        ...values,
+        discount_not_allowed: true,
+        discount_percent: 12,
+      })
+    ).toMatchObject({ discount_not_allowed: true, discount_rate_bp: 0 })
+    expect(toTestItemPayload({ ...values, discount_percent: 0 })).toMatchObject(
+      { discount_not_allowed: true, discount_rate_bp: 0 }
+    )
+    expect(
+      toTestItemPayload({ ...values, discount_percent: 12 })
+    ).toMatchObject({ discount_not_allowed: false, discount_rate_bp: 1200 })
+  })
+
   it("leaves the code to the backend on add unless a reserved code is picked", () => {
     expect(
       issuePaths(testItemSchema.safeParse({ ...exam, use_reserved_code: true }))

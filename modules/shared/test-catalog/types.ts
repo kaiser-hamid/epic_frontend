@@ -10,8 +10,9 @@ import type {
  * `opens_record` opens the bill's Blood Bank case (and needs "Care of"); a Blood Bank charge
  * (bed charge, additional donor charge) doesn't. Items of any test type may share one bill.
  * `discount_group` is the discount table column the item is discounted under (null = never by a
- * policy); `discount_percent` is the item's own rate (null follows the policy, 0 is never
- * discounted). `kind` `consumable` is a needle or tube, put on a bill by Add Vacuette.
+ * policy); `discount_percent` is the item's own rate (null follows the policy).
+ * `discount_not_allowed`: the item is never discounted on a bill (its `discount_percent` is then
+ * 0). `kind` `consumable` is a needle or tube, put on a bill by Add Vacuette.
  */
 export type TestItem = {
   id: number
@@ -24,5 +25,6 @@ export type TestItem = {
   opens_record: boolean
   discount_group: DiscountGroup | null
   rate: number
+  discount_not_allowed: boolean
   discount_percent: number | null
 }

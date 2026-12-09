@@ -25,7 +25,9 @@ const percent = z
 
 /**
  * The test item form ("Exam" on screen). Money is typed in taka (`rate`, `old_rate`) and rates in
- * percent (`discount_percent`); `api.ts` sends paisa and basis points. The
+ * percent (`discount_percent`); `api.ts` sends paisa and basis points. Discount Not Allowed
+ * (`discount_not_allowed`) and an own discount of 0 % are one setting, kept in step by the form
+ * and again by the backend. The
  * department and container are picked by id as strings ("" = none). Fields the kind does not
  * use are hidden and sent empty; the backend checks the catalog rules (container, needle roles,
  * reserved code) and puts its errors on the fields.
@@ -48,6 +50,7 @@ export const testItemSchema = z
     old_rate: taka.optional(),
     discount_group: optionalEnum(DiscountGroup),
     discount_percent: percent.optional(),
+    discount_not_allowed: z.boolean(),
     normal_delivery_hours: wholeNumber(1, 8760).optional(),
     urgent_delivery_hours: wholeNumber(1, 8760).optional(),
     gender: optionalEnum(Gender),
@@ -114,6 +117,7 @@ export const emptyTestItem: TestItemValues = {
   old_rate: undefined,
   discount_group: "",
   discount_percent: undefined,
+  discount_not_allowed: false,
   normal_delivery_hours: undefined,
   urgent_delivery_hours: undefined,
   gender: "",
@@ -145,6 +149,7 @@ export function testItemValues(item: TestItemRecord): TestItemOutput {
     old_rate: fromPaisa(item.old_rate),
     discount_group: item.discount_group ?? "",
     discount_percent: fromBp(item.discount_rate_bp),
+    discount_not_allowed: item.discount_not_allowed,
     normal_delivery_hours: orUndefined(item.normal_delivery_hours),
     urgent_delivery_hours: orUndefined(item.urgent_delivery_hours),
     gender: item.gender ?? "",

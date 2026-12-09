@@ -69,6 +69,8 @@ export function toTestItemPayload(values: TestItemOutput) {
   const isExam = values.kind === TestItemKind.Exam
   const isUrgentDelivery = values.kind === TestItemKind.UrgentDelivery
   const isConsumable = values.kind === TestItemKind.Consumable
+  const discountNotAllowed =
+    values.discount_not_allowed || values.discount_percent === 0
 
   return {
     code: values.code,
@@ -79,7 +81,8 @@ export function toTestItemPayload(values: TestItemOutput) {
     rate: toPaisa(values.rate),
     old_rate: values.old_rate === undefined ? null : toPaisa(values.old_rate),
     discount_group: values.discount_group || null,
-    discount_rate_bp: toBp(values.discount_percent),
+    discount_rate_bp: discountNotAllowed ? 0 : toBp(values.discount_percent),
+    discount_not_allowed: discountNotAllowed,
     normal_delivery_hours: isExam
       ? (values.normal_delivery_hours ?? null)
       : null,

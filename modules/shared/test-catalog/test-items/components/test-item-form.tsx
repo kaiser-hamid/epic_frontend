@@ -105,6 +105,50 @@ const newItemKindLabels = {
   [TestItemKind.Service]: testItemKindLabels[TestItemKind.Service],
 }
 
+/**
+ * Own discount and Discount Not Allowed, one setting kept in step (the backend does the same on
+ * save): ticking the box sets the own discount to 0 (whatever was typed), unticking clears it, and
+ * an own discount of 0 ticks the box while any other value unticks it.
+ */
+function DiscountFields() {
+  const { setValue } = useFormContext<TestItemValues>()
+  const discountPercent = useWatch<TestItemValues, "discount_percent">({
+    name: "discount_percent",
+  })
+  const discountNotAllowed = useWatch<TestItemValues, "discount_not_allowed">({
+    name: "discount_not_allowed",
+  })
+
+  useEffect(() => {
+    const isZero = discountPercent === 0
+    if (discountNotAllowed !== isZero) {
+      setValue("discount_not_allowed", isZero, { shouldDirty: true })
+    }
+  }, [discountPercent, discountNotAllowed, setValue])
+
+  return (
+    <>
+      <DecimalControl
+        name="discount_percent"
+        label="Own discount"
+        unit="%"
+        max={100}
+      />
+      <CheckboxControl
+        name="discount_not_allowed"
+        label="Discount Not Allowed"
+        className="col-span-full"
+        onCheckedChange={(checked) =>
+          setValue("discount_percent", checked ? 0 : undefined, {
+            shouldDirty: true,
+            shouldValidate: true,
+          })
+        }
+      />
+    </>
+  )
+}
+
 /** Field grid of a section by its width on the page: three quarters, one quarter or full. */
 const sectionColumns = {
   wide: "sm:grid-cols-2 lg:grid-cols-3",
@@ -322,12 +366,7 @@ function TestItemFields({ record }: { record: TestItemRecord | null }) {
             labels={discountGroupLabels}
             placeholder="Never discounted by a policy"
           />
-          <DecimalControl
-            name="discount_percent"
-            label="Own discount"
-            unit="%"
-            max={100}
-          />
+          <DiscountFields />
         </Section>
       </div>
 

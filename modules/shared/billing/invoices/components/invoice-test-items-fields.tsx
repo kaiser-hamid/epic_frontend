@@ -69,8 +69,8 @@ function lineDiscount(
 }
 
 /**
- * Tests billed on the invoice. Item ID (code) and name search the catalog; the other
- * columns are read-only. Amounts preview the catalog rate; the totals are the server's.
+ * Tests billed on the invoice. Item ID searches the catalog by code or name; the item name and
+ * the other columns are read-only. Amounts preview the catalog rate; the totals are the server's.
  * Disc(%) and Disc(Amt) show the discount the server's quote gives each test, for information
  * only: the Amount stays the rate. A line with no discount shows a dash in both.
  *
@@ -114,9 +114,7 @@ export function InvoiceTestItemsFields({
             <TableHead>
               Item ID <RequiredMark />
             </TableHead>
-            <TableHead>
-              Item name <RequiredMark />
-            </TableHead>
+            <TableHead>Item name</TableHead>
             <TableHead className="text-right">Rate</TableHead>
             <TableHead>Qty</TableHead>
             <TableHead>Delivery status</TableHead>
@@ -222,9 +220,8 @@ function TestLineRow({
   })
   const line = useWatch({ control, name: `items.${index}` })
   const item = line.item
+  // Item ID searches code and name: Enter runs it for the typed text.
   const [code, setCode] = useState(item?.code ?? "")
-  const [itemName, setItemName] = useState(item?.name ?? "")
-  // Item ID and name share one search: Enter in either runs it for that field's text.
   const [search, setSearch] = useState("")
   const lookup = useTestItemLookup(
     search,
@@ -253,9 +250,8 @@ function TestLineRow({
     onSelect: pick,
   }
 
-  function edit(next: { code: string; name: string }) {
-    setCode(next.code)
-    setItemName(next.name)
+  function edit(text: string) {
+    setCode(text)
     // Editing a picked test unpicks it; a row without a picked test is ignored on save.
     if (item) {
       setValue(itemPath, undefined)
@@ -265,7 +261,6 @@ function TestLineRow({
 
   function pick(option: TestItem) {
     setCode(option.code)
-    setItemName(option.name)
     setValue(itemPath, option)
     onChange(option.id)
     // The quantity is fixed: on to the next test, adding its row after the last.
@@ -305,33 +300,18 @@ function TestLineRow({
             aria-label={`${rowLabel} item ID`}
             aria-invalid={fieldState.invalid}
             value={code}
-            onValueChange={(text) =>
-              edit({ code: text, name: item ? "" : itemName })
-            }
+            onValueChange={edit}
             onBlur={onBlur}
           />
         )}
         <FieldError errors={[fieldState.error]} className="mt-1" />
       </TableCell>
       <TableCell className="min-w-56">
-        {isVacuette ? (
-          <ReadonlyInput
-            id={nameId}
-            aria-label={`${rowLabel} item name`}
-            value={item?.name}
-          />
-        ) : (
-          <AutocompleteInput
-            {...listProps}
-            id={nameId}
-            aria-label={`${rowLabel} item name`}
-            aria-invalid={fieldState.invalid}
-            value={itemName}
-            onValueChange={(text) =>
-              edit({ code: item ? "" : code, name: text })
-            }
-          />
-        )}
+        <ReadonlyInput
+          id={nameId}
+          aria-label={`${rowLabel} item name`}
+          value={item?.name}
+        />
       </TableCell>
       <TableCell className="min-w-28">
         <ReadonlyInput

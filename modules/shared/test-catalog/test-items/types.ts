@@ -23,7 +23,8 @@ export type ReservedCodeOption = {
 /**
  * A test item of the catalog, shown as an "Exam" (backend `TestItemRecordResource`). Money is
  * integer paisa (`rate`, `old_rate`); `discount_rate_bp` is basis points
- * (`discount_rate_bp` 0 = never discounted, null = follows the bill's discount policy).
+ * (null = follows the bill's discount policy). `discount_not_allowed`: never discounted on a bill;
+ * the backend keeps it in step with `discount_rate_bp` 0.
  * `test_type` and `opens_record` come from the department. Only exams have delivery hours, a
  * gender and collection settings; only urgent delivery items an urgent line range; only
  * consumables a role. `code` and `kind` never change.
@@ -42,6 +43,7 @@ export type TestItemRecord = {
   old_rate: number | null
   discount_group: DiscountGroup | null
   discount_rate_bp: number | null
+  discount_not_allowed: boolean
   normal_delivery_hours: number | null
   urgent_delivery_hours: number | null
   gender: Gender | null
