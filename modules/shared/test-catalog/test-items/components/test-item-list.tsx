@@ -33,10 +33,9 @@ import { useCan } from "@/modules/shared/rbac/use-can"
 import {
   TestItemKind,
   testItemKindLabels,
-  TestType,
-  testTypeLabels,
 } from "@/modules/shared/test-catalog/enums"
 import { TestItemRowActions } from "@/modules/shared/test-catalog/test-items/components/test-item-actions"
+import { TestItemKindBadge } from "@/modules/shared/test-catalog/test-items/components/test-item-kind-badge"
 import {
   useTestItemDepartmentOptions,
   useTestItems,
@@ -56,13 +55,9 @@ function columnsFor(canUpdate: boolean) {
     }),
     helper.accessor("name", { header: "Name" }),
     helper.accessor("department_name", { header: "Department" }),
-    helper.accessor("test_type", {
-      header: "Test type",
-      cell: (info) => testTypeLabels[info.getValue()],
-    }),
     helper.accessor("kind", {
-      header: "Kind",
-      cell: (info) => testItemKindLabels[info.getValue()],
+      header: "Type",
+      cell: (info) => <TestItemKindBadge kind={info.getValue()} />,
     }),
     helper.accessor("rate", {
       header: "Rate",
@@ -72,7 +67,7 @@ function columnsFor(canUpdate: boolean) {
       header: "Delivery",
       cell: (info) => {
         const hours = info.getValue()
-        return hours === null ? "—" : `${hours} h`
+        return hours === null ? "—" : `${hours}h`
       },
     }),
     helper.accessor("is_active", {
@@ -100,7 +95,6 @@ const ALL = "all"
 const ACTIVE = "active"
 const INACTIVE = "inactive"
 
-const testTypeValues = Object.values(TestType) as string[]
 const kindValues = Object.values(TestItemKind) as string[]
 
 function FilterSelect({
@@ -146,7 +140,7 @@ function FilterSelect({
 /**
  * Diagnostic System > Configuration > Exams: every test item of the catalog (exams, consumables,
  * urgent delivery items, services). Searches code, name or short name and filters by department,
- * test type, kind and status. Permitted users edit and activate / deactivate items from the row
+ * kind (shown as "Type") and status. Permitted users edit and activate / deactivate items from the row
  * menu.
  */
 export function TestItemList() {
@@ -156,7 +150,6 @@ export function TestItemList() {
     {
       search: parseAsString,
       department: parseAsInteger,
-      test_type: parseAsString,
       kind: parseAsString,
       active: parseAsBoolean,
     },
@@ -186,10 +179,6 @@ export function TestItemList() {
     }
   }, [debouncedSearch, filters.search, setFilters, resetPage])
 
-  const testType =
-    filters.test_type && testTypeValues.includes(filters.test_type)
-      ? (filters.test_type as TestType)
-      : null
   const kind =
     filters.kind && kindValues.includes(filters.kind)
       ? (filters.kind as TestItemKind)
@@ -199,7 +188,6 @@ export function TestItemList() {
     filter: {
       search: filters.search,
       department_id: filters.department,
-      test_type: testType,
       kind,
       is_active: filters.active,
     },
@@ -247,18 +235,10 @@ export function TestItemList() {
           }
         />
         <FilterSelect
-          id="filter_test_type"
-          label="Test type"
-          value={testType}
-          allLabel="All test types"
-          options={testTypeLabels}
-          onChange={(value) => setFilter({ test_type: value })}
-        />
-        <FilterSelect
           id="filter_kind"
-          label="Kind"
+          label="Type"
           value={kind}
-          allLabel="All kinds"
+          allLabel="All types"
           options={testItemKindLabels}
           onChange={(value) => setFilter({ kind: value })}
         />
