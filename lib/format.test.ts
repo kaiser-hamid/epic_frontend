@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { formatDateTime, formatTaka } from "@/lib/format"
+import { formatDateTime, formatDeliveryTime, formatTaka } from "@/lib/format"
 
 describe("formatTaka", () => {
   it("formats integer paisa with lakh grouping", () => {
@@ -16,5 +16,19 @@ describe("formatTaka", () => {
 describe("formatDateTime", () => {
   it("displays in Asia/Dhaka regardless of the machine timezone", () => {
     expect(formatDateTime("2026-10-27T20:30:00Z")).toBe("28 Oct 2026, 02:30")
+  })
+})
+
+describe("formatDeliveryTime", () => {
+  it("shows the Dhaka date and 12-hour time with a lowercase am/pm", () => {
+    expect(formatDeliveryTime("2026-12-31T10:30:00Z")).toBe(
+      "31/12/2026 04:30pm"
+    )
+    expect(formatDeliveryTime("2026-12-31T21:05:00+06:00")).toBe(
+      "31/12/2026 09:05pm"
+    )
+    expect(formatDeliveryTime("2026-12-31T00:15:00+06:00")).toBe(
+      "31/12/2026 12:15am"
+    )
   })
 })

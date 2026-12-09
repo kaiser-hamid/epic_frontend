@@ -24,6 +24,7 @@ export const InvoiceErrorCode = {
   CollectionItemsMismatch: "COLLECTION_ITEMS_MISMATCH",
   CollectionItemMissing: "COLLECTION_ITEM_MISSING",
   PrescriptionNotFound: "PRESCRIPTION_NOT_FOUND",
+  UrgentDeliveryMismatch: "URGENT_DELIVERY_MISMATCH",
 } as const
 
 /**

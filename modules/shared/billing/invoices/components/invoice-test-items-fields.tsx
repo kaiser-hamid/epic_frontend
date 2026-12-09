@@ -1,8 +1,9 @@
 "use client"
 
-import { PlusIcon, Trash2Icon } from "lucide-react"
+import { PlusIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react"
 import { useState } from "react"
 import {
+  Controller,
   useController,
   useFieldArray,
   useFormContext,
@@ -18,6 +19,13 @@ import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
   Table,
   TableBody,
   TableCell,
@@ -25,7 +33,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { formatTaka } from "@/lib/format"
+import { formatDeliveryTime, formatTaka } from "@/lib/format"
+import {
+  DeliveryStatus,
+  deliveryStatusLabels,
+} from "@/modules/shared/billing/enums"
 import { isVacuetteLine } from "@/modules/shared/billing/invoices/api"
 import { useInvoiceFormQuote } from "@/modules/shared/billing/invoices/components/invoice-totals"
 import {
@@ -33,6 +45,7 @@ import {
   type TestLineValues,
 } from "@/modules/shared/billing/invoices/schemas"
 import type { InvoiceQuote } from "@/modules/shared/billing/invoices/types"
+import { TestItemKind } from "@/modules/shared/test-catalog/enums"
 import { useTestItemLookup } from "@/modules/shared/test-catalog/queries"
 import type { TestItem } from "@/modules/shared/test-catalog/types"
 
@@ -74,6 +87,11 @@ function lineDiscount(
  * Disc(%) and Disc(Amt) show the discount the server's quote gives each test, for information
  * only: the Amount stays the rate. A line with no discount shows a dash in both.
  *
+ * An exam line's Delivery status is Normal or Urgent (Normal by default); its Delivery time is the
+ * server's for that status (the exam's urgent hours when Urgent). Other lines show a dash in both.
+ * Urgent lines must match the bill's urgent delivery item (D001, D002, D010): the quote's warning
+ * shows below the table, and saving is refused until they match.
+ *
  * General and Blood Bank items may share one bill. With a Blood Bank item on it, saving also
  * opens the Blood Bank case for those items.
  *
@@ -94,6 +112,8 @@ export function InvoiceTestItemsFields({
   const quotedLines = new Map(
     (quote?.items ?? []).map((line) => [line.test_item_id, line])
   )
+  const quotedLine = (testItemId: number | undefined) =>
+    testItemId === undefined ? undefined : quotedLines.get(testItemId)
 
   function addTest() {
     items.append(
@@ -135,6 +155,7 @@ export function InvoiceTestItemsFields({
               // Tests on the other rows are not offered again; this row's own may stay.
               otherLines={lines.filter((_, other) => other !== index)}
               discount={lineDiscount(quotedLines, lines[index]?.test_item_id)}
+              deliveryAt={quotedLine(lines[index]?.test_item_id)?.delivery_at}
               canRemove={items.fields.length > 1}
               isLast={index === items.fields.length - 1}
               onAdd={addTest}
@@ -144,6 +165,16 @@ export function InvoiceTestItemsFields({
         </TableBody>
       </Table>
       <FieldError errors={[itemsError?.root ?? itemsError]} />
+      {(quote?.warnings ?? []).map((warning) => (
+        <p
+          key={warning.code}
+          role="alert"
+          className="flex items-center gap-2 text-sm text-destructive"
+        >
+          <TriangleAlertIcon className="size-4 shrink-0" />
+          {warning.message}
+        </p>
+      ))}
       <div className="flex gap-2">
         <Button type="button" variant="outline" size="sm" onClick={addTest}>
           <PlusIcon data-icon="inline-start" />
@@ -191,6 +222,7 @@ function TestLineRow({
   index,
   otherLines,
   discount,
+  deliveryAt,
   canRemove,
   isLast,
   onAdd,
@@ -203,6 +235,8 @@ function TestLineRow({
    * until quoted, and when the line has no discount.
    */
   discount: LineDiscount | undefined
+  /** The line's delivery time from the server's quote (exam lines with delivery hours). */
+  deliveryAt: string | null | undefined
   canRemove: boolean
   isLast: boolean
   /** Appends a row and focuses its Item ID. */
@@ -233,6 +267,7 @@ function TestLineRow({
   const amount = lineAmount(line)
   const rowLabel = `Test ${index + 1}`
   const isVacuette = isVacuetteLine(line)
+  const isExam = item?.kind === TestItemKind.Exam
 
   const listProps = {
     onSearch: (term: string) =>
@@ -262,6 +297,8 @@ function TestLineRow({
   function pick(option: TestItem) {
     setCode(option.code)
     setValue(itemPath, option)
+    // A newly picked test starts Normal.
+    setValue(`items.${index}.delivery_status`, undefined)
     onChange(option.id)
     // The quantity is fixed: on to the next test, adding its row after the last.
     if (isLast) {
@@ -330,13 +367,45 @@ function TestLineRow({
         />
       </TableCell>
       <TableCell className="min-w-28">
-        <ReadonlyInput
-          aria-label={`${rowLabel} delivery status`}
-          value={null}
-        />
+        {isExam ? (
+          <Controller
+            control={control}
+            name={`items.${index}.delivery_status`}
+            render={({ field }) => (
+              <Select
+                value={field.value ?? DeliveryStatus.Normal}
+                onValueChange={(next) => field.onChange(next as DeliveryStatus)}
+              >
+                <SelectTrigger
+                  ref={field.ref}
+                  aria-label={`${rowLabel} delivery status`}
+                  onBlur={field.onBlur}
+                  className="w-full"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.values(DeliveryStatus).map((status) => (
+                    <SelectItem key={status} value={status}>
+                      {deliveryStatusLabels[status]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+        ) : (
+          <ReadonlyInput
+            aria-label={`${rowLabel} delivery status`}
+            value={null}
+          />
+        )}
       </TableCell>
-      <TableCell className="min-w-36">
-        <ReadonlyInput aria-label={`${rowLabel} delivery time`} value={null} />
+      <TableCell className="min-w-40">
+        <ReadonlyInput
+          aria-label={`${rowLabel} delivery time`}
+          value={isExam && deliveryAt ? formatDeliveryTime(deliveryAt) : null}
+        />
       </TableCell>
       <TableCell className="min-w-20">
         <ReadonlyInput

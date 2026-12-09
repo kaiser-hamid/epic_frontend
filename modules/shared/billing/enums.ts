@@ -179,3 +179,20 @@ export const specialDoctorWardKindLabels: Record<
   doctor: "Special Doctor",
   ward: "Medical Ward",
 }
+
+/**
+ * Mirrors the backend `Modules\Shared\Billing\Enums\DeliveryStatus`: how fast an exam line's
+ * report is wanted. Only exam lines have one (Normal unless chosen); an Urgent line uses the
+ * exam's urgent delivery hours and needs a matching urgent delivery item (D001, D002, D010).
+ */
+export const DeliveryStatus = {
+  Normal: "normal",
+  Urgent: "urgent",
+} as const
+export type DeliveryStatus =
+  (typeof DeliveryStatus)[keyof typeof DeliveryStatus]
+
+export const deliveryStatusLabels: Record<DeliveryStatus, string> = {
+  normal: "Normal",
+  urgent: "Urgent",
+}

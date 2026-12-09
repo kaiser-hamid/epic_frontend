@@ -46,6 +46,11 @@ export function formatShortDateTime(value: string | Date): string {
   return format(inAppTimezone(value), "dd/MM/yyyy HH:mm")
 }
 
+/** ISO 8601 → "31/12/2026 04:30pm" in Asia/Dhaka (delivery times). */
+export function formatDeliveryTime(value: string | Date): string {
+  return format(inAppTimezone(value), "dd/MM/yyyy hh:mmaaa")
+}
+
 const LOCAL_DATE_TIME = "yyyy-MM-dd'T'HH:mm"
 
 /** Now in Asia/Dhaka as a `datetime-local` input value (`YYYY-MM-DDTHH:mm`). */

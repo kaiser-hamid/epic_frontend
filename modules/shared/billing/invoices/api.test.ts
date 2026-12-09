@@ -196,6 +196,32 @@ describe("toCreateInvoicePayload", () => {
       remarks: "Referred by partner lab",
     })
   })
+
+  it("sends each exam line's delivery status, Normal unless Urgent was chosen, and none on other lines", () => {
+    const exam: TestItem = { ...generalItem, kind: "exam" }
+    const tsh: TestItem = { ...exam, id: 13, code: "HR011", name: "TSH" }
+    const urgentCharge: TestItem = {
+      ...generalItem,
+      id: 40,
+      code: "D001",
+      kind: "urgent_delivery",
+    }
+
+    expect(
+      body({
+        ...values,
+        items: [
+          { test_item_id: 12, item: exam },
+          { test_item_id: 13, item: tsh, delivery_status: "urgent" },
+          { test_item_id: 40, item: urgentCharge, delivery_status: "urgent" },
+        ],
+      }).items
+    ).toEqual([
+      { test_item_id: 12, quantity: 1, delivery_status: "normal" },
+      { test_item_id: 13, quantity: 1, delivery_status: "urgent" },
+      { test_item_id: 40, quantity: 1 },
+    ])
+  })
 })
 
 describe("Add Vacuette", () => {

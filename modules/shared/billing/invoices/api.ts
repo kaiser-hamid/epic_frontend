@@ -7,7 +7,10 @@ import type {
 import { toFormData } from "@/lib/form-data"
 import { localDateTimeToIso } from "@/lib/format"
 import { emptyToNull } from "@/lib/utils"
-import type { PatientType } from "@/modules/shared/billing/enums"
+import {
+  DeliveryStatus,
+  type PatientType,
+} from "@/modules/shared/billing/enums"
 import {
   recordTestTypes,
   type InvoiceValues,
@@ -84,8 +87,15 @@ export type CustomDiscountInput = {
   custom_discount_rate_bp?: number
 }
 
+/** A billed line as the server takes it; `delivery_status` on exam lines only. */
+export type BilledLine = {
+  test_item_id: number
+  quantity: number
+  delivery_status?: DeliveryStatus
+}
+
 export type QuoteInput = {
-  items: { test_item_id: number; quantity: number }[]
+  items: BilledLine[]
   patient_type: PatientType
   discount_policy_id?: number
 } & CustomDiscountInput
@@ -146,14 +156,29 @@ function newPatientPayload(patient: NewPatientValues) {
 }
 
 /**
- * Picked lines → `{ test_item_id, quantity }`, skipping rows without a test. The quantity is
- * not entered on the form: a test is billed as 1, a needle or tube line as Add Vacuette gave it.
+ * Picked lines → `{ test_item_id, quantity, delivery_status }`, skipping rows without a test. The
+ * quantity is not entered on the form: a test is billed as 1, a needle or tube line as Add
+ * Vacuette gave it. Exam lines carry their delivery status (Normal unless Urgent was chosen);
+ * other lines have none.
  */
-export function billedLines(lines: readonly Partial<TestLineValues>[]) {
+export function billedLines(
+  lines: readonly Partial<TestLineValues>[]
+): BilledLine[] {
   return lines.flatMap((line) =>
     line.test_item_id === undefined
       ? []
-      : [{ test_item_id: line.test_item_id, quantity: line.quantity ?? 1 }]
+      : [
+          {
+            test_item_id: line.test_item_id,
+            quantity: line.quantity ?? 1,
+            ...(line.item?.kind === TestItemKind.Exam
+              ? {
+                  delivery_status:
+                    line.delivery_status ?? DeliveryStatus.Normal,
+                }
+              : {}),
+          },
+        ]
   )
 }
 
@@ -181,7 +206,7 @@ export function collectionItemsInput(
 ): CollectionItemsInput {
   const items = billedLines(
     values.items.filter((line) => !isVacuetteLine(line))
-  )
+  ).map(({ test_item_id, quantity }) => ({ test_item_id, quantity }))
   if (values.patient_id !== undefined) {
     return { items, patient_id: values.patient_id }
   }

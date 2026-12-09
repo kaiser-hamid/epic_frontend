@@ -24,7 +24,11 @@ export const MAX_PRESCRIPTION_PHOTOS = 5
 
 const MAX_PRESCRIPTION_PHOTO_BYTES = 5 * 1024 * 1024
 const PRESCRIPTION_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"]
-import { PatientType, PaymentMethod } from "@/modules/shared/billing/enums"
+import {
+  DeliveryStatus,
+  PatientType,
+  PaymentMethod,
+} from "@/modules/shared/billing/enums"
 import type { Patient } from "@/modules/shared/patient/types"
 import { TestType } from "@/modules/shared/test-catalog/enums"
 import type { TestItem } from "@/modules/shared/test-catalog/types"
@@ -95,6 +99,8 @@ export const testLineSchema = z.object({
   item: z.custom<TestItem>().optional(),
   /** Set on needle and tube lines only, from Add Vacuette. */
   quantity: z.number().int().positive().optional(),
+  /** Exam lines only: Normal (also when unset) or Urgent. Other lines ignore it. */
+  delivery_status: z.enum(DeliveryStatus).optional(),
 })
 
 export type TestLineValues = z.infer<typeof testLineSchema>

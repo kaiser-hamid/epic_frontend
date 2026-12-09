@@ -1,5 +1,6 @@
 import type {
   BillingStatus,
+  DeliveryStatus,
   DiscountApproval,
   DiscountApprovalStatus,
   DiscountReferenceType,
@@ -12,6 +13,7 @@ import type {
 import type { Patient } from "@/modules/shared/patient/types"
 import type {
   DiscountGroup,
+  TestItemKind,
   TestType,
 } from "@/modules/shared/test-catalog/enums"
 
@@ -66,14 +68,22 @@ export type InvoiceDiscount = {
 
 /**
  * `InvoiceItemResource`. `amount` is rate × quantity; `net_amount` is after the line discount.
- * `test_type`, `opens_record` and `discount_group` are the item's when billed.
+ * `test_type`, `kind`, `opens_record`, `discount_group` and `discount_not_allowed` are the
+ * item's when billed. Exam lines have a `delivery_status` and, when the exam has delivery hours,
+ * a `delivery_at`; other lines have neither. `shows_delivery_time`: the line is ready after the
+ * bill's delivery time.
  */
 export type InvoiceItem = {
   id: number
   test_item_id: number
   test_type: TestType
+  kind: TestItemKind
   opens_record: boolean
   discount_group: DiscountGroup | null
+  discount_not_allowed: boolean
+  delivery_status: DeliveryStatus | null
+  delivery_at: string | null
+  shows_delivery_time: boolean
   code?: string
   name?: string
   department_name?: string | null
@@ -185,6 +195,11 @@ export type InvoiceQuote = {
   subtotal_amount: number
   discount_amount: number
   amount: number
+  /** The bill's delivery time: the one sent, else the earliest exam line's; null when none. */
+  delivery_at: string | null
+  default_delivery_at: string | null
+  /** What saving would refuse (`URGENT_DELIVERY_MISMATCH`), with the reason to show. */
+  warnings: { code: string; message: string }[]
   items: Omit<InvoiceItem, "id" | "code" | "name" | "department_name">[]
 }
 

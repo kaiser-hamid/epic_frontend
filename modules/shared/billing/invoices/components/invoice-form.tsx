@@ -10,6 +10,15 @@ import { toast } from "sonner"
 import { CameraCaptureDialog } from "@/components/camera-capture-dialog"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Form } from "@/components/form"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -38,7 +47,10 @@ import {
 } from "@/modules/shared/billing/invoices/components/invoice-payment-fields"
 import { InvoiceReferralFields } from "@/modules/shared/billing/invoices/components/invoice-referral-fields"
 import { InvoiceTestItemsFields } from "@/modules/shared/billing/invoices/components/invoice-test-items-fields"
-import { InvoiceTotals } from "@/modules/shared/billing/invoices/components/invoice-totals"
+import {
+  InvoiceTotals,
+  useInvoiceFormQuote,
+} from "@/modules/shared/billing/invoices/components/invoice-totals"
 import { printSavedInvoice } from "@/modules/shared/billing/invoices/components/send-invoice"
 import {
   InvoiceErrorCode,
@@ -86,6 +98,11 @@ export type TestTypeDetailsFields = Partial<Record<TestType, React.ReactNode>>
  * tests (`COLLECTION_ITEMS_MISMATCH`) nothing is saved and a dialog asks to add them again; it
  * never adds them itself.
  *
+ * Urgent exam lines must match the bill's urgent delivery item (D001 exactly 1, D002 exactly 2,
+ * D010 its range). Save is blocked with a dialog giving the reason: before sending, when the
+ * server's latest quote for the form as it is now already warns about it, else when the server
+ * refuses the bill (`URGENT_DELIVERY_MISMATCH`).
+ *
  * Capture Prescription photographs the prescription with the webcam, 1 to
  * `MAX_PRESCRIPTION_PHOTOS` photos, which go with the bill; a photo is removed from its
  * thumbnail, on the form or in the camera dialog. Every bill needs one: Save without it sends
@@ -124,6 +141,8 @@ function InvoiceEntryForm({
   const [vacuetteMismatch, setVacuetteMismatch] = useState(false)
   const [cameraOpen, setCameraOpen] = useState(false)
   const [documentMissing, setDocumentMissing] = useState(false)
+  /** Why the urgent lines don't match the urgent delivery item; null while the dialog is closed. */
+  const [urgentMismatch, setUrgentMismatch] = useState<string | null>(null)
   const canPrint = useCan(SharedPermission.BillingPrint)
   // The backend lets both add a doctor (DoctorPolicy::create).
   const canAddDoctor = useCanAny([
@@ -138,6 +157,9 @@ function InvoiceEntryForm({
     defaultValues: { ...emptyInvoiceValues, delivery_at: defaultDeliveryAt() },
   })
   const lines = useWatch({ control: form.control, name: "items" })
+  const { shown: quote, isCurrent: isQuoteCurrent } = useInvoiceFormQuote(
+    form.control
+  )
   const paymentMethod = useWatch({
     control: form.control,
     name: "payment_method",
@@ -191,6 +213,16 @@ function InvoiceEntryForm({
     ) {
       return
     }
+    // The server's quote for exactly these values already says saving would be refused.
+    const urgentWarning = isQuoteCurrent
+      ? quote?.warnings.find(
+          (warning) => warning.code === InvoiceErrorCode.UrgentDeliveryMismatch
+        )
+      : undefined
+    if (urgentWarning) {
+      setUrgentMismatch(urgentWarning.message)
+      return
+    }
     // The last check, once the fields are valid: the prescription photos.
     if (values.documents.length === 0) {
       setDocumentMissing(true)
@@ -222,6 +254,10 @@ function InvoiceEntryForm({
         onError: (error) => {
           if (hasErrorCode(error, InvoiceErrorCode.CollectionItemsMismatch)) {
             setVacuetteMismatch(true)
+            return
+          }
+          if (hasErrorCode(error, InvoiceErrorCode.UrgentDeliveryMismatch)) {
+            setUrgentMismatch(error.message)
             return
           }
           if (applyServerErrors(error, form.setError)) {
@@ -414,6 +450,30 @@ function InvoiceEntryForm({
           setCameraOpen(true)
         }}
       />
+      <AlertDialog
+        open={urgentMismatch !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setUrgentMismatch(null)
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Urgent delivery doesn&apos;t match
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {urgentMismatch} The bill was not saved. Set each test&apos;s
+              delivery status, or change the urgent delivery item (D001 for 1
+              urgent test, D002 for 2, D010 for more), then save again.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction>OK</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <CameraCaptureDialog
         open={cameraOpen}
         onOpenChange={setCameraOpen}

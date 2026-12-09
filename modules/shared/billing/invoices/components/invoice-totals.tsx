@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo } from "react"
-import { useFormContext, useWatch } from "react-hook-form"
+import { useFormContext, useWatch, type Control } from "react-hook-form"
 
 import { Money } from "@/components/money"
 import { Spinner } from "@/components/ui/spinner"
@@ -18,11 +18,14 @@ import type { InvoiceQuote } from "@/modules/shared/billing/invoices/types"
 
 /**
  * The server's totals for the bill being filled in (`/invoices/quote`), refreshed shortly after
- * the tests, patient type, discount or typed custom discount change. `shown` is undefined while
- * there is nothing to quote. Every caller shares one cached query.
+ * the tests, their delivery status, patient type, discount or typed custom discount change.
+ * `shown` is undefined while there is nothing to quote. `isCurrent`: the last quote answered the
+ * form exactly as it is now (nothing changed since, nothing pending). Every caller shares one
+ * cached query. Pass `control` where the form's context is not available (the form itself).
  */
-export function useInvoiceFormQuote() {
-  const { control } = useFormContext<InvoiceValues>()
+export function useInvoiceFormQuote(formControl?: Control<InvoiceValues>) {
+  const context = useFormContext<InvoiceValues>()
+  const control = formControl ?? context.control
   const [
     items,
     patientType,
@@ -43,7 +46,7 @@ export function useInvoiceFormQuote() {
   })
   const lines = billedLines(items)
   // Debounced as a string: a fresh object every render would never settle.
-  const inputKey = useDebouncedValue(
+  const currentKey =
     patientType === undefined || lines.length === 0
       ? ""
       : JSON.stringify({
@@ -55,9 +58,8 @@ export function useInvoiceFormQuote() {
             custom_discount_amount: customDiscountAmount,
             custom_discount_percent: customDiscountPercent,
           }),
-        }),
-    300
-  )
+        })
+  const inputKey = useDebouncedValue(currentKey, 300)
   const input = useMemo(
     () => (inputKey === "" ? null : (JSON.parse(inputKey) as QuoteInput)),
     [inputKey]
@@ -65,8 +67,14 @@ export function useInvoiceFormQuote() {
   const quote = useInvoiceQuote(input)
   const shown: InvoiceQuote | undefined =
     input === null ? undefined : quote.data
+  const isCurrent =
+    input !== null &&
+    inputKey === currentKey &&
+    quote.isSuccess &&
+    !quote.isFetching &&
+    !quote.isPlaceholderData
 
-  return { quote, shown }
+  return { quote, shown, isCurrent }
 }
 
 /**
