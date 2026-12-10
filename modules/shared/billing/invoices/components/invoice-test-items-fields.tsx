@@ -89,7 +89,7 @@ function lineDiscount(
  *
  * An exam line's Delivery status is Normal or Urgent (Normal by default); its Delivery time is the
  * server's for that status (the exam's urgent hours when Urgent). Other lines show a dash in both.
- * Urgent lines must match the bill's urgent delivery item (D001, D002, D010): the quote's warning
+ * Urgent lines must match the bill's urgent delivery item (DC050, DC100, DC150): the quote's warning
  * shows below the table, and saving is refused until they match.
  *
  * General and Blood Bank items may share one bill. With a Blood Bank item on it, saving also

@@ -4,8 +4,8 @@ import type { NavItem } from "@/modules/shared/layout/nav"
 import { SharedPermission } from "@/modules/shared/rbac/permissions"
 
 /**
- * Diagnostic System: Configuration (the test catalog's test items, shown as "Exams", and
- * departments), …
+ * Diagnostic System: Configuration (the test catalog's test items, shown as "Exams", urgent
+ * delivery items and departments), …
  */
 export const diagnosticNav: NavItem = {
   title: "Diagnostic System",
@@ -17,6 +17,11 @@ export const diagnosticNav: NavItem = {
         {
           title: "Exams",
           href: "/diagnostic/configuration/test-items",
+          permission: SharedPermission.TestItemView,
+        },
+        {
+          title: "Urgent Delivery",
+          href: "/diagnostic/configuration/urgent-delivery-items",
           permission: SharedPermission.TestItemView,
         },
         {

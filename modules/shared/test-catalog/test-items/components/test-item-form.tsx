@@ -97,8 +97,8 @@ function ReadonlyField({
 }
 
 /**
- * The kinds a new item can be added as. Consumables are kept in their own panel and the urgent
- * delivery charges are fixed items; saved ones of those kinds still open here to edit.
+ * The kinds a new item can be added as. Consumables are kept in their own panel (saved ones still
+ * open here to edit); urgent delivery items have their own screen (Configuration > Urgent Delivery).
  */
 const newItemKindLabels = {
   [TestItemKind.Exam]: testItemKindLabels[TestItemKind.Exam],
@@ -258,8 +258,8 @@ function ReservedCodeFields() {
 }
 
 /**
- * The exam's fields in the order they are filled, in sections; the kind decides which of the
- * Delivery & collection, Urgent lines and Consumable sections show. On add the code is generated
+ * The exam's fields in the order they are filled, in sections; the kind decides whether the
+ * Delivery & collection and Consumable sections show. On add the code is generated
  * unless a reserved one is picked; on edit (`record`) code, kind and department are read-only,
  * as they never change.
  */
@@ -418,25 +418,6 @@ function TestItemFields({ record }: { record: TestItemRecord | null }) {
             name="collect_individually"
             label="Collect in its own container"
             className="col-span-full"
-          />
-        </Section>
-      ) : null}
-
-      {kind === TestItemKind.UrgentDelivery ? (
-        <Section
-          title="Urgent lines"
-          description="How many urgent exam lines this charge allows on a bill."
-        >
-          <NumberControl
-            name="urgent_min_lines"
-            label="Minimum lines"
-            required
-            max={99}
-          />
-          <NumberControl
-            name="urgent_max_lines"
-            label="Maximum lines"
-            max={99}
           />
         </Section>
       ) : null}

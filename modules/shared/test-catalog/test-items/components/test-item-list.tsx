@@ -95,7 +95,14 @@ const ALL = "all"
 const ACTIVE = "active"
 const INACTIVE = "inactive"
 
-const kindValues = Object.values(TestItemKind) as string[]
+/** The kinds listed here: urgent delivery items have their own screen (Configuration > Urgent Delivery). */
+const listedKindLabels: Record<string, string> = Object.fromEntries(
+  Object.entries(testItemKindLabels).filter(
+    ([kind]) => kind !== TestItemKind.UrgentDelivery
+  )
+)
+
+const kindValues = Object.keys(listedKindLabels)
 
 function FilterSelect({
   id,
@@ -139,7 +146,7 @@ function FilterSelect({
 
 /**
  * Diagnostic System > Configuration > Exams: every test item of the catalog (exams, consumables,
- * urgent delivery items, services). Searches code, name or short name and filters by department,
+ * services) but the urgent delivery items, which have their own screen. Searches code, name or short name and filters by department,
  * kind (shown as "Type") and status. Permitted users edit and activate / deactivate items from the row
  * menu.
  */
@@ -239,7 +246,7 @@ export function TestItemList() {
           label="Type"
           value={kind}
           allLabel="All types"
-          options={testItemKindLabels}
+          options={listedKindLabels}
           onChange={(value) => setFilter({ kind: value })}
         />
         <FilterSelect

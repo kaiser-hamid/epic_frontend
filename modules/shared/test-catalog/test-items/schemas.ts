@@ -54,8 +54,6 @@ export const testItemSchema = z
     normal_delivery_hours: wholeNumber(1, 8760).optional(),
     urgent_delivery_hours: wholeNumber(1, 8760).optional(),
     gender: optionalEnum(Gender),
-    urgent_min_lines: wholeNumber(1, 99).optional(),
-    urgent_max_lines: wholeNumber(1, 99).optional(),
     container_item_id: z.string(),
     collect_individually: z.boolean(),
     needle: z.enum(NeedleRequirement),
@@ -70,24 +68,6 @@ export const testItemSchema = z
         path: ["code"],
         message: "Select the reserved code.",
       })
-    }
-    if (values.kind === TestItemKind.UrgentDelivery) {
-      if (values.urgent_min_lines === undefined) {
-        context.addIssue({
-          code: "custom",
-          path: ["urgent_min_lines"],
-          message: "Enter the minimum number of urgent lines.",
-        })
-      } else if (
-        values.urgent_max_lines !== undefined &&
-        values.urgent_max_lines < values.urgent_min_lines
-      ) {
-        context.addIssue({
-          code: "custom",
-          path: ["urgent_max_lines"],
-          message: "The maximum cannot be less than the minimum.",
-        })
-      }
     }
     if (
       values.kind === TestItemKind.Consumable &&
@@ -121,8 +101,6 @@ export const emptyTestItem: TestItemValues = {
   normal_delivery_hours: undefined,
   urgent_delivery_hours: undefined,
   gender: "",
-  urgent_min_lines: undefined,
-  urgent_max_lines: undefined,
   container_item_id: "",
   collect_individually: false,
   needle: NeedleRequirement.None,
@@ -153,8 +131,6 @@ export function testItemValues(item: TestItemRecord): TestItemOutput {
     normal_delivery_hours: orUndefined(item.normal_delivery_hours),
     urgent_delivery_hours: orUndefined(item.urgent_delivery_hours),
     gender: item.gender ?? "",
-    urgent_min_lines: orUndefined(item.urgent_min_lines),
-    urgent_max_lines: orUndefined(item.urgent_max_lines),
     container_item_id: item.container ? String(item.container.id) : "",
     collect_individually: item.collect_individually,
     needle: item.needle,

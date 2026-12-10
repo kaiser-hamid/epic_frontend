@@ -183,7 +183,7 @@ export const specialDoctorWardKindLabels: Record<
 /**
  * Mirrors the backend `Modules\Shared\Billing\Enums\DeliveryStatus`: how fast an exam line's
  * report is wanted. Only exam lines have one (Normal unless chosen); an Urgent line uses the
- * exam's urgent delivery hours and needs a matching urgent delivery item (D001, D002, D010).
+ * exam's urgent delivery hours and needs a matching urgent delivery item (DC050, DC100, DC150).
  */
 export const DeliveryStatus = {
   Normal: "normal",

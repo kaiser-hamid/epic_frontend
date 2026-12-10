@@ -67,7 +67,6 @@ const toBp = (percent: number | undefined) =>
  */
 export function toTestItemPayload(values: TestItemOutput) {
   const isExam = values.kind === TestItemKind.Exam
-  const isUrgentDelivery = values.kind === TestItemKind.UrgentDelivery
   const isConsumable = values.kind === TestItemKind.Consumable
   const discountNotAllowed =
     values.discount_not_allowed || values.discount_percent === 0
@@ -90,12 +89,6 @@ export function toTestItemPayload(values: TestItemOutput) {
       ? (values.urgent_delivery_hours ?? null)
       : null,
     gender: isExam ? values.gender || null : null,
-    urgent_min_lines: isUrgentDelivery
-      ? (values.urgent_min_lines ?? null)
-      : null,
-    urgent_max_lines: isUrgentDelivery
-      ? (values.urgent_max_lines ?? null)
-      : null,
     container_item_id:
       isExam && values.container_item_id !== ""
         ? Number(values.container_item_id)

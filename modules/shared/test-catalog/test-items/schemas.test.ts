@@ -25,20 +25,7 @@ function issuePaths(result: {
 }
 
 describe("test item form", () => {
-  it("requires the urgent line minimum on urgent delivery items, and a role on consumables", () => {
-    expect(
-      issuePaths(testItemSchema.safeParse({ ...exam, kind: "urgent_delivery" }))
-    ).toEqual(["urgent_min_lines"])
-    expect(
-      issuePaths(
-        testItemSchema.safeParse({
-          ...exam,
-          kind: "urgent_delivery",
-          urgent_min_lines: 3,
-          urgent_max_lines: 2,
-        })
-      )
-    ).toEqual(["urgent_max_lines"])
+  it("requires a role on consumables", () => {
     expect(
       issuePaths(testItemSchema.safeParse({ ...exam, kind: "consumable" }))
     ).toEqual(["consumable_role"])

@@ -98,8 +98,8 @@ export type TestTypeDetailsFields = Partial<Record<TestType, React.ReactNode>>
  * tests (`COLLECTION_ITEMS_MISMATCH`) nothing is saved and a dialog asks to add them again; it
  * never adds them itself.
  *
- * Urgent exam lines must match the bill's urgent delivery item (D001 exactly 1, D002 exactly 2,
- * D010 its range). Save is blocked with a dialog giving the reason: before sending, when the
+ * Urgent exam lines must match the bill's urgent delivery item (DC050 exactly 1, DC100 exactly 2,
+ * DC150 its range). Save is blocked with a dialog giving the reason: before sending, when the
  * server's latest quote for the form as it is now already warns about it, else when the server
  * refuses the bill (`URGENT_DELIVERY_MISMATCH`).
  *
@@ -465,8 +465,8 @@ function InvoiceEntryForm({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {urgentMismatch} The bill was not saved. Set each test&apos;s
-              delivery status, or change the urgent delivery item (D001 for 1
-              urgent test, D002 for 2, D010 for more), then save again.
+              delivery status, or pick the urgent delivery item made for that
+              number of urgent tests, then save again.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
