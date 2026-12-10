@@ -504,7 +504,10 @@ export function CreateTestItemForm() {
   )
 }
 
-/** Same form as a new exam; code and kind are read-only. Sends every field (PUT). */
+/**
+ * Same form as a new exam; code and kind are read-only. Every Save sends every field (PUT);
+ * the backend writes and audits only what changed.
+ */
 export function EditTestItemForm({ record }: { record: TestItemRecord }) {
   const router = useRouter()
   const updateTestItem = useUpdateTestItem()
@@ -515,10 +518,6 @@ export function EditTestItemForm({ record }: { record: TestItemRecord }) {
 
   function onSubmit(values: TestItemOutput) {
     if (updateTestItem.isPending || updateTestItem.isSuccess) {
-      return
-    }
-    if (!form.formState.isDirty) {
-      router.push(testItemListHref)
       return
     }
     updateTestItem.mutate(
