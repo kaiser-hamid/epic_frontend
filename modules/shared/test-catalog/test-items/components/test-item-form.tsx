@@ -13,6 +13,7 @@ import {
 } from "react-hook-form"
 import { toast } from "sonner"
 
+import { PageHeaderSkeleton } from "@/components/detail-skeleton"
 import { Form } from "@/components/form"
 import {
   CheckboxControl,
@@ -31,6 +32,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { errorMessage } from "@/lib/api-error"
 import { applyServerErrors } from "@/lib/form-errors"
@@ -442,6 +444,79 @@ function FormButtons({
         {pending ? <Spinner /> : null}
         {submitLabel}
       </Button>
+    </div>
+  )
+}
+
+/** A field while the exam loads: its real label over an input-sized bar. */
+function FieldSkeleton({
+  label,
+  className,
+}: {
+  label: string
+  className?: string
+}) {
+  return (
+    <Field className={className}>
+      <FieldLabel>{label}</FieldLabel>
+      <Skeleton className="h-9 w-full" />
+    </Field>
+  )
+}
+
+/** A checkbox field while the exam loads. */
+function CheckboxSkeleton({ label }: { label: string }) {
+  return (
+    <Field orientation="horizontal" className="col-span-full">
+      <Skeleton className="size-4 rounded-[4px]" />
+      <FieldLabel className="font-normal">{label}</FieldLabel>
+    </Field>
+  )
+}
+
+/**
+ * The Edit exam page while the exam loads, laid out like the edit form (`TestItemFields` with a
+ * record): the same header, sections, field labels and buttons, with bars for the values.
+ */
+export function TestItemFormSkeleton() {
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeaderSkeleton />
+      <div className="flex max-w-7xl flex-col gap-4">
+        <div className="grid gap-4 lg:grid-cols-4">
+          <Section title="Exam" width="wide" className="lg:col-span-3">
+            <FieldSkeleton label="Code" />
+            <FieldSkeleton label="Name" className="sm:col-span-2" />
+            <FieldSkeleton label="Short name" />
+            <FieldSkeleton label="Kind" />
+            <FieldSkeleton label="Department" />
+            <CheckboxSkeleton label="Active" />
+          </Section>
+          <Section title="Pricing" width="narrow">
+            <FieldSkeleton label="Rate" />
+            <FieldSkeleton label="Old rate" />
+            <FieldSkeleton label="Discount group" />
+            <FieldSkeleton label="Own discount" />
+            <CheckboxSkeleton label="Discount Not Allowed" />
+          </Section>
+        </div>
+        <Section
+          title="Delivery & collection"
+          description="When the report is ready, and the needles and tubes Add Vacuette puts on the bill."
+        >
+          <FieldSkeleton label="Normal delivery" />
+          <FieldSkeleton label="Urgent delivery" />
+          <FieldSkeleton label="Only for gender" />
+          <FieldSkeleton label="Container" />
+          <FieldSkeleton label="Needle" />
+          <FieldSkeleton label="Collections" />
+          <CheckboxSkeleton label="Collect in its own container" />
+        </Section>
+        <div className="flex justify-end gap-2">
+          <Skeleton className="h-9 w-20" />
+          <Skeleton className="h-9 w-16" />
+        </div>
+      </div>
     </div>
   )
 }
