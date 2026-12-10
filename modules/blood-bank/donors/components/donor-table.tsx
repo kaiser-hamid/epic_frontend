@@ -2,7 +2,6 @@
 
 import { SearchIcon } from "lucide-react"
 import { parseAsString, useQueryStates } from "nuqs"
-import { useEffect, useState } from "react"
 
 import { dataTableColumnHelper } from "@/components/data-table/columns"
 import { DataTable } from "@/components/data-table/data-table"
@@ -14,7 +13,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group"
-import { useDebouncedValue } from "@/hooks/use-debounced-value"
+import { useFilterInput } from "@/hooks/use-filter-input"
 import { useDonors } from "@/modules/blood-bank/donors/queries"
 import {
   donorSortableColumns,
@@ -83,16 +82,10 @@ export function DonorTable() {
     { history: "replace" }
   )
 
-  const [searchInput, setSearchInput] = useState(filters.search ?? "")
-  const debouncedSearch = useDebouncedValue(searchInput)
-
-  useEffect(() => {
-    const next = debouncedSearch.trim() || null
-    if (next !== filters.search) {
-      setFilters({ search: next })
-      resetPage()
-    }
-  }, [debouncedSearch, filters.search, setFilters, resetPage])
+  const searchInputProps = useFilterInput(filters.search, (search) => {
+    setFilters({ search })
+    resetPage()
+  })
 
   const query = useDonors({
     filter: { search: filters.search },
@@ -109,8 +102,7 @@ export function DonorTable() {
         </InputGroupAddon>
         <InputGroupInput
           placeholder="Search by donor no, name or phone"
-          value={searchInput}
-          onChange={(event) => setSearchInput(event.target.value)}
+          {...searchInputProps}
         />
       </InputGroup>
 

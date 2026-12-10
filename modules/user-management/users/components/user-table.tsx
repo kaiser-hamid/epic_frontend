@@ -2,7 +2,6 @@
 
 import { SearchIcon } from "lucide-react"
 import { parseAsBoolean, parseAsString, useQueryStates } from "nuqs"
-import { useEffect, useState } from "react"
 
 import { dataTableColumnHelper } from "@/components/data-table/columns"
 import { DataTable } from "@/components/data-table/data-table"
@@ -20,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { useDebouncedValue } from "@/hooks/use-debounced-value"
+import { useFilterInput } from "@/hooks/use-filter-input"
 import { designationLabel } from "@/modules/shared/auth/enums"
 import { UserRowActions } from "@/modules/user-management/users/components/user-actions"
 import { UserAvatar } from "@/modules/user-management/users/components/user-avatar"
@@ -73,16 +72,10 @@ export function UserTable() {
     { history: "replace" }
   )
 
-  const [searchInput, setSearchInput] = useState(filters.search ?? "")
-  const debouncedSearch = useDebouncedValue(searchInput)
-
-  useEffect(() => {
-    const next = debouncedSearch.trim() || null
-    if (next !== filters.search) {
-      setFilters({ search: next })
-      resetPage()
-    }
-  }, [debouncedSearch, filters.search, setFilters, resetPage])
+  const searchInputProps = useFilterInput(filters.search, (search) => {
+    setFilters({ search })
+    resetPage()
+  })
 
   const query = useUsers({
     filter: { search: filters.search, is_active: filters.active },
@@ -103,8 +96,7 @@ export function UserTable() {
           <InputGroupInput
             placeholder="Name, username or employee ID"
             aria-label="Search users"
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
+            {...searchInputProps}
           />
         </InputGroup>
         <Select

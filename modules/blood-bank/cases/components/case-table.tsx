@@ -2,7 +2,7 @@
 
 import { ReceiptTextIcon, SearchIcon } from "lucide-react"
 import { parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef } from "react"
 
 import { dataTableColumnHelper } from "@/components/data-table/columns"
 import { DataTable } from "@/components/data-table/data-table"
@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { useDebouncedValue } from "@/hooks/use-debounced-value"
+import { useFilterInput } from "@/hooks/use-filter-input"
 import { CaseStatusBadge } from "@/modules/blood-bank/cases/components/case-status-badge"
 import { useCases } from "@/modules/blood-bank/cases/queries"
 import {
@@ -147,7 +147,10 @@ export function CaseTable() {
   )
 
   const invoiceRef = useRef<HTMLInputElement>(null)
-  const [invoiceInput, setInvoiceInput] = useState(filters.invoice_no ?? "")
+  const invoiceInputProps = useFilterInput(filters.invoice_no, (invoiceNo) => {
+    setFilters({ invoice_no: invoiceNo })
+    resetPage()
+  })
 
   // `autoFocus` alone is unreliable here (the page mounts behind the permission gate and
   // Suspense), so focus the invoice input explicitly on mount.
@@ -155,21 +158,10 @@ export function CaseTable() {
     invoiceRef.current?.focus()
   }, [])
 
-  function applyInvoiceFilter() {
-    setFilters({ invoice_no: invoiceInput.trim() || null })
+  const searchInputProps = useFilterInput(filters.search, (search) => {
+    setFilters({ search })
     resetPage()
-  }
-
-  const [searchInput, setSearchInput] = useState(filters.search ?? "")
-  const debouncedSearch = useDebouncedValue(searchInput)
-
-  useEffect(() => {
-    const next = debouncedSearch.trim() || null
-    if (next !== filters.search) {
-      setFilters({ search: next })
-      resetPage()
-    }
-  }, [debouncedSearch, filters.search, setFilters, resetPage])
+  })
 
   const query = useCases({
     filter: {
@@ -196,14 +188,7 @@ export function CaseTable() {
             ref={invoiceRef}
             placeholder="Invoice no"
             aria-label="Invoice no"
-            value={invoiceInput}
-            onChange={(event) => setInvoiceInput(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault()
-                applyInvoiceFilter()
-              }
-            }}
+            {...invoiceInputProps}
           />
         </InputGroup>
         <InputGroup className="sm:max-w-xs">
@@ -212,8 +197,7 @@ export function CaseTable() {
           </InputGroupAddon>
           <InputGroupInput
             placeholder="Patient name, phone or number"
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
+            {...searchInputProps}
           />
         </InputGroup>
         <Select

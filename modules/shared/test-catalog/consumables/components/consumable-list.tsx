@@ -2,7 +2,7 @@
 
 import { PlusIcon, SearchIcon } from "lucide-react"
 import { parseAsBoolean, parseAsString, useQueryStates } from "nuqs"
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 
 import { dataTableColumnHelper } from "@/components/data-table/columns"
 import { DataTable } from "@/components/data-table/data-table"
@@ -23,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { useDebouncedValue } from "@/hooks/use-debounced-value"
+import { useFilterInput } from "@/hooks/use-filter-input"
 import { SharedPermission } from "@/modules/shared/rbac/permissions"
 import { useCan } from "@/modules/shared/rbac/use-can"
 import { ConsumableRowActions } from "@/modules/shared/test-catalog/consumables/components/consumable-actions"
@@ -99,16 +99,10 @@ export function ConsumableList() {
   const columns = useMemo(() => columnsFor(canUpdate), [canUpdate])
   const [adding, setAdding] = useState(false)
 
-  const [searchInput, setSearchInput] = useState(filters.search ?? "")
-  const debouncedSearch = useDebouncedValue(searchInput)
-
-  useEffect(() => {
-    const search = debouncedSearch.trim() || null
-    if (search !== filters.search) {
-      setFilters({ search })
-      resetPage()
-    }
-  }, [debouncedSearch, filters.search, setFilters, resetPage])
+  const searchInputProps = useFilterInput(filters.search, (search) => {
+    setFilters({ search })
+    resetPage()
+  })
 
   const role =
     filters.role && roleValues.includes(filters.role)
@@ -141,8 +135,7 @@ export function ConsumableList() {
             <InputGroupInput
               id="filter_search"
               placeholder="Code or name"
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
+              {...searchInputProps}
             />
           </InputGroup>
         </Field>

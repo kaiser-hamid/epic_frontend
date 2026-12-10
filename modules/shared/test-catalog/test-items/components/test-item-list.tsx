@@ -7,7 +7,7 @@ import {
   parseAsString,
   useQueryStates,
 } from "nuqs"
-import { useEffect, useMemo, useState } from "react"
+import { useMemo } from "react"
 
 import { dataTableColumnHelper } from "@/components/data-table/columns"
 import { DataTable } from "@/components/data-table/data-table"
@@ -27,7 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { useDebouncedValue } from "@/hooks/use-debounced-value"
+import { useFilterInput } from "@/hooks/use-filter-input"
 import { SharedPermission } from "@/modules/shared/rbac/permissions"
 import { useCan } from "@/modules/shared/rbac/use-can"
 import {
@@ -176,16 +176,10 @@ export function TestItemList() {
     [departments.data]
   )
 
-  const [searchInput, setSearchInput] = useState(filters.search ?? "")
-  const debouncedSearch = useDebouncedValue(searchInput)
-
-  useEffect(() => {
-    const search = debouncedSearch.trim() || null
-    if (search !== filters.search) {
-      setFilters({ search })
-      resetPage()
-    }
-  }, [debouncedSearch, filters.search, setFilters, resetPage])
+  const searchInputProps = useFilterInput(filters.search, (search) => {
+    setFilters({ search })
+    resetPage()
+  })
 
   const kind =
     filters.kind && kindValues.includes(filters.kind)
@@ -224,8 +218,7 @@ export function TestItemList() {
             <InputGroupInput
               id="filter_search"
               placeholder="Code, name or short name"
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
+              {...searchInputProps}
             />
           </InputGroup>
         </Field>

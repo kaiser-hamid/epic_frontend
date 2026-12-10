@@ -2,7 +2,6 @@
 
 import { SearchIcon } from "lucide-react"
 import { parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs"
-import { useEffect, useState } from "react"
 
 import { dataTableColumnHelper } from "@/components/data-table/columns"
 import { DataTable } from "@/components/data-table/data-table"
@@ -22,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { useDebouncedValue } from "@/hooks/use-debounced-value"
+import { useFilterInput } from "@/hooks/use-filter-input"
 import {
   BillingStatus,
   billingStatusLabels,
@@ -163,26 +162,17 @@ export function InvoiceTable() {
     { history: "replace" }
   )
 
-  const [searchInput, setSearchInput] = useState(filters.search ?? "")
-  const [invoiceNoInput, setInvoiceNoInput] = useState(filters.invoice_no ?? "")
-  const debouncedSearch = useDebouncedValue(searchInput)
-  const debouncedInvoiceNo = useDebouncedValue(invoiceNoInput)
-
-  useEffect(() => {
-    const search = debouncedSearch.trim() || null
-    const invoiceNo = debouncedInvoiceNo.trim() || null
-    if (search !== filters.search || invoiceNo !== filters.invoice_no) {
-      setFilters({ search, invoice_no: invoiceNo })
+  const searchInputProps = useFilterInput(filters.search, (search) => {
+    setFilters({ search })
+    resetPage()
+  })
+  const invoiceNoInputProps = useFilterInput(
+    filters.invoice_no,
+    (invoiceNo) => {
+      setFilters({ invoice_no: invoiceNo })
       resetPage()
     }
-  }, [
-    debouncedSearch,
-    debouncedInvoiceNo,
-    filters.search,
-    filters.invoice_no,
-    setFilters,
-    resetPage,
-  ])
+  )
 
   const query = useInvoices({
     filter: {
@@ -203,8 +193,7 @@ export function InvoiceTable() {
           <InputGroupInput
             placeholder="Invoice no"
             aria-label="Invoice no"
-            value={invoiceNoInput}
-            onChange={(event) => setInvoiceNoInput(event.target.value)}
+            {...invoiceNoInputProps}
           />
         </InputGroup>
         <InputGroup className="sm:max-w-xs">
@@ -213,8 +202,7 @@ export function InvoiceTable() {
           </InputGroupAddon>
           <InputGroupInput
             placeholder="Patient name, phone or number"
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
+            {...searchInputProps}
           />
         </InputGroup>
         <Select

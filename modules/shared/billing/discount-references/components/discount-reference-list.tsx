@@ -2,7 +2,7 @@
 
 import { PlusIcon, SearchIcon } from "lucide-react"
 import { parseAsBoolean, parseAsString, useQueryStates } from "nuqs"
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 
 import { dataTableColumnHelper } from "@/components/data-table/columns"
 import { DataTable } from "@/components/data-table/data-table"
@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { useDebouncedValue } from "@/hooks/use-debounced-value"
+import { useFilterInput } from "@/hooks/use-filter-input"
 import { DiscountReferenceRowActions } from "@/modules/shared/billing/discount-references/components/discount-reference-actions"
 import { DiscountReferenceDialog } from "@/modules/shared/billing/discount-references/components/discount-reference-dialog"
 import {
@@ -112,16 +112,10 @@ export function DiscountReferenceList({ slug }: { slug: MarketingListSlug }) {
   const columns = useMemo(() => columnsFor(list, canManage), [list, canManage])
   const [adding, setAdding] = useState(false)
 
-  const [searchInput, setSearchInput] = useState(filters.search ?? "")
-  const debouncedSearch = useDebouncedValue(searchInput)
-
-  useEffect(() => {
-    const search = debouncedSearch.trim() || null
-    if (search !== filters.search) {
-      setFilters({ search })
-      resetPage()
-    }
-  }, [debouncedSearch, filters.search, setFilters, resetPage])
+  const searchInputProps = useFilterInput(filters.search, (search) => {
+    setFilters({ search })
+    resetPage()
+  })
 
   const kind =
     list.kinds && filters.kind && filters.kind in list.kinds
@@ -150,8 +144,7 @@ export function DiscountReferenceList({ slug }: { slug: MarketingListSlug }) {
             <InputGroupInput
               id="filter_search"
               placeholder="Code, name or phone"
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
+              {...searchInputProps}
             />
           </InputGroup>
         </Field>
