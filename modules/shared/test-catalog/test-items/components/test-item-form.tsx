@@ -37,7 +37,6 @@ import { applyServerErrors } from "@/lib/form-errors"
 import { cn } from "@/lib/utils"
 import { genderLabels } from "@/modules/shared/patient/enums"
 import {
-  consumableRoleLabels,
   discountGroupLabels,
   needleRequirementLabels,
   TestItemKind,
@@ -97,8 +96,8 @@ function ReadonlyField({
 }
 
 /**
- * The kinds a new item can be added as. Consumables are kept in their own panel (saved ones still
- * open here to edit); urgent delivery items have their own screen (Configuration > Urgent Delivery).
+ * The kinds a new item can be added as. Consumables and urgent delivery items have their own
+ * screens (Configuration > Consumables, Urgent Delivery).
  */
 const newItemKindLabels = {
   [TestItemKind.Exam]: testItemKindLabels[TestItemKind.Exam],
@@ -259,7 +258,7 @@ function ReservedCodeFields() {
 
 /**
  * The exam's fields in the order they are filled, in sections; the kind decides whether the
- * Delivery & collection and Consumable sections show. On add the code is generated
+ * Delivery & collection section shows. On add the code is generated
  * unless a reserved one is picked; on edit (`record`) code, kind and department are read-only,
  * as they never change.
  */
@@ -418,18 +417,6 @@ function TestItemFields({ record }: { record: TestItemRecord | null }) {
             name="collect_individually"
             label="Collect in its own container"
             className="col-span-full"
-          />
-        </Section>
-      ) : null}
-
-      {kind === TestItemKind.Consumable ? (
-        <Section title="Consumable">
-          <EnumControl
-            name="consumable_role"
-            label="Role"
-            required
-            labels={consumableRoleLabels}
-            placeholder="Select the role"
           />
         </Section>
       ) : null}

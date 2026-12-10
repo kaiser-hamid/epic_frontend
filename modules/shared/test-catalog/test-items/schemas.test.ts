@@ -25,12 +25,6 @@ function issuePaths(result: {
 }
 
 describe("test item form", () => {
-  it("requires a role on consumables", () => {
-    expect(
-      issuePaths(testItemSchema.safeParse({ ...exam, kind: "consumable" }))
-    ).toEqual(["consumable_role"])
-  })
-
   it("sends paisa and basis points, and empties the fields the kind does not use", () => {
     const values: TestItemOutput = testItemSchema.parse({
       ...exam,

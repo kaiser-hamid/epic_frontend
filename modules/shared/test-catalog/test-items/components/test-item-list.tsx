@@ -95,10 +95,11 @@ const ALL = "all"
 const ACTIVE = "active"
 const INACTIVE = "inactive"
 
-/** The kinds listed here: urgent delivery items have their own screen (Configuration > Urgent Delivery). */
+/** The kinds listed here: consumables and urgent delivery items have their own screens. */
 const listedKindLabels: Record<string, string> = Object.fromEntries(
   Object.entries(testItemKindLabels).filter(
-    ([kind]) => kind !== TestItemKind.UrgentDelivery
+    ([kind]) =>
+      kind !== TestItemKind.UrgentDelivery && kind !== TestItemKind.Consumable
   )
 )
 
@@ -145,10 +146,10 @@ function FilterSelect({
 }
 
 /**
- * Diagnostic System > Configuration > Exams: every test item of the catalog (exams, consumables,
- * services) but the urgent delivery items, which have their own screen. Searches code, name or short name and filters by department,
- * kind (shown as "Type") and status. Permitted users edit and activate / deactivate items from the row
- * menu.
+ * Diagnostic System > Configuration > Exams: the exams and services of the catalog; consumables
+ * and urgent delivery items have their own screens. Searches code, name or short name and filters
+ * by department, kind (shown as "Type") and status. Permitted users edit and activate / deactivate
+ * items from the row menu.
  */
 export function TestItemList() {
   const canUpdate = useCan(SharedPermission.TestItemUpdate)

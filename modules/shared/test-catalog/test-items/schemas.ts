@@ -3,7 +3,6 @@ import { z } from "zod"
 import { optionalEnum, text, wholeNumber } from "@/lib/form-schemas"
 import { Gender } from "@/modules/shared/patient/enums"
 import {
-  ConsumableRole,
   DiscountGroup,
   NeedleRequirement,
   TestItemKind,
@@ -29,7 +28,7 @@ const percent = z
  * (`discount_not_allowed`) and an own discount of 0 % are one setting, kept in step by the form
  * and again by the backend. The
  * department and container are picked by id as strings ("" = none). Fields the kind does not
- * use are hidden and sent empty; the backend checks the catalog rules (container, needle roles,
+ * use are hidden and sent empty; the backend checks the catalog rules (container,
  * reserved code) and puts its errors on the fields.
  *
  * `code` is the saved code on edit. On add the backend generates it (`BC001`) unless
@@ -58,7 +57,6 @@ export const testItemSchema = z
     collect_individually: z.boolean(),
     needle: z.enum(NeedleRequirement),
     collection_count: wholeNumber(1, 10),
-    consumable_role: optionalEnum(ConsumableRole),
     is_active: z.boolean(),
   })
   .superRefine((values, context) => {
@@ -67,16 +65,6 @@ export const testItemSchema = z
         code: "custom",
         path: ["code"],
         message: "Select the reserved code.",
-      })
-    }
-    if (
-      values.kind === TestItemKind.Consumable &&
-      values.consumable_role === ""
-    ) {
-      context.addIssue({
-        code: "custom",
-        path: ["consumable_role"],
-        message: "Select the role.",
       })
     }
   })
@@ -105,7 +93,6 @@ export const emptyTestItem: TestItemValues = {
   collect_individually: false,
   needle: NeedleRequirement.None,
   collection_count: 1,
-  consumable_role: "",
   is_active: true,
 }
 
@@ -135,7 +122,6 @@ export function testItemValues(item: TestItemRecord): TestItemOutput {
     collect_individually: item.collect_individually,
     needle: item.needle,
     collection_count: item.collection_count,
-    consumable_role: item.consumable_role ?? "",
     is_active: item.is_active,
   }
 }

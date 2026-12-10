@@ -46,9 +46,10 @@ app/
   (app)/blood-bank/cases/[caseId]/page.tsx        # detail, edit details dialog, Add donor link
   (app)/marketing/discount-beneficiaries/[list]/page.tsx  # Marketing > Discount Beneficiaries: one page per discount reference list (sh.discount_reference.view); /marketing/discount-beneficiaries redirects to the first (or ?list=)
   (app)/miscellaneous/sms-logs/page.tsx           # SMS log (sh.sms_log.view)
-  (app)/diagnostic/configuration/test-items/page.tsx                    # Diagnostic System > Configuration > Exams: every test item kind but urgent delivery (sh.test_item.view)
+  (app)/diagnostic/configuration/test-items/page.tsx                    # Diagnostic System > Configuration > Exams: exams and services (sh.test_item.view)
   (app)/diagnostic/configuration/test-items/new/page.tsx                # New exam (full-page form, sh.test_item.create)
   (app)/diagnostic/configuration/test-items/[testItemId]/edit/page.tsx  # Edit exam (sh.test_item.update)
+  (app)/diagnostic/configuration/consumables/page.tsx                    # Consumables: list, add/edit dialog (sh.test_item.*); coded by type (CNT, NDL) + reserved codes, kept out of Exams
   (app)/diagnostic/configuration/urgent-delivery-items/page.tsx           # Urgent Delivery: list, add/edit dialog (sh.test_item.*); coded DC + rate, kept out of Exams
   (app)/diagnostic/configuration/departments/page.tsx                   # Departments: list, add/edit dialog (sh.department.*)
 proxy.ts                                # optimistic session-cookie redirect only
@@ -60,8 +61,8 @@ modules/
     notification/                       # enums (SmsStatus, SmsPurpose), sms-logs/: SMS log list (refreshes while any row is queued)
     marketing/                          # nav (Marketing group): Discount Beneficiaries (the discount reference lists), …
     miscellaneous/                      # nav (Miscellaneous group): screens of no business module
-    diagnostic/                         # nav (Diagnostic System group): Configuration > Exams, Urgent Delivery, Departments
-    test-catalog/                       # enums, the bill's test item lookup; test-items/: Exams list + full-page form; departments/: list + dialog; urgent-delivery-items/: list + dialog
+    diagnostic/                         # nav (Diagnostic System group): Configuration > Exams, Consumables, Urgent Delivery, Departments
+    test-catalog/                       # enums, the bill's test item lookup; test-items/: Exams list + full-page form; departments/: list + dialog; consumables/, urgent-delivery-items/: list + dialog
     layout/                             # AppShell (sidebar-07), NavMain, breadcrumbs, NavItem type
     patient/                            # patient lookup, PatientCombobox
   blood-bank/

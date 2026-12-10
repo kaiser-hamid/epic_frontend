@@ -67,7 +67,6 @@ const toBp = (percent: number | undefined) =>
  */
 export function toTestItemPayload(values: TestItemOutput) {
   const isExam = values.kind === TestItemKind.Exam
-  const isConsumable = values.kind === TestItemKind.Consumable
   const discountNotAllowed =
     values.discount_not_allowed || values.discount_percent === 0
 
@@ -96,7 +95,6 @@ export function toTestItemPayload(values: TestItemOutput) {
     collect_individually: isExam && values.collect_individually,
     needle: isExam ? values.needle : "none",
     collection_count: isExam ? values.collection_count : 1,
-    consumable_role: isConsumable ? values.consumable_role || null : null,
     is_active: values.is_active,
   }
 }
