@@ -36,9 +36,12 @@ export function todayIsoDate(): string {
   return format(inAppTimezone(new Date()), "yyyy-MM-dd")
 }
 
-/** ISO 8601 → "27 Oct 2026, 14:05" in Asia/Dhaka. */
+/**
+ * ISO 8601 → "12 Dec 2026, 08:45pm" in Asia/Dhaka: the app's date and time format everywhere a
+ * date and time is shown (`<DateTime>`), 12-hour with a lowercase am/pm.
+ */
 export function formatDateTime(value: string | Date): string {
-  return format(inAppTimezone(value), "dd MMM yyyy, HH:mm")
+  return format(inAppTimezone(value), "dd MMM yyyy, hh:mmaaa")
 }
 
 /** ISO 8601 → "27/10/2026 14:05" in Asia/Dhaka (printed labels). */

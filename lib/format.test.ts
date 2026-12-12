@@ -15,7 +15,16 @@ describe("formatTaka", () => {
 
 describe("formatDateTime", () => {
   it("displays in Asia/Dhaka regardless of the machine timezone", () => {
-    expect(formatDateTime("2026-10-27T20:30:00Z")).toBe("28 Oct 2026, 02:30")
+    expect(formatDateTime("2026-10-27T20:30:00Z")).toBe("28 Oct 2026, 02:30am")
+  })
+
+  it("shows a 12-hour time with a lowercase am/pm", () => {
+    expect(formatDateTime("2026-12-12T20:45:00+06:00")).toBe(
+      "12 Dec 2026, 08:45pm"
+    )
+    expect(formatDateTime("2026-12-12T12:05:00+06:00")).toBe(
+      "12 Dec 2026, 12:05pm"
+    )
   })
 })
 
