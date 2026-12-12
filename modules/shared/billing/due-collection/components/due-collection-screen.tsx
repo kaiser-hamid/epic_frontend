@@ -57,6 +57,7 @@ import {
   PaymentMethod,
   paymentMethodLabels,
 } from "@/modules/shared/billing/enums"
+import { CustomerCopyPreview } from "@/modules/shared/billing/invoices/components/customer-copy-preview"
 import { InvoiceSummary } from "@/modules/shared/billing/invoices/components/invoice-summary"
 import { PaymentMethodBadge } from "@/modules/shared/billing/invoices/components/payment-method-badge"
 import { sendInvoiceToPrinter } from "@/modules/shared/billing/invoices/components/send-invoice"
@@ -79,6 +80,7 @@ import { MAX_TAKA } from "@/modules/shared/billing/invoices/schemas"
  * Billing > Due Collection: scan or type an invoice no and press Enter; the bill opens with its
  * payments and what is due, and the due (all or part) is taken in cash. Save also prints the
  * updated Customer Copy as the payment's receipt; each payment can be reprinted with a reason.
+ * The left 5/8 holds the form; the right 3/8 shows the bill's latest Customer Copy (A5 PDF).
  */
 export function DueCollectionScreen() {
   const scanRef = useRef<HTMLInputElement>(null)
@@ -99,71 +101,76 @@ export function DueCollectionScreen() {
   }, [])
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid gap-4 xl:grid-cols-[20rem_1fr]">
-        <ScanLookupBox
-          scanRef={scanRef}
-          title="Find invoice"
-          label="Invoice no"
-          lookup={lookup}
-          errorText={invoiceErrorText}
-          notFoundCodes={[InvoiceErrorCode.InvoiceNotFound]}
-          onFound={(found) => load(found)}
-          onNotFound={() => load(null)}
-        />
-        {invoice ? <InvoiceSummary invoice={invoice} /> : null}
-      </div>
+    <div className="grid items-start gap-4 lg:grid-cols-8">
+      <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
+        <div className="grid gap-4 2xl:grid-cols-[18rem_1fr]">
+          <ScanLookupBox
+            scanRef={scanRef}
+            title="Find invoice"
+            label="Invoice no"
+            lookup={lookup}
+            errorText={invoiceErrorText}
+            notFoundCodes={[InvoiceErrorCode.InvoiceNotFound]}
+            onFound={(found) => load(found)}
+            onNotFound={() => load(null)}
+          />
+          {invoice ? <InvoiceSummary invoice={invoice} /> : null}
+        </div>
 
-      {invoice === null ? (
-        <Card>
-          <CardContent>
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <ScanBarcodeIcon />
-                </EmptyMedia>
-                <EmptyTitle>No invoice loaded</EmptyTitle>
-                <EmptyDescription>
-                  Scan or type an invoice no and press Enter.
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          </CardContent>
-        </Card>
-      ) : (
-        <>
-          <PaymentHistory invoice={invoice} onReprint={receipt.print} />
-          {invoice.status === BillingStatus.Cancelled ? (
-            <Alert variant="destructive">
-              <XCircleIcon />
-              <AlertTitle>
-                This invoice is cancelled, so no due can be collected
-              </AlertTitle>
-            </Alert>
-          ) : invoice.due_amount <= 0 ? (
-            <Alert>
-              <CheckCircle2Icon />
-              <AlertTitle>Nothing is due on this invoice</AlertTitle>
-            </Alert>
-          ) : (
-            <CollectionForm
-              key={formKey}
-              invoice={invoice}
-              printing={receipt.isPrinting}
-              onSaved={(saved) => {
-                load(saved)
-                // The new payment is the last in the ledger; its first print is the original.
-                const payment = saved.payments?.at(-1)
-                if (payment) {
-                  receipt.print(payment.id)
-                }
-                scanRef.current?.focus()
-                scanRef.current?.select()
-              }}
-            />
-          )}
-        </>
-      )}
+        {invoice === null ? (
+          <Card>
+            <CardContent>
+              <Empty>
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <ScanBarcodeIcon />
+                  </EmptyMedia>
+                  <EmptyTitle>No invoice loaded</EmptyTitle>
+                  <EmptyDescription>
+                    Scan or type an invoice no and press Enter.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            </CardContent>
+          </Card>
+        ) : (
+          <>
+            <PaymentHistory invoice={invoice} onReprint={receipt.print} />
+            {invoice.status === BillingStatus.Cancelled ? (
+              <Alert variant="destructive">
+                <XCircleIcon />
+                <AlertTitle>
+                  This invoice is cancelled, so no due can be collected
+                </AlertTitle>
+              </Alert>
+            ) : invoice.due_amount <= 0 ? (
+              <Alert className="text-success *:[svg]:text-current">
+                <CheckCircle2Icon />
+                <AlertTitle>Nothing is due on this invoice</AlertTitle>
+              </Alert>
+            ) : (
+              <CollectionForm
+                key={formKey}
+                invoice={invoice}
+                printing={receipt.isPrinting}
+                onSaved={(saved) => {
+                  load(saved)
+                  // The new payment is the last in the ledger; its first print is the original.
+                  const payment = saved.payments?.at(-1)
+                  if (payment) {
+                    receipt.print(payment.id)
+                  }
+                  scanRef.current?.focus()
+                  scanRef.current?.select()
+                }}
+              />
+            )}
+          </>
+        )}
+      </div>
+      <div className="lg:sticky lg:top-4 lg:col-span-3">
+        <CustomerCopyPreview invoice={invoice} />
+      </div>
       {receipt.reasonDialog}
     </div>
   )

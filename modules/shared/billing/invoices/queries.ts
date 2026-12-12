@@ -289,3 +289,18 @@ export function useCollectInvoiceDue() {
 export function usePrintInvoicePayment() {
   return useMutation({ mutationFn: printInvoicePayment })
 }
+
+/**
+ * The bill's Customer Copy PDF (A5, marked "Preview"; nothing is logged) to show beside a
+ * post-order form. `version` changes whenever the bill does (a new payment), so the copy shown
+ * is always the latest; an old version is not kept.
+ */
+export function useCustomerCopyPreview(id: number | null, version: string) {
+  return useQuery({
+    queryKey: [...invoiceKeys.details(), id, "customer-copy", version] as const,
+    queryFn: () => previewCustomerCopy(id ?? 0),
+    enabled: id !== null,
+    staleTime: Infinity,
+    gcTime: 0,
+  })
+}
