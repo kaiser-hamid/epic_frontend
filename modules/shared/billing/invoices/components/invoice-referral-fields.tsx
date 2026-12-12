@@ -3,7 +3,12 @@
 import { PlusIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 import { flushSync } from "react-dom"
-import { useController, useFormContext, useWatch } from "react-hook-form"
+import {
+  useController,
+  useFormContext,
+  useWatch,
+  type FieldValues,
+} from "react-hook-form"
 
 import { AutocompleteInput } from "@/components/autocomplete-input"
 import { focusNextField } from "@/components/form"
@@ -273,26 +278,29 @@ function staffItem(staff: Staff) {
 
 /**
  * The staff member who brought the patient (optional). Code and name both search, like the
- * doctor; picking fills both and shows the designation.
+ * doctor; picking fills both and shows the designation. `name` is the field holding the user
+ * id (any form); `initial` is the staff member it starts with (Order Update: the bill's).
  */
 export function StaffFields({
   name = STAFF,
   title = "Reffered by Employee(Marketing)",
   required = false,
+  initial = null,
 }: {
-  name?: typeof STAFF
+  name?: string
   title?: string
   /** Adds the red asterisk; the server decides. */
   required?: boolean
+  initial?: Staff | null
 }) {
-  const { control } = useFormContext<InvoiceValues>()
+  const { control } = useFormContext<FieldValues>()
   const {
     field: { ref: inputRef, onChange, onBlur },
     fieldState,
   } = useController({ control, name })
-  const [selected, setSelected] = useState<Staff | null>(null)
-  const [code, setCode] = useState("")
-  const [staffName, setStaffName] = useState("")
+  const [selected, setSelected] = useState<Staff | null>(initial)
+  const [code, setCode] = useState(initial?.employee_id ?? "")
+  const [staffName, setStaffName] = useState(initial?.name ?? "")
   // Code and name share one search: Enter in either runs it for that field's text.
   const [search, setSearch] = useState("")
   const lookup = useStaffLookup(search)

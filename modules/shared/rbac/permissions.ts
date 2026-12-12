@@ -19,6 +19,8 @@ export const SharedPermission = {
   BillingCreate: "sh.billing.create",
   BillingPrint: "sh.billing.print",
   BillingCancel: "sh.billing.cancel",
+  /** Order Update: remarks, marketing staff reference, exam display (proxy) names. */
+  BillingUpdate: "sh.billing.update",
   BillingDiscountApproveStaff: "sh.billing.discount.approve.staff",
   BillingDiscountApproveSisterConcern:
     "sh.billing.discount.approve.sister_concern",

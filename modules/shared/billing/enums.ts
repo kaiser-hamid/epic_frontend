@@ -196,3 +196,13 @@ export const deliveryStatusLabels: Record<DeliveryStatus, string> = {
   normal: "Normal",
   urgent: "Urgent",
 }
+
+/**
+ * Mirrors the backend `Modules\Shared\Billing\Enums\InvoiceChangeKind`: what a post-order
+ * change did to a bill (its history). Labels come with each change (`label`).
+ */
+export const InvoiceChangeKind = {
+  OrderUpdated: "order_updated",
+} as const
+export type InvoiceChangeKind =
+  (typeof InvoiceChangeKind)[keyof typeof InvoiceChangeKind]

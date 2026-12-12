@@ -25,6 +25,8 @@ export const InvoiceErrorCode = {
   CollectionItemMissing: "COLLECTION_ITEM_MISSING",
   PrescriptionNotFound: "PRESCRIPTION_NOT_FOUND",
   UrgentDeliveryMismatch: "URGENT_DELIVERY_MISMATCH",
+  InvoiceNotFound: "INVOICE_NOT_FOUND",
+  InvoiceCancelled: "INVOICE_CANCELLED",
 } as const
 
 /**
@@ -105,6 +107,10 @@ export const invoiceErrorMessages: Partial<Record<string, string>> = {
     "A needle or tube these tests need is not set up in the catalog. Please report it to IT.",
   [InvoiceErrorCode.PrescriptionNotFound]:
     "This invoice has no prescription photo.",
+  [InvoiceErrorCode.InvoiceNotFound]:
+    "No invoice of this branch has this number.",
+  [InvoiceErrorCode.InvoiceCancelled]:
+    "This invoice is cancelled, so it can't be changed.",
   INVALID_QUERY: "This list filter is not supported.",
   [ErrorCode.Forbidden]: "You don't have access to this bill.",
 }

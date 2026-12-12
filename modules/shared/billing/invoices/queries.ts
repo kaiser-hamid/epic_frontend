@@ -11,6 +11,7 @@ import {
   approveInvoiceDiscount,
   cancelInvoice,
   createInvoice,
+  findInvoiceByNumber,
   getCollectionItems,
   getInvoice,
   listDiscountApprovals,
@@ -25,6 +26,7 @@ import {
   refreshInvoicePayment,
   rejectInvoiceDiscount,
   resendPaymentLink,
+  updateInvoice,
   type DiscountApprovalListParams,
   type InvoiceListParams,
   type QuoteInput,
@@ -239,4 +241,32 @@ export function usePreviewPrescription() {
 /** Fetched on click and never cached: the preview shows the bill as it is now. */
 export function usePreviewInvoice() {
   return useMutation({ mutationFn: previewInvoice })
+}
+
+/**
+ * The Order Update scan: never cached by invoice no (each Enter asks again); the found bill
+ * seeds its detail cache.
+ */
+export function useFindInvoiceByNumber() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: findInvoiceByNumber,
+    onSuccess: (record: Invoice) => {
+      queryClient.setQueryData(invoiceKeys.detail(record.id), record)
+    },
+  })
+}
+
+/** The saved bill replaces the cached one; lists refetch (remarks, exam names). */
+export function useUpdateInvoice() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: updateInvoice,
+    onSuccess: (record: Invoice) => {
+      queryClient.setQueryData(invoiceKeys.detail(record.id), record)
+      queryClient.invalidateQueries({ queryKey: invoiceKeys.lists() })
+    },
+  })
 }

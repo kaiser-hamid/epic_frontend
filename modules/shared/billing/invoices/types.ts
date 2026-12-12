@@ -5,12 +5,14 @@ import type {
   DiscountApprovalStatus,
   DiscountReferenceType,
   InvoiceAction,
+  InvoiceChangeKind,
   PatientType,
   PatientTypeField,
   PaymentMethod,
   PaymentStatus,
 } from "@/modules/shared/billing/enums"
 import type { Patient } from "@/modules/shared/patient/types"
+import type { Staff } from "@/modules/shared/staff/types"
 import type {
   DiscountGroup,
   TestItemKind,
@@ -85,7 +87,12 @@ export type InvoiceItem = {
   delivery_at: string | null
   shows_delivery_time: boolean
   code?: string
+  /** What screens show: the bill's proxy name for the exam when set, else the catalog name. */
   name?: string
+  /** The exam's own name in the catalog (bill prints and the payment gateway use it). */
+  catalog_name?: string
+  /** This bill's display name for the exam (Order Update); null when none. Never printed. */
+  proxy_name?: string | null
   department_name?: string | null
   quantity: number
   rate: number
@@ -103,7 +110,28 @@ export type InvoiceReferral = {
   doctor?: ReferralDoctor | null
   second_doctor?: ReferralDoctor | null
   remark: string | null
-  referred_by_staff?: { id: number; name: string } | null
+  referred_by_staff?: Staff | null
+}
+
+/** Old and new values of the fields an Order Update changed (only those). */
+export type InvoiceChangeValues = {
+  remarks?: string | null
+  referred_by_staff_id?: number | null
+  items?: { id: number; catalog_name: string; proxy_name: string | null }[]
+}
+
+/**
+ * `BillingChangeResource`: one post-order change of the bill, newest first on the bill
+ * (`changes`, sent by the Order Update lookup and save). `created_by` is the user who made it.
+ */
+export type InvoiceChange = {
+  id: number
+  kind: InvoiceChangeKind
+  label: string
+  reason: string | null
+  details: { old: InvoiceChangeValues; new: InvoiceChangeValues }
+  created_by?: { id: number; name: string }
+  created_at: string
 }
 
 /** Why, when and by whom a bill was cancelled. `cancelled_by` comes on the single bill only. */
@@ -164,6 +192,8 @@ export type Invoice = {
   patient?: Patient
   referral?: InvoiceReferral | null
   items?: InvoiceItem[]
+  /** The bill's post-order changes, newest first; sent by the Order Update lookup and save. */
+  changes?: InvoiceChange[]
   created_by?: { id: number; name: string }
   created_at: string | null
 }
@@ -200,7 +230,10 @@ export type InvoiceQuote = {
   default_delivery_at: string | null
   /** What saving would refuse (`URGENT_DELIVERY_MISMATCH`), with the reason to show. */
   warnings: { code: string; message: string }[]
-  items: Omit<InvoiceItem, "id" | "code" | "name" | "department_name">[]
+  items: Omit<
+    InvoiceItem,
+    "id" | "code" | "name" | "catalog_name" | "proxy_name" | "department_name"
+  >[]
 }
 
 /**

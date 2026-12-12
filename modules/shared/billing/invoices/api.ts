@@ -488,3 +488,58 @@ export async function rejectInvoiceDiscount({
   )
   return response.data.data
 }
+
+/**
+ * The Order Update lookup: this branch's bill with this invoice no (trimmed), with its lines
+ * (catalog and proxy names), referral and change history. `INVOICE_NOT_FOUND` (404) when no
+ * bill of the session branch has it.
+ */
+export async function findInvoiceByNumber(invoiceNo: string): Promise<Invoice> {
+  const response = await apiClient.get<ResourceResponse<Invoice>>(
+    `${basePath}/invoices/find`,
+    { params: { invoice_no: invoiceNo.trim() } }
+  )
+  return response.data.data
+}
+
+/**
+ * Order Update fields, each sent only when changed. `items`: the lines whose display name
+ * changed; an empty `proxy_name` clears it (so does the catalog name itself).
+ */
+export type UpdateInvoiceInput = {
+  id: number
+  remarks?: string
+  referred_by_staff_id?: number | null
+  items?: { id: number; proxy_name: string }[]
+  reason?: string
+}
+
+/**
+ * Saves an Order Update and returns the bill with its history. Only changed values are stored;
+ * nothing changed writes nothing. `INVOICE_CANCELLED` on a cancelled bill; needs `sh.billing.update`.
+ */
+export async function updateInvoice({
+  id,
+  remarks,
+  referred_by_staff_id,
+  items,
+  reason,
+}: UpdateInvoiceInput): Promise<Invoice> {
+  const response = await apiClient.patch<ResourceResponse<Invoice>>(
+    `${basePath}/invoices/${id}`,
+    {
+      ...(remarks !== undefined ? { remarks: emptyToNull(remarks) } : {}),
+      ...(referred_by_staff_id !== undefined ? { referred_by_staff_id } : {}),
+      ...(items !== undefined
+        ? {
+            items: items.map((item) => ({
+              id: item.id,
+              proxy_name: emptyToNull(item.proxy_name),
+            })),
+          }
+        : {}),
+      reason: emptyToNull(reason ?? ""),
+    }
+  )
+  return response.data.data
+}
