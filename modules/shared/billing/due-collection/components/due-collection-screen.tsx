@@ -219,9 +219,9 @@ function PaymentHistory({ invoice }: { invoice: Invoice }) {
                 <TableHead>Pay date</TableHead>
                 <TableHead>Pay type</TableHead>
                 <TableHead>Pay mode</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
                 <TableHead>Collected by</TableHead>
                 <TableHead>Remarks</TableHead>
+                <TableHead className="text-right">Amount</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -251,12 +251,12 @@ function PaymentRow({ payment }: { payment: InvoicePayment }) {
       <TableCell>
         <PaymentMethodBadge method={payment.method} />
       </TableCell>
-      <TableCell className="text-right">
-        <Money paisa={payment.amount} />
-      </TableCell>
       <TableCell>{payment.received_by?.name ?? "Online"}</TableCell>
       <TableCell className="max-w-64 truncate">
         {payment.remarks ?? payment.gateway_transaction_no ?? "—"}
+      </TableCell>
+      <TableCell className="text-right">
+        <Money paisa={payment.amount} />
       </TableCell>
     </TableRow>
   )
@@ -273,13 +273,12 @@ function TotalRow({
 }) {
   return (
     <TableRow>
-      <TableCell colSpan={3} className="text-right">
+      <TableCell colSpan={5} className="text-right">
         {label}
       </TableCell>
       <TableCell className={cn("text-right", strong && "font-semibold")}>
         <Money paisa={paisa} />
       </TableCell>
-      <TableCell colSpan={2} />
     </TableRow>
   )
 }
