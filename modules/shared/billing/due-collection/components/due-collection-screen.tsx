@@ -1,12 +1,7 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import {
-  CheckCircle2Icon,
-  PrinterIcon,
-  ScanBarcodeIcon,
-  XCircleIcon,
-} from "lucide-react"
+import { CheckCircle2Icon, ScanBarcodeIcon, XCircleIcon } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { FormProvider, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
@@ -16,7 +11,6 @@ import { DateTime } from "@/components/date-time"
 import { Form } from "@/components/form"
 import { NumberControl, TextControl } from "@/components/form-controls"
 import { Money } from "@/components/money"
-import { ReasonDialog } from "@/components/reason-dialog"
 import { ScanLookupBox } from "@/components/scan-lookup-box"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -44,7 +38,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { ErrorCode, hasErrorCode } from "@/lib/api-error"
 import { applyServerErrors } from "@/lib/form-errors"
 import { cn } from "@/lib/utils"
 import {
@@ -79,7 +72,8 @@ import { MAX_TAKA } from "@/modules/shared/billing/invoices/schemas"
 /**
  * Billing > Due Collection: scan or type an invoice no and press Enter; the bill opens with its
  * payments and what is due, and the due (all or part) is taken in cash. Save also prints the
- * updated Customer Copy as the payment's receipt; each payment can be reprinted with a reason.
+ * updated Customer Copy as the payment's receipt (the original), so the payment lines have no
+ * print of their own.
  * The left 5/8 holds the form; the right 3/8 shows the bill's latest Customer Copy (A5 PDF).
  */
 export function DueCollectionScreen() {
@@ -135,7 +129,7 @@ export function DueCollectionScreen() {
           </Card>
         ) : (
           <>
-            <PaymentHistory invoice={invoice} onReprint={receipt.print} />
+            <PaymentHistory invoice={invoice} />
             {invoice.status === BillingStatus.Cancelled ? (
               <Alert variant="destructive">
                 <XCircleIcon />
@@ -171,73 +165,41 @@ export function DueCollectionScreen() {
       <div className="lg:sticky lg:top-4 lg:col-span-3">
         <CustomerCopyPreview invoice={invoice} />
       </div>
-      {receipt.reasonDialog}
     </div>
   )
 }
 
 /**
- * Logs and prints a payment's receipt (the bill's Customer Copy) on the report printer. A
- * payment printed before asks for a reason first (`REPRINT_REASON_REQUIRED`).
+ * Logs and prints a just-saved payment's receipt (the bill's updated Customer Copy, its
+ * original) on the report printer.
  */
 function usePaymentReceipt(invoice: Invoice | null) {
   const printPayment = usePrintInvoicePayment()
-  const [reprintOf, setReprintOf] = useState<number | null>(null)
 
-  function print(paymentId: number, reprintReason?: string) {
+  function print(paymentId: number) {
     if (invoice === null || printPayment.isPending) {
       return
     }
     const { id, invoice_no: invoiceNo } = invoice
     printPayment.mutate(
-      { invoiceId: id, paymentId, reprintReason },
+      { invoiceId: id, paymentId },
       {
         onSuccess: (blob) => {
-          setReprintOf(null)
           void sendInvoiceToPrinter(blob, invoiceNo).then((printed) => {
             if (printed) {
               toast.success(`Receipt of ${invoiceNo} sent to the printer`)
             }
           })
         },
-        onError: (error) => {
-          if (hasErrorCode(error, ErrorCode.ReprintReasonRequired)) {
-            setReprintOf(paymentId)
-            return
-          }
-          toast.error(invoiceErrorText(error))
-        },
+        onError: (error) => toast.error(invoiceErrorText(error)),
       }
     )
   }
 
-  const reasonDialog = (
-    <ReasonDialog
-      open={reprintOf !== null}
-      onOpenChange={(open) => setReprintOf(open ? reprintOf : null)}
-      title={`Print duplicate receipt of ${invoice?.invoice_no ?? ""}`}
-      description="This receipt was printed before. Enter why it is being printed again; it prints as “Duplicate Copy”."
-      label="Reprint reason"
-      confirmLabel="Print"
-      pending={printPayment.isPending}
-      onConfirm={(reason) => {
-        if (reprintOf !== null) {
-          print(reprintOf, reason)
-        }
-      }}
-    />
-  )
-
-  return { print, isPrinting: printPayment.isPending, reasonDialog }
+  return { print, isPrinting: printPayment.isPending }
 }
 
-function PaymentHistory({
-  invoice,
-  onReprint,
-}: {
-  invoice: Invoice
-  onReprint: (paymentId: number) => void
-}) {
+function PaymentHistory({ invoice }: { invoice: Invoice }) {
   const payments = invoice.payments ?? []
 
   return (
@@ -260,18 +222,11 @@ function PaymentHistory({
                 <TableHead className="text-right">Amount</TableHead>
                 <TableHead>Collected by</TableHead>
                 <TableHead>Remarks</TableHead>
-                <TableHead className="w-10">
-                  <span className="sr-only">Receipt</span>
-                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {payments.map((payment) => (
-                <PaymentRow
-                  key={payment.id}
-                  payment={payment}
-                  onReprint={onReprint}
-                />
+                <PaymentRow key={payment.id} payment={payment} />
               ))}
             </TableBody>
             <TableFooter>
@@ -286,13 +241,7 @@ function PaymentHistory({
   )
 }
 
-function PaymentRow({
-  payment,
-  onReprint,
-}: {
-  payment: InvoicePayment
-  onReprint: (paymentId: number) => void
-}) {
+function PaymentRow({ payment }: { payment: InvoicePayment }) {
   return (
     <TableRow>
       <TableCell>
@@ -308,20 +257,6 @@ function PaymentRow({
       <TableCell>{payment.received_by?.name ?? "Online"}</TableCell>
       <TableCell className="max-w-64 truncate">
         {payment.remarks ?? payment.gateway_transaction_no ?? "—"}
-      </TableCell>
-      <TableCell>
-        {payment.method === PaymentMethod.Cash ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Print receipt"
-            title="Print receipt"
-            onClick={() => onReprint(payment.id)}
-          >
-            <PrinterIcon />
-          </Button>
-        ) : null}
       </TableCell>
     </TableRow>
   )
@@ -344,7 +279,7 @@ function TotalRow({
       <TableCell className={cn("text-right", strong && "font-semibold")}>
         <Money paisa={paisa} />
       </TableCell>
-      <TableCell colSpan={3} />
+      <TableCell colSpan={2} />
     </TableRow>
   )
 }
