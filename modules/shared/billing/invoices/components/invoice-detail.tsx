@@ -271,11 +271,6 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
                   </TableCell>
                   <TableCell className="text-right">
                     <Money paisa={item.discount_amount} />
-                    {item.discount_percent ? (
-                      <span className="ml-1 text-xs text-muted-foreground">
-                        ({item.discount_percent}%)
-                      </span>
-                    ) : null}
                   </TableCell>
                   <TableCell className="text-right">
                     <Money paisa={item.net_amount} />
