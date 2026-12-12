@@ -77,7 +77,7 @@ import { MAX_TAKA } from "@/modules/shared/billing/invoices/schemas"
 
 /**
  * Billing > Due Collection: scan or type an invoice no and press Enter; the bill opens with its
- * payments and what is due, and the due (all or part) is taken in cash. Save & Print prints the
+ * payments and what is due, and the due (all or part) is taken in cash. Save also prints the
  * updated Customer Copy as the payment's receipt; each payment can be reprinted with a reason.
  */
 export function DueCollectionScreen() {
@@ -150,10 +150,11 @@ export function DueCollectionScreen() {
               key={formKey}
               invoice={invoice}
               printing={receipt.isPrinting}
-              onSaved={(saved, print) => {
+              onSaved={(saved) => {
                 load(saved)
+                // The new payment is the last in the ledger; its first print is the original.
                 const payment = saved.payments?.at(-1)
-                if (print && payment) {
+                if (payment) {
                   receipt.print(payment.id)
                 }
                 scanRef.current?.focus()
@@ -366,12 +367,11 @@ function CollectionForm({
 }: {
   invoice: Invoice
   printing: boolean
-  onSaved: (saved: Invoice, print: boolean) => void
+  onSaved: (saved: Invoice) => void
 }) {
   const collect = useCollectInvoiceDue()
   // One key per collection: a double click or a retry never takes the money twice.
   const [idempotencyKey] = useState(() => crypto.randomUUID())
-  const [printAfterSave, setPrintAfterSave] = useState(false)
   const form = useForm<DueCollectionValues>({
     resolver: zodResolver(dueCollectionSchema),
     defaultValues: dueCollectionValues(invoice.due_amount),
@@ -395,7 +395,7 @@ function CollectionForm({
       {
         onSuccess: (saved) => {
           toast.success(`Due collected on ${saved.invoice_no}`)
-          onSaved(saved, printAfterSave)
+          onSaved(saved)
         },
         onError: (error) => {
           if (!applyServerErrors(error, form.setError)) {
@@ -469,23 +469,10 @@ function CollectionForm({
               </Field>
             </div>
             <TextControl name="remarks" label="Payment remarks" />
-            <div className="flex justify-end gap-2">
-              <Button
-                type="submit"
-                variant="outline"
-                disabled={busy}
-                onClick={() => setPrintAfterSave(false)}
-              >
-                {collect.isPending && !printAfterSave ? <Spinner /> : null}
+            <div className="flex justify-end">
+              <Button type="submit" disabled={busy}>
+                {busy ? <Spinner /> : null}
                 Save
-              </Button>
-              <Button
-                type="submit"
-                disabled={busy}
-                onClick={() => setPrintAfterSave(true)}
-              >
-                {collect.isPending && printAfterSave ? <Spinner /> : null}
-                Save &amp; Print
               </Button>
             </div>
           </CardContent>
