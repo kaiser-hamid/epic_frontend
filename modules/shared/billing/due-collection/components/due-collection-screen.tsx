@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react"
 import { FormProvider, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 
+import { ChoiceGroup, type ChoiceOption } from "@/components/choice-group"
 import { DateTime } from "@/components/date-time"
 import { Form } from "@/components/form"
 import { NumberControl, TextControl } from "@/components/form-controls"
@@ -27,7 +28,12 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
+import {
+  Field,
+  FieldDescription,
+  FieldLabel,
+  FieldTitle,
+} from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import {
   Table,
@@ -46,7 +52,11 @@ import {
   dueCollectionValues,
   type DueCollectionValues,
 } from "@/modules/shared/billing/due-collection/schemas"
-import { BillingStatus, PaymentMethod } from "@/modules/shared/billing/enums"
+import {
+  BillingStatus,
+  PaymentMethod,
+  paymentMethodLabels,
+} from "@/modules/shared/billing/enums"
 import { InvoiceSummary } from "@/modules/shared/billing/invoices/components/invoice-summary"
 import { PaymentMethodBadge } from "@/modules/shared/billing/invoices/components/payment-method-badge"
 import { sendInvoiceToPrinter } from "@/modules/shared/billing/invoices/components/send-invoice"
@@ -331,6 +341,24 @@ function TotalRow({
   )
 }
 
+/**
+ * Shown like the bill form's Payment method. Dues are taken in cash only for now (online methods
+ * come later), so Cash stays chosen and Online Payment is disabled; the method is not sent.
+ */
+const paymentMethodOptions = [
+  {
+    value: PaymentMethod.Cash,
+    label: paymentMethodLabels.cash,
+    tone: "success",
+  },
+  {
+    value: PaymentMethod.Online,
+    label: paymentMethodLabels.online,
+    tone: "info",
+    disabled: true,
+  },
+] as const satisfies readonly ChoiceOption<PaymentMethod>[]
+
 function CollectionForm({
   invoice,
   printing,
@@ -389,13 +417,23 @@ function CollectionForm({
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center justify-between gap-2">
-              Collect due in cash
+              Collect due
               <span className="text-sm font-normal text-muted-foreground">
                 Due <Money paisa={invoice.due_amount} />
               </span>
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
+            <Field>
+              <FieldTitle id="payment_method_label">Payment method</FieldTitle>
+              <ChoiceGroup
+                id="payment_method"
+                value={PaymentMethod.Cash}
+                onChange={() => undefined}
+                options={paymentMethodOptions}
+                aria-labelledby="payment_method_label"
+              />
+            </Field>
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="flex flex-col gap-1">
                 <NumberControl
