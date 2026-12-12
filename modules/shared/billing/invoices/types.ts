@@ -5,6 +5,7 @@ import type {
   DiscountApprovalStatus,
   DiscountReferenceType,
   InvoiceAction,
+  BillingPaymentKind,
   InvoiceChangeKind,
   PatientType,
   PatientTypeField,
@@ -113,6 +114,22 @@ export type InvoiceReferral = {
   referred_by_staff?: Staff | null
 }
 
+/**
+ * `BillingPaymentResource`: one amount received on the bill (the payment ledger; `paid_amount` is
+ * their sum). `received_by` is null for an online payment the minute sync recorded.
+ */
+export type InvoicePayment = {
+  id: number
+  kind: BillingPaymentKind
+  label: string
+  method: PaymentMethod
+  amount: number
+  remarks: string | null
+  gateway_transaction_no: string | null
+  received_by?: { id: number; name: string } | null
+  received_at: string
+}
+
 /** Old and new values of the fields an Order Update changed (only those). */
 export type InvoiceChangeValues = {
   remarks?: string | null
@@ -194,6 +211,8 @@ export type Invoice = {
   items?: InvoiceItem[]
   /** The bill's post-order changes, newest first; sent by the Order Update lookup and save. */
   changes?: InvoiceChange[]
+  /** The payment ledger, oldest first; sent by the post-order lookup and saves. */
+  payments?: InvoicePayment[]
   created_by?: { id: number; name: string }
   created_at: string | null
 }

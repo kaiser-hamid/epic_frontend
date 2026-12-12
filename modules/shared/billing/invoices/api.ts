@@ -543,3 +543,54 @@ export async function updateInvoice({
   )
   return response.data.data
 }
+
+export type CollectInvoiceDueInput = {
+  id: number
+  /** One per collection: a resubmit returns the bill without taking the money again. */
+  idempotencyKey: string
+  /** Paisa. */
+  amount: number
+  remarks: string
+}
+
+/**
+ * Due Collection: takes `amount` (1 paisa up to the due) in cash and returns the bill with its
+ * payments. `PAYMENT_EXCEEDS_DUE` (with `due_amount`) beyond the due, `INVOICE_CANCELLED` on a
+ * cancelled bill; needs `sh.billing.due.collect`. The payment gateway is never asked.
+ */
+export async function collectInvoiceDue({
+  id,
+  idempotencyKey,
+  amount,
+  remarks,
+}: CollectInvoiceDueInput): Promise<Invoice> {
+  const response = await apiClient.post<ResourceResponse<Invoice>>(
+    `${basePath}/invoices/${id}/payments`,
+    { idempotency_key: idempotencyKey, amount, remarks: emptyToNull(remarks) }
+  )
+  return response.data.data
+}
+
+export type PrintInvoicePaymentInput = {
+  invoiceId: number
+  paymentId: number
+  reprintReason?: string
+}
+
+/**
+ * A payment's receipt: the bill's updated Customer Copy as a PDF, logged per payment. The first
+ * print is the "Original Copy"; later ones are "Duplicate Copy" and answer
+ * `REPRINT_REASON_REQUIRED` without a reason.
+ */
+export async function printInvoicePayment({
+  invoiceId,
+  paymentId,
+  reprintReason,
+}: PrintInvoicePaymentInput): Promise<Blob> {
+  const response = await apiClient.post<Blob>(
+    `${basePath}/invoices/${invoiceId}/payments/${paymentId}/print`,
+    { reprint_reason: reprintReason?.trim() || null },
+    { responseType: "blob" }
+  )
+  return response.data
+}

@@ -10,6 +10,7 @@ import {
 import {
   approveInvoiceDiscount,
   cancelInvoice,
+  collectInvoiceDue,
   createInvoice,
   findInvoiceByNumber,
   getCollectionItems,
@@ -22,6 +23,7 @@ import {
   previewCustomerCopy,
   previewPrescription,
   printInvoice,
+  printInvoicePayment,
   quoteInvoice,
   refreshInvoicePayment,
   rejectInvoiceDiscount,
@@ -269,4 +271,21 @@ export function useUpdateInvoice() {
       queryClient.invalidateQueries({ queryKey: invoiceKeys.lists() })
     },
   })
+}
+
+/** The bill with the new payment replaces the cached one; lists refetch (paid, due, status). */
+export function useCollectInvoiceDue() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: collectInvoiceDue,
+    onSuccess: (record: Invoice) => {
+      queryClient.setQueryData(invoiceKeys.detail(record.id), record)
+      queryClient.invalidateQueries({ queryKey: invoiceKeys.lists() })
+    },
+  })
+}
+
+export function usePrintInvoicePayment() {
+  return useMutation({ mutationFn: printInvoicePayment })
 }

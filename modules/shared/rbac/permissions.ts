@@ -21,6 +21,8 @@ export const SharedPermission = {
   BillingCancel: "sh.billing.cancel",
   /** Order Update: remarks, marketing staff reference, exam display (proxy) names. */
   BillingUpdate: "sh.billing.update",
+  /** Due Collection: take a bill's due in cash. */
+  BillingDueCollect: "sh.billing.due.collect",
   BillingDiscountApproveStaff: "sh.billing.discount.approve.staff",
   BillingDiscountApproveSisterConcern:
     "sh.billing.discount.approve.sister_concern",

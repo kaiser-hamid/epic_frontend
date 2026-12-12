@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { HistoryIcon, ScanBarcodeIcon, XCircleIcon } from "lucide-react"
-import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { Controller, FormProvider, useForm } from "react-hook-form"
 import { toast } from "sonner"
@@ -10,7 +9,6 @@ import { toast } from "sonner"
 import { DateTime } from "@/components/date-time"
 import { Form } from "@/components/form"
 import { TextControl } from "@/components/form-controls"
-import { Money } from "@/components/money"
 import { ScanLookupBox } from "@/components/scan-lookup-box"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -35,6 +33,7 @@ import {
 } from "@/components/ui/table"
 import { applyServerErrors } from "@/lib/form-errors"
 import { BillingStatus } from "@/modules/shared/billing/enums"
+import { InvoiceSummary } from "@/modules/shared/billing/invoices/components/invoice-summary"
 import { StaffFields } from "@/modules/shared/billing/invoices/components/invoice-referral-fields"
 import {
   InvoiceErrorCode,
@@ -55,7 +54,6 @@ import {
   takesProxyName,
   type OrderUpdateValues,
 } from "@/modules/shared/billing/order-update/schemas"
-import { formatPatientAge } from "@/modules/shared/patient/format"
 
 /**
  * Billing > Order Update: scan or type an invoice no and press Enter; the bill opens with its
@@ -131,64 +129,6 @@ export function OrderUpdateScreen() {
         </>
       )}
     </div>
-  )
-}
-
-function InvoiceSummary({ invoice }: { invoice: Invoice }) {
-  const { patient, referral } = invoice
-
-  return (
-    <Card size="sm">
-      <CardHeader>
-        <CardTitle className="flex items-center justify-between gap-2">
-          <span>
-            Invoice{" "}
-            <Link
-              href={`/billing/invoices/${invoice.id}`}
-              className="underline-offset-4 hover:underline"
-            >
-              {invoice.invoice_no}
-            </Link>
-          </span>
-          <span className="text-sm font-normal text-muted-foreground">
-            <DateTime value={invoice.billed_at} />
-          </span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr_auto_1fr]">
-          <Detail label="Patient no" value={patient?.patient_no} />
-          <Detail
-            label="Patient"
-            value={
-              patient
-                ? [patient.name, formatPatientAge(patient)]
-                    .filter(Boolean)
-                    .join(" · ")
-                : null
-            }
-          />
-          <Detail label="Phone" value={patient?.phone} />
-          <Detail label="Patient type" value={invoice.patient_type.label} />
-          <Detail
-            label="Referred by"
-            value={referral?.is_self_referral ? "Self" : referral?.doctor?.name}
-          />
-          <Detail label="Payable" value={<Money paisa={invoice.amount} />} />
-          <Detail label="Paid" value={<Money paisa={invoice.paid_amount} />} />
-          <Detail label="Due" value={<Money paisa={invoice.due_amount} />} />
-        </dl>
-      </CardContent>
-    </Card>
-  )
-}
-
-function Detail({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <>
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 truncate">{value ?? "—"}</dd>
-    </>
   )
 }
 

@@ -206,3 +206,14 @@ export const InvoiceChangeKind = {
 } as const
 export type InvoiceChangeKind =
   (typeof InvoiceChangeKind)[keyof typeof InvoiceChangeKind]
+
+/**
+ * Mirrors the backend `Modules\Shared\Billing\Enums\BillingPaymentKind`: why money was received
+ * on a bill (its payment ledger). Labels come with each payment (`label`).
+ */
+export const BillingPaymentKind = {
+  Initial: "initial",
+  DueCollection: "due_collection",
+} as const
+export type BillingPaymentKind =
+  (typeof BillingPaymentKind)[keyof typeof BillingPaymentKind]

@@ -27,6 +27,7 @@ export const InvoiceErrorCode = {
   UrgentDeliveryMismatch: "URGENT_DELIVERY_MISMATCH",
   InvoiceNotFound: "INVOICE_NOT_FOUND",
   InvoiceCancelled: "INVOICE_CANCELLED",
+  PaymentExceedsDue: "PAYMENT_EXCEEDS_DUE",
 } as const
 
 /**
@@ -49,6 +50,14 @@ export function invoiceErrorText(error: unknown): string {
     typeof error.context.max_amount === "number"
   ) {
     return discountExceedsDueText(error.context.max_amount)
+  }
+  if (
+    hasErrorCode(error, InvoiceErrorCode.PaymentExceedsDue) &&
+    typeof error.context.due_amount === "number"
+  ) {
+    return error.context.due_amount === 0
+      ? "Nothing is due on this invoice."
+      : `At most ${formatTaka(error.context.due_amount)} is due on this invoice.`
   }
   return errorMessage(error, invoiceErrorMessages)
 }
@@ -111,6 +120,8 @@ export const invoiceErrorMessages: Partial<Record<string, string>> = {
     "No invoice of this branch has this number.",
   [InvoiceErrorCode.InvoiceCancelled]:
     "This invoice is cancelled, so it can't be changed.",
+  [InvoiceErrorCode.PaymentExceedsDue]:
+    "The payment can't be more than the due.",
   INVALID_QUERY: "This list filter is not supported.",
   [ErrorCode.Forbidden]: "You don't have access to this bill.",
 }

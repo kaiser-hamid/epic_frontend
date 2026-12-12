@@ -26,6 +26,11 @@ export const billingNav: NavItem = {
       permission: discountApprovalPermissions,
     },
     {
+      title: "Due Collection",
+      href: "/billing/due-collection",
+      permission: SharedPermission.BillingDueCollect,
+    },
+    {
       title: "Order Update",
       href: "/billing/order-update",
       permission: SharedPermission.BillingUpdate,
