@@ -1,7 +1,12 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { CheckCircle2Icon, InfoIcon, ScanBarcodeIcon } from "lucide-react"
+import {
+  CheckCircle2Icon,
+  InfoIcon,
+  ScanBarcodeIcon,
+  XCircleIcon,
+} from "lucide-react"
 import { parseAsString, useQueryState } from "nuqs"
 import { useEffect, useRef, useState } from "react"
 import { FormProvider, useForm, useWatch } from "react-hook-form"
@@ -23,6 +28,7 @@ import {
 } from "@/components/ui/empty"
 import { FieldDescription } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
+import { hasErrorCode } from "@/lib/api-error"
 import { applyServerErrors } from "@/lib/form-errors"
 import { BillingStatus } from "@/modules/shared/billing/enums"
 import { CustomerCopyPreview } from "@/modules/shared/billing/invoices/components/customer-copy-preview"
@@ -48,21 +54,34 @@ import {
 /**
  * Billing > Refund Only: scan or type an invoice no and press Enter (or come from the Refunded list,
  * which opens `?invoice_no=`); the bill opens with its payments and its refund due, and the refund
- * (all or part) is paid in cash with a reason. Save also prints the updated Customer Copy as the
+ * (all or part) is paid in cash with a reason. A search that finds no bill, or a bill with nothing
+ * to refund, shows only its warning. Save also prints the updated Customer Copy as the
  * refund's receipt (the original). It never cancels anything: Order Cancel does.
  * The left 5/8 holds the form; the right 3/8 shows the bill's latest Customer Copy (A5 PDF).
  */
 export function RefundScreen() {
   const scanRef = useRef<HTMLInputElement>(null)
   const lookup = useFindInvoiceByNumber()
-  const [invoice, setInvoice] = useState<Invoice | null>(null)
+  // `afterRefund`: the bill a refund was just paid on stays shown, even when nothing is left due.
+  const [loaded, setLoaded] = useState<{
+    invoice: Invoice
+    afterRefund: boolean
+  } | null>(null)
+  const [notFound, setNotFound] = useState(false)
   // Each lookup or save starts the form again (a new idempotency key, the new refund due).
   const [formKey, setFormKey] = useState(0)
+  const invoice = loaded?.invoice ?? null
   const receipt = usePaymentReceipt(invoice)
 
-  function load(next: Invoice | null) {
-    setInvoice(next)
+  function show(next: Invoice | null, afterRefund = false) {
+    setLoaded(next === null ? null : { invoice: next, afterRefund })
+    setNotFound(false)
     setFormKey((key) => key + 1)
+  }
+
+  function showNotFound() {
+    setLoaded(null)
+    setNotFound(true)
   }
 
   // The Refunded list's Refund button opens the bill here.
@@ -77,68 +96,99 @@ export function RefundScreen() {
   useEffect(() => {
     if (invoiceNo) {
       find(invoiceNo, {
-        onSuccess: (found) => load(found),
-        onError: (error) => toast.error(invoiceErrorText(error)),
+        onSuccess: (found) => show(found),
+        onError: (error) => {
+          if (hasErrorCode(error, InvoiceErrorCode.InvoiceNotFound)) {
+            showNotFound()
+          } else {
+            toast.error(invoiceErrorText(error))
+          }
+        },
       })
     }
   }, [invoiceNo, find])
+
+  const scanBox = (
+    <ScanLookupBox
+      scanRef={scanRef}
+      title="Find invoice"
+      label="Invoice no"
+      lookup={lookup}
+      errorText={invoiceErrorText}
+      notFoundCodes={[InvoiceErrorCode.InvoiceNotFound]}
+      showNotFound={false}
+      onFound={(found) => show(found)}
+      onNotFound={showNotFound}
+    />
+  )
+
+  // A bill found with nothing to refund, or no bill: only the scan box and the warning.
+  if (
+    invoice === null ||
+    (invoice.refund_due_amount === 0 && !loaded?.afterRefund)
+  ) {
+    return (
+      <div className="grid items-start gap-4 lg:grid-cols-8">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
+          <div className="grid gap-4 2xl:grid-cols-[18rem_1fr]">{scanBox}</div>
+          {invoice !== null ? (
+            <NothingToRefund invoice={invoice} />
+          ) : notFound ? (
+            <Alert variant="destructive">
+              <XCircleIcon />
+              <AlertTitle>Invalid invoice no</AlertTitle>
+              <AlertDescription>
+                No invoice of this branch has this number.
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <Card>
+              <CardContent>
+                <Empty>
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <ScanBarcodeIcon />
+                    </EmptyMedia>
+                    <EmptyTitle>No invoice loaded</EmptyTitle>
+                    <EmptyDescription>
+                      Scan or type an invoice no and press Enter.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-8">
       <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
         <div className="grid gap-4 2xl:grid-cols-[18rem_1fr]">
-          <ScanLookupBox
-            scanRef={scanRef}
-            title="Find invoice"
-            label="Invoice no"
-            lookup={lookup}
-            errorText={invoiceErrorText}
-            notFoundCodes={[InvoiceErrorCode.InvoiceNotFound]}
-            onFound={(found) => load(found)}
-            onNotFound={() => load(null)}
-          />
-          {invoice ? <InvoiceSummary invoice={invoice} /> : null}
+          {scanBox}
+          <InvoiceSummary invoice={invoice} />
         </div>
-
-        {invoice === null ? (
-          <Card>
-            <CardContent>
-              <Empty>
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <ScanBarcodeIcon />
-                  </EmptyMedia>
-                  <EmptyTitle>No invoice loaded</EmptyTitle>
-                  <EmptyDescription>
-                    Scan or type an invoice no and press Enter.
-                  </EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            </CardContent>
-          </Card>
+        <InvoicePaymentHistory invoice={invoice} />
+        {invoice.refund_due_amount > 0 ? (
+          <RefundForm
+            key={formKey}
+            invoice={invoice}
+            printing={receipt.isPrinting}
+            onSaved={(saved) => {
+              show(saved, true)
+              // The new refund is the last in the ledger; its first print is the original.
+              const refund = saved.payments?.at(-1)
+              if (refund) {
+                receipt.print(refund.id)
+              }
+              scanRef.current?.focus()
+              scanRef.current?.select()
+            }}
+          />
         ) : (
-          <>
-            <InvoicePaymentHistory invoice={invoice} />
-            {invoice.refund_due_amount > 0 ? (
-              <RefundForm
-                key={formKey}
-                invoice={invoice}
-                printing={receipt.isPrinting}
-                onSaved={(saved) => {
-                  load(saved)
-                  // The new refund is the last in the ledger; its first print is the original.
-                  const refund = saved.payments?.at(-1)
-                  if (refund) {
-                    receipt.print(refund.id)
-                  }
-                  scanRef.current?.focus()
-                  scanRef.current?.select()
-                }}
-              />
-            ) : (
-              <NothingToRefund invoice={invoice} />
-            )}
-          </>
+          <NothingToRefund invoice={invoice} />
         )}
       </div>
       <div className="lg:sticky lg:top-4 lg:col-span-3">

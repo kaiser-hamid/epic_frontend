@@ -30,8 +30,9 @@ export type ScanLookup<TView> = {
 /**
  * Scan box of the screens that open a record by its number (Blood Bank work lists, Billing
  * post-order forms): Enter (typed, or a scanner's suffix) runs `lookup`; there is no button.
- * `onFound` gets the view and the scanned text; `notFoundCodes` are shown under the input and
- * call `onNotFound` (the screen unloads its record). A validation error also shows under the
+ * `onFound` gets the view and the scanned text; `notFoundCodes` are shown under the input (unless
+ * `showNotFound` is false, when the screen shows its own message) and call `onNotFound` (the
+ * screen unloads its record). A validation error also shows under the
  * input; any other error is a toast. `errorText` turns an API error into the screen's message.
  * The text is selected after each answer, so the next scan replaces it.
  */
@@ -43,6 +44,7 @@ export function ScanLookupBox<TView>({
   onFound,
   onNotFound,
   notFoundCodes,
+  showNotFound = true,
   label,
   inputId = "scan_invoice_no",
 }: {
@@ -53,6 +55,7 @@ export function ScanLookupBox<TView>({
   onFound: (view: TView, scanned: string) => void
   onNotFound: () => void
   notFoundCodes: readonly string[]
+  showNotFound?: boolean
   label: string
   inputId?: string
 }) {
@@ -79,7 +82,7 @@ export function ScanLookupBox<TView>({
       onError: (error) => {
         if (notFoundCodes.some((code) => hasErrorCode(error, code))) {
           onNotFound()
-          setLookupError(errorText(error))
+          setLookupError(showNotFound ? errorText(error) : null)
         } else if (hasErrorCode(error, ErrorCode.ValidationFailed)) {
           setLookupError(errorText(error))
         } else {
