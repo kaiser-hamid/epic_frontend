@@ -18,11 +18,11 @@ import type { Invoice } from "@/modules/shared/billing/invoices/types"
 
 /**
  * The bill's latest Customer Copy as the backend renders it (the A5 PDF that prints, marked
- * "Preview"), refetched whenever the bill's payments change. Empty until a bill is loaded.
+ * "Preview"), refetched whenever the bill's status, payments or changes change. Empty until a bill is loaded.
  */
 export function CustomerCopyPreview({ invoice }: { invoice: Invoice | null }) {
   const version = invoice
-    ? `${invoice.paid_amount}:${invoice.payments?.length ?? 0}:${invoice.changes?.length ?? 0}`
+    ? `${invoice.status}:${invoice.paid_amount}:${invoice.payments?.length ?? 0}:${invoice.changes?.length ?? 0}`
     : ""
   const query = useCustomerCopyPreview(invoice?.id ?? null, version)
   const url = useObjectUrl(query.data)

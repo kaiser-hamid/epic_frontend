@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/table"
 import { BillingStatus, InvoiceAction } from "@/modules/shared/billing/enums"
 import { InvoiceCancelButton } from "@/modules/shared/billing/invoices/components/invoice-cancel-button"
+import { CustomerCopyPreview } from "@/modules/shared/billing/invoices/components/customer-copy-preview"
 import { InvoiceChangeHistory } from "@/modules/shared/billing/invoices/components/invoice-change-history"
 import { InvoiceSummary } from "@/modules/shared/billing/invoices/components/invoice-summary"
 import {
@@ -39,6 +40,8 @@ import type { Invoice } from "@/modules/shared/billing/invoices/types"
  * exams, and the whole order is cancelled with a reason. Whatever was paid becomes refund due
  * (paid out in Refund Only). A bill with a test already taken (a Blood Bank case open) can't be
  * cancelled; the backend decides it (`allowed_actions`).
+ * The left 5/8 holds the form; the right 3/8 shows the bill's latest Customer Copy (A5 PDF),
+ * stamped CANCELLED once the order is cancelled.
  */
 export function OrderCancelScreen() {
   const scanRef = useRef<HTMLInputElement>(null)
@@ -51,54 +54,59 @@ export function OrderCancelScreen() {
   }, [])
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid gap-4 xl:grid-cols-[20rem_1fr]">
-        <ScanLookupBox
-          scanRef={scanRef}
-          title="Find invoice"
-          label="Invoice no"
-          lookup={lookup}
-          errorText={invoiceErrorText}
-          notFoundCodes={[InvoiceErrorCode.InvoiceNotFound]}
-          onFound={(found) => setInvoice(found)}
-          onNotFound={() => setInvoice(null)}
-        />
-        {invoice ? <InvoiceSummary invoice={invoice} /> : null}
-      </div>
+    <div className="grid items-start gap-4 lg:grid-cols-8">
+      <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
+        <div className="grid gap-4 2xl:grid-cols-[18rem_1fr]">
+          <ScanLookupBox
+            scanRef={scanRef}
+            title="Find invoice"
+            label="Invoice no"
+            lookup={lookup}
+            errorText={invoiceErrorText}
+            notFoundCodes={[InvoiceErrorCode.InvoiceNotFound]}
+            onFound={(found) => setInvoice(found)}
+            onNotFound={() => setInvoice(null)}
+          />
+          {invoice ? <InvoiceSummary invoice={invoice} /> : null}
+        </div>
 
-      {invoice === null ? (
-        <Card>
-          <CardContent>
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <ScanBarcodeIcon />
-                </EmptyMedia>
-                <EmptyTitle>No invoice loaded</EmptyTitle>
-                <EmptyDescription>
-                  Scan or type an invoice no and press Enter.
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          </CardContent>
-        </Card>
-      ) : (
-        <>
-          <CancelState
-            invoice={invoice}
-            onCancelled={(cancelled) => {
-              setInvoice(cancelled)
-              scanRef.current?.focus()
-              scanRef.current?.select()
-            }}
-          />
-          <ExamList invoice={invoice} />
-          <InvoiceChangeHistory
-            changes={invoice.changes ?? []}
-            invoice={invoice}
-          />
-        </>
-      )}
+        {invoice === null ? (
+          <Card>
+            <CardContent>
+              <Empty>
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <ScanBarcodeIcon />
+                  </EmptyMedia>
+                  <EmptyTitle>No invoice loaded</EmptyTitle>
+                  <EmptyDescription>
+                    Scan or type an invoice no and press Enter.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            </CardContent>
+          </Card>
+        ) : (
+          <>
+            <CancelState
+              invoice={invoice}
+              onCancelled={(cancelled) => {
+                setInvoice(cancelled)
+                scanRef.current?.focus()
+                scanRef.current?.select()
+              }}
+            />
+            <ExamList invoice={invoice} />
+            <InvoiceChangeHistory
+              changes={invoice.changes ?? []}
+              invoice={invoice}
+            />
+          </>
+        )}
+      </div>
+      <div className="lg:sticky lg:top-4 lg:col-span-3">
+        <CustomerCopyPreview invoice={invoice} />
+      </div>
     </div>
   )
 }
