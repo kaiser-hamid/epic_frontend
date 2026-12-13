@@ -110,15 +110,17 @@ export type TestLineValues = z.infer<typeof testLineSchema>
  * is ignored (even with text typed in it) and only picked tests are sent. The bill needs at least
  * one test.
  */
-const testLinesSchema = z.array(testLineSchema).superRefine((lines, ctx) => {
-  if (lines.every((line) => line.test_item_id === undefined)) {
-    ctx.addIssue({
-      code: "custom",
-      path: [0, "test_item_id"],
-      message: "Add at least one test.",
-    })
-  }
-})
+export const testLinesSchema = z
+  .array(testLineSchema)
+  .superRefine((lines, ctx) => {
+    if (lines.every((line) => line.test_item_id === undefined)) {
+      ctx.addIssue({
+        code: "custom",
+        path: [0, "test_item_id"],
+        message: "Add at least one test.",
+      })
+    }
+  })
 
 /** Counter amounts are typed in whole taka: the payable always is (it is rounded to 10 taka). */
 export const MAX_TAKA = 100_000_000

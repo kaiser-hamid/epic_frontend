@@ -106,6 +106,8 @@ export type InvoiceItem = {
   /** `cancelled` once Exam Cancel took the line off; it stays listed, out of the totals. */
   status: BillingItemStatus
   /** When and why the line was cancelled; null on an active line. */
+  /** The Exam Add that put the line on the bill; null for the bill's own lines. */
+  added_in_change_id: number | null
   cancellation: { cancelled_at: string; reason: string | null } | null
 }
 
@@ -149,6 +151,15 @@ export type InvoiceChangeValues = {
   discount_amount?: number
   amount?: number
   due_amount?: number
+  /** Exam Add (`new` only): the cash taken with it. */
+  paid_now?: number
+  /** Exam Add (`new` only): the lines added, with the net each was billed. */
+  added_items?: {
+    id: number
+    code: string
+    name: string
+    net_amount: number
+  }[]
   /** Exam Cancel (`new` only): the lines taken off, with the net each had. */
   cancelled_items?: {
     id: number
@@ -170,6 +181,15 @@ export type InvoiceChange = {
   details: { old: InvoiceChangeValues; new: InvoiceChangeValues }
   created_by?: { id: number; name: string }
   created_at: string
+  /** An Exam Add whose new lines' discount needed approval; null otherwise. */
+  approval: {
+    status: DiscountApprovalStatus
+    requested_amount: number | null
+    approved_amount: number | null
+    decided_by?: { id: number; name: string } | null
+    decided_at: string | null
+    decision_remark: string | null
+  } | null
 }
 
 /** Why, when and by whom a bill was cancelled. `cancelled_by` comes on the single bill only. */
@@ -197,6 +217,8 @@ export type Invoice = {
    * Sent for an active single bill; null otherwise.
    */
   taken_test_types?: TestType[] | null
+  /** Exam Add's response only: the change just saved, to print. */
+  added_change_id?: number
   /** Null unless the bill was cancelled. */
   cancellation: InvoiceCancellation | null
   patient_type: { value: PatientType; label: string }

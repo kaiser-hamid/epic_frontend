@@ -5,7 +5,11 @@ import { HistoryIcon } from "lucide-react"
 import { DateTime } from "@/components/date-time"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatTaka } from "@/lib/format"
-import { InvoiceChangeKind } from "@/modules/shared/billing/enums"
+import {
+  DiscountApprovalStatus,
+  discountApprovalStatusLabels,
+  InvoiceChangeKind,
+} from "@/modules/shared/billing/enums"
 import type {
   Invoice,
   InvoiceChange,
@@ -77,6 +81,31 @@ function changeLines(change: InvoiceChange, invoice: Invoice): string[] {
     lines.push("Whole order cancelled")
     if (after.refund_due_amount) {
       lines.push(`Refund due: ${formatTaka(after.refund_due_amount)}`)
+    }
+    return lines
+  }
+
+  if (change.kind === InvoiceChangeKind.ItemsAdded) {
+    for (const item of after.added_items ?? []) {
+      lines.push(
+        `Added ${item.code} ${item.name} (${formatTaka(item.net_amount)})`
+      )
+    }
+    if (before.amount !== undefined && after.amount !== undefined) {
+      lines.push(
+        `Payable: ${formatTaka(before.amount)} → ${formatTaka(after.amount)}`
+      )
+    }
+    if (after.paid_now) {
+      lines.push(`Paid now: ${formatTaka(after.paid_now)}`)
+    }
+    const approval = change.approval
+    if (approval) {
+      lines.push(
+        approval.status === DiscountApprovalStatus.Pending
+          ? `Discount ${formatTaka(approval.requested_amount ?? 0)} waiting for approval`
+          : `Discount ${discountApprovalStatusLabels[approval.status].toLowerCase()}: ${formatTaka(approval.approved_amount ?? 0)}${approval.decision_remark ? ` (${approval.decision_remark})` : ""}`
+      )
     }
     return lines
   }

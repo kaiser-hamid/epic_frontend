@@ -27,7 +27,6 @@ import { ErrorCode, hasErrorCode } from "@/lib/api-error"
 import { applyServerErrors } from "@/lib/form-errors"
 import { formatTaka } from "@/lib/format"
 import { InvoiceAction } from "@/modules/shared/billing/enums"
-import type { ApproveInvoiceDiscountInput } from "@/modules/shared/billing/invoices/api"
 import {
   InvoiceErrorCode,
   invoiceErrorText,
@@ -148,11 +147,14 @@ const emptyApproveValues: ApproveValues = {
   remark: "",
 }
 
-/**
- * Approve as requested (both fields empty), or with another Discount (Amt) in taka or Discount (%)
- * of the tests it covers; typing in one clears the other. The amount may be larger than requested
- * up to the bill's limit (`discount_limits.max_amount`); the server checks it again.
- */
+/** What an approval sends: nothing (as requested), or another amount (paisa) or rate, and a remark. */
+export type DiscountApprovalBody = {
+  amount?: number
+  rate_bp?: number
+  remark: string
+}
+
+/** The bill's pending discount, decided through `DiscountApproveDialog`. */
 function ApproveDiscountDialog({
   invoice,
   open,
@@ -163,18 +165,61 @@ function ApproveDiscountDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const approve = useApproveInvoiceDiscount()
-  const limits = invoice.discount_limits
-  const requested = invoice.discount?.requested_amount ?? 0
+  const customPercent = invoice.discount?.custom_percent
+
+  return (
+    <DiscountApproveDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Approve the discount on ${invoice.invoice_no}`}
+      name={invoice.discount?.name ?? null}
+      requested={invoice.discount?.requested_amount ?? 0}
+      requestedPercent={customPercent ?? null}
+      maxAmount={invoice.discount_limits?.max_amount}
+      onApprove={async (body) => {
+        const record = await approve.mutateAsync({ id: invoice.id, ...body })
+        toast.success(`Discount on ${record.invoice_no} approved`)
+      }}
+    />
+  )
+}
+
+/**
+ * Approve as requested (both fields empty), or with another Discount (Amt) in taka or Discount (%)
+ * of the tests it covers; typing in one clears the other. The amount may be larger than requested
+ * up to `maxAmount`; the server checks it again. `onApprove` rejects with the server's error:
+ * field errors and `DISCOUNT_EXCEEDS_DUE` stay in the dialog, anything else closes it with a toast.
+ */
+export function DiscountApproveDialog({
+  open,
+  onOpenChange,
+  title,
+  name,
+  requested,
+  requestedPercent = null,
+  maxAmount,
+  onApprove,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  title: string
+  name: string | null
+  requested: number
+  requestedPercent?: number | null
+  maxAmount: number | undefined
+  onApprove: (body: DiscountApprovalBody) => Promise<void>
+}) {
+  const [pending, setPending] = useState(false)
   const form = useForm<ApproveValues>({
     resolver: zodResolver(
       approveSchema.refine(
         (values) =>
-          limits === undefined ||
+          maxAmount === undefined ||
           values.amount === undefined ||
-          Math.round(values.amount * 100) <= limits.max_amount,
+          Math.round(values.amount * 100) <= maxAmount,
         {
           path: ["amount"],
-          message: `Can't be more than ${formatTaka(limits?.max_amount ?? 0)}.`,
+          message: `Can't be more than ${formatTaka(maxAmount ?? 0)}.`,
         }
       )
     ),
@@ -186,18 +231,15 @@ function ApproveDiscountDialog({
   })
 
   const { reset: resetForm } = form
-  const { reset: resetApprove } = approve
 
   useEffect(() => {
     if (!open) {
       resetForm(emptyApproveValues)
-      resetApprove()
     }
-  }, [open, resetForm, resetApprove])
+  }, [open, resetForm])
 
-  function onSubmit(values: ApproveValues) {
-    const input: ApproveInvoiceDiscountInput = {
-      id: invoice.id,
+  async function onSubmit(values: ApproveValues) {
+    const body: DiscountApprovalBody = {
       remark: values.remark,
       ...(values.amount !== undefined
         ? { amount: Math.round(values.amount * 100) }
@@ -205,52 +247,43 @@ function ApproveDiscountDialog({
           ? { rate_bp: Math.round(values.percent * 100) }
           : {}),
     }
-    approve.mutate(input, {
-      onSuccess: (record) => {
-        onOpenChange(false)
-        toast.success(`Discount on ${record.invoice_no} approved`)
-      },
-      onError: (error) => {
-        if (applyServerErrors(error, form.setError)) {
-          return
-        }
-        if (hasErrorCode(error, InvoiceErrorCode.DiscountExceedsDue)) {
-          form.setError(
-            amount === undefined && percent !== undefined
-              ? "percent"
-              : "amount",
-            { type: "server", message: invoiceErrorText(error) },
-            { shouldFocus: true }
-          )
-          return
-        }
-        onOpenChange(false)
-        toast.error(invoiceErrorText(error))
-      },
-    })
+    setPending(true)
+    try {
+      await onApprove(body)
+      onOpenChange(false)
+    } catch (error) {
+      if (applyServerErrors(error, form.setError)) {
+        return
+      }
+      if (hasErrorCode(error, InvoiceErrorCode.DiscountExceedsDue)) {
+        form.setError(
+          amount === undefined && percent !== undefined ? "percent" : "amount",
+          { type: "server", message: invoiceErrorText(error) },
+          { shouldFocus: true }
+        )
+        return
+      }
+      onOpenChange(false)
+      toast.error(invoiceErrorText(error))
+    } finally {
+      setPending(false)
+    }
   }
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={approve.isPending ? undefined : onOpenChange}
-    >
+    <Dialog open={open} onOpenChange={pending ? undefined : onOpenChange}>
       <DialogContent>
         <Form
           onSubmit={form.handleSubmit(onSubmit)}
           className="flex flex-col gap-4"
         >
           <DialogHeader>
-            <DialogTitle>
-              Approve the discount on {invoice.invoice_no}
-            </DialogTitle>
+            <DialogTitle>{title}</DialogTitle>
             <DialogDescription>
-              {invoice.discount?.name}: <Money paisa={requested} /> requested
-              {invoice.discount?.custom_percent !== null &&
-              invoice.discount?.custom_percent !== undefined
-                ? ` (${invoice.discount.custom_percent}%)`
-                : ""}
-              . This cannot be undone.
+              {name ? `${name}: ` : ""}
+              <Money paisa={requested} /> requested
+              {requestedPercent !== null ? ` (${requestedPercent}%)` : ""}. This
+              cannot be undone.
             </DialogDescription>
           </DialogHeader>
 
@@ -330,13 +363,13 @@ function ApproveDiscountDialog({
             <Button
               type="button"
               variant="outline"
-              disabled={approve.isPending}
+              disabled={pending}
               onClick={() => onOpenChange(false)}
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={approve.isPending}>
-              {approve.isPending ? <Spinner /> : null}
+            <Button type="submit" disabled={pending}>
+              {pending ? <Spinner /> : null}
               Approve
             </Button>
           </DialogFooter>

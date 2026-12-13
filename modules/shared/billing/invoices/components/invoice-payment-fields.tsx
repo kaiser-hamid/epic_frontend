@@ -85,20 +85,46 @@ const paymentMethodOptions = [
  * follows it and Change is 0; the bill prints once that amount is paid.
  */
 export function InvoicePaymentFields() {
-  const { control } = useFormContext<InvoiceValues>()
+  const { shown } = useInvoiceFormQuote()
+
+  return (
+    <PaymentFields
+      payable={shown === undefined ? undefined : Math.floor(shown.amount / 100)}
+    />
+  )
+}
+
+/** Any form taking a payment: Payment method, Paid amount and Given (New Bill Entry, Exam Add). */
+type PaymentFormValues = Pick<
+  InvoiceValues,
+  "payment_method" | "paid_amount" | "given_amount"
+>
+
+/**
+ * Payment method, then Paid, Given and Change for any form with those fields. `payable` (whole
+ * taka) is what Paid follows until typed in; `onlineDisabled` offers Cash only (Exam Add).
+ */
+export function PaymentFields({
+  payable,
+  onlineDisabled = false,
+}: {
+  payable: number | undefined
+  onlineDisabled?: boolean
+}) {
+  const { control } = useFormContext<PaymentFormValues>()
   const method = useWatch({ control, name: "payment_method" })
   const isOnline = method === PaymentMethod.Online
 
   return (
     <div className="flex flex-col gap-4">
-      <PaymentMethodField />
-      <PaymentAmountFields isOnline={isOnline} />
+      <PaymentMethodField onlineDisabled={onlineDisabled} />
+      <PaymentAmountFields isOnline={isOnline} payable={payable} />
     </div>
   )
 }
 
-function PaymentMethodField() {
-  const { control, setValue } = useFormContext<InvoiceValues>()
+function PaymentMethodField({ onlineDisabled }: { onlineDisabled: boolean }) {
+  const { control, setValue } = useFormContext<PaymentFormValues>()
 
   return (
     <Controller
@@ -117,7 +143,14 @@ function PaymentMethodField() {
               setValue("given_amount", undefined)
             }}
             onBlur={field.onBlur}
-            options={paymentMethodOptions}
+            options={
+              onlineDisabled
+                ? paymentMethodOptions.map((option) => ({
+                    ...option,
+                    disabled: option.value === PaymentMethod.Online,
+                  }))
+                : paymentMethodOptions
+            }
             invalid={fieldState.invalid}
             aria-labelledby="payment_method_label"
           />
@@ -134,16 +167,20 @@ function PaymentMethodField() {
  * the counter count the cash. Online, Given always equals Paid (nothing is handed over at the
  * counter), so Change is 0. The due shows with the totals.
  */
-function PaymentAmountFields({ isOnline }: { isOnline: boolean }) {
-  const { control, setValue, getFieldState } = useFormContext<InvoiceValues>()
-  const { shown } = useInvoiceFormQuote()
+function PaymentAmountFields({
+  isOnline,
+  payable,
+}: {
+  isOnline: boolean
+  payable: number | undefined
+}) {
+  const { control, setValue, getFieldState } =
+    useFormContext<PaymentFormValues>()
   const [paidEdited, setPaidEdited] = useState(false)
   const [paid, given] = useWatch({
     control,
     name: ["paid_amount", "given_amount"],
   })
-  const payable =
-    shown === undefined ? undefined : Math.floor(shown.amount / 100)
 
   useEffect(() => {
     if (!paidEdited && payable !== undefined) {

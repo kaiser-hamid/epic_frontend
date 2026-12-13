@@ -21,6 +21,10 @@ export const SharedPermission = {
   BillingCancel: "sh.billing.cancel",
   /** Exam Cancel: take exams (and their needles, tubes, urgent item) off an issued bill. */
   BillingItemCancel: "sh.billing.item.cancel",
+  /** Exam Add: add exams to a saved bill at its discount and take cash for them. */
+  BillingItemAdd: "sh.billing.item.add",
+  /** Exam Add approvals: decide the discount on added exams. */
+  BillingItemAddApprove: "sh.billing.item.add.approve",
   /** Order Update: remarks, marketing staff reference, exam display (proxy) names. */
   BillingUpdate: "sh.billing.update",
   /** Due Collection: take a bill's due in cash. */
