@@ -7,7 +7,6 @@ import { FormProvider, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 
 import { ChoiceGroup, type ChoiceOption } from "@/components/choice-group"
-import { DateTime } from "@/components/date-time"
 import { Form } from "@/components/form"
 import { NumberControl, TextControl } from "@/components/form-controls"
 import { Money } from "@/components/money"
@@ -29,15 +28,6 @@ import {
   FieldTitle,
 } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableFooter,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { applyServerErrors } from "@/lib/form-errors"
 import { cn } from "@/lib/utils"
 import {
@@ -51,9 +41,9 @@ import {
   paymentMethodLabels,
 } from "@/modules/shared/billing/enums"
 import { CustomerCopyPreview } from "@/modules/shared/billing/invoices/components/customer-copy-preview"
+import { InvoicePaymentHistory } from "@/modules/shared/billing/invoices/components/invoice-payment-history"
 import { InvoiceSummary } from "@/modules/shared/billing/invoices/components/invoice-summary"
-import { PaymentMethodBadge } from "@/modules/shared/billing/invoices/components/payment-method-badge"
-import { sendInvoiceToPrinter } from "@/modules/shared/billing/invoices/components/send-invoice"
+import { usePaymentReceipt } from "@/modules/shared/billing/invoices/components/use-payment-receipt"
 import {
   InvoiceErrorCode,
   invoiceErrorText,
@@ -61,12 +51,8 @@ import {
 import {
   useCollectInvoiceDue,
   useFindInvoiceByNumber,
-  usePrintInvoicePayment,
 } from "@/modules/shared/billing/invoices/queries"
-import type {
-  Invoice,
-  InvoicePayment,
-} from "@/modules/shared/billing/invoices/types"
+import type { Invoice } from "@/modules/shared/billing/invoices/types"
 import { MAX_TAKA } from "@/modules/shared/billing/invoices/schemas"
 
 /**
@@ -129,7 +115,7 @@ export function DueCollectionScreen() {
           </Card>
         ) : (
           <>
-            <PaymentHistory invoice={invoice} />
+            <InvoicePaymentHistory invoice={invoice} />
             {invoice.status === BillingStatus.Cancelled ? (
               <Alert variant="destructive">
                 <XCircleIcon />
@@ -166,120 +152,6 @@ export function DueCollectionScreen() {
         <CustomerCopyPreview invoice={invoice} />
       </div>
     </div>
-  )
-}
-
-/**
- * Logs and prints a just-saved payment's receipt (the bill's updated Customer Copy, its
- * original) on the report printer.
- */
-function usePaymentReceipt(invoice: Invoice | null) {
-  const printPayment = usePrintInvoicePayment()
-
-  function print(paymentId: number) {
-    if (invoice === null || printPayment.isPending) {
-      return
-    }
-    const { id, invoice_no: invoiceNo } = invoice
-    printPayment.mutate(
-      { invoiceId: id, paymentId },
-      {
-        onSuccess: (blob) => {
-          void sendInvoiceToPrinter(blob, invoiceNo).then((printed) => {
-            if (printed) {
-              toast.success(`Receipt of ${invoiceNo} sent to the printer`)
-            }
-          })
-        },
-        onError: (error) => toast.error(invoiceErrorText(error)),
-      }
-    )
-  }
-
-  return { print, isPrinting: printPayment.isPending }
-}
-
-function PaymentHistory({ invoice }: { invoice: Invoice }) {
-  const payments = invoice.payments ?? []
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Payment history</CardTitle>
-      </CardHeader>
-      <CardContent>
-        {payments.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Nothing has been paid on this invoice yet.
-          </p>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Pay date</TableHead>
-                <TableHead>Pay type</TableHead>
-                <TableHead>Pay mode</TableHead>
-                <TableHead>Collected by</TableHead>
-                <TableHead>Remarks</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {payments.map((payment) => (
-                <PaymentRow key={payment.id} payment={payment} />
-              ))}
-            </TableBody>
-            <TableFooter>
-              <TotalRow label="Payable" paisa={invoice.amount} />
-              <TotalRow label="Paid" paisa={invoice.paid_amount} />
-              <TotalRow label="Due" paisa={invoice.due_amount} strong />
-            </TableFooter>
-          </Table>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
-function PaymentRow({ payment }: { payment: InvoicePayment }) {
-  return (
-    <TableRow>
-      <TableCell>
-        <DateTime value={payment.received_at} />
-      </TableCell>
-      <TableCell>{payment.label}</TableCell>
-      <TableCell>
-        <PaymentMethodBadge method={payment.method} />
-      </TableCell>
-      <TableCell>{payment.received_by?.name ?? "Online"}</TableCell>
-      <TableCell className="max-w-64 truncate">
-        {payment.remarks ?? payment.gateway_transaction_no ?? "—"}
-      </TableCell>
-      <TableCell className="text-right">
-        <Money paisa={payment.amount} />
-      </TableCell>
-    </TableRow>
-  )
-}
-
-function TotalRow({
-  label,
-  paisa,
-  strong = false,
-}: {
-  label: string
-  paisa: number
-  strong?: boolean
-}) {
-  return (
-    <TableRow>
-      <TableCell colSpan={5} className="text-right">
-        {label}
-      </TableCell>
-      <TableCell className={cn("text-right", strong && "font-semibold")}>
-        <Money paisa={paisa} />
-      </TableCell>
-    </TableRow>
   )
 }
 

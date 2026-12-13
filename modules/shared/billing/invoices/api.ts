@@ -572,6 +572,57 @@ export async function collectInvoiceDue({
   return response.data.data
 }
 
+export type RefundInvoiceInput = {
+  id: number
+  /** One per refund: a resubmit returns the bill without paying back again. */
+  idempotencyKey: string
+  /** Paisa. */
+  amount: number
+  reason: string
+}
+
+/**
+ * Refund Only: pays back `amount` (1 paisa up to the refund due) in cash with a reason, and returns
+ * the bill with its payments (the refund is the last). `REFUND_EXCEEDS_DUE` (with
+ * `refund_due_amount`) beyond the refund due, `NOTHING_TO_REFUND` when nothing is owed back; needs
+ * `sh.billing.refund`. Its receipt prints through `printInvoicePayment`.
+ */
+export async function refundInvoice({
+  id,
+  idempotencyKey,
+  amount,
+  reason,
+}: RefundInvoiceInput): Promise<Invoice> {
+  const response = await apiClient.post<ResourceResponse<Invoice>>(
+    `${basePath}/invoices/${id}/refunds`,
+    { idempotency_key: idempotencyKey, amount, reason: reason.trim() }
+  )
+  return response.data.data
+}
+
+export type RefundListFilter = "due" | "refunded"
+
+export type RefundListParams = Omit<
+  ListParams,
+  "filter" | "include" | "sort"
+> & {
+  filter?: { status?: RefundListFilter }
+}
+
+/**
+ * Refund Only's list: this branch's bills owing money back (`due`, the default) or with a refund
+ * paid (`refunded`), latest cancel first; rows carry their payments.
+ */
+export async function listRefunds(
+  params: RefundListParams
+): Promise<PaginatedResponse<Invoice>> {
+  const response = await apiClient.get<PaginatedResponse<Invoice>>(
+    `${basePath}/refunds`,
+    { params }
+  )
+  return response.data
+}
+
 export type PrintInvoicePaymentInput = {
   invoiceId: number
   paymentId: number

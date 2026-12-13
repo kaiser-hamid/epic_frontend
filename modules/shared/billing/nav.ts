@@ -3,6 +3,7 @@ import { ReceiptIcon } from "lucide-react"
 import type { NavItem } from "@/modules/shared/layout/nav"
 import {
   discountApprovalPermissions,
+  refundListPermissions,
   SharedPermission,
 } from "@/modules/shared/rbac/permissions"
 
@@ -29,6 +30,16 @@ export const billingNav: NavItem = {
       title: "Due Collection",
       href: "/billing/due-collection",
       permission: SharedPermission.BillingDueCollect,
+    },
+    {
+      title: "Refund Only",
+      href: "/billing/refund-only",
+      permission: SharedPermission.BillingRefund,
+    },
+    {
+      title: "Refunded list",
+      href: "/billing/refunds",
+      permission: refundListPermissions,
     },
     {
       title: "Order Update",

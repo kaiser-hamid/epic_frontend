@@ -16,6 +16,8 @@ import {
   getCollectionItems,
   getInvoice,
   listDiscountApprovals,
+  listRefunds,
+  refundInvoice,
   listInvoices,
   listPatientTypes,
   lookupDiscountReferences,
@@ -30,6 +32,7 @@ import {
   resendPaymentLink,
   updateInvoice,
   type DiscountApprovalListParams,
+  type RefundListParams,
   type InvoiceListParams,
   type QuoteInput,
 } from "@/modules/shared/billing/invoices/api"
@@ -56,6 +59,9 @@ export const invoiceKeys = {
   discountApprovals: () => [...invoiceKeys.all, "discount-approvals"] as const,
   discountApprovalList: (params: DiscountApprovalListParams) =>
     [...invoiceKeys.discountApprovals(), params] as const,
+  refunds: () => [...invoiceKeys.all, "refunds"] as const,
+  refundList: (params: RefundListParams) =>
+    [...invoiceKeys.refunds(), params] as const,
 }
 
 export function useInvoices(params: InvoiceListParams) {
@@ -281,6 +287,29 @@ export function useCollectInvoiceDue() {
     mutationFn: collectInvoiceDue,
     onSuccess: (record: Invoice) => {
       queryClient.setQueryData(invoiceKeys.detail(record.id), record)
+      queryClient.invalidateQueries({ queryKey: invoiceKeys.lists() })
+    },
+  })
+}
+
+/** Refund Only's list; refetched when a refund is paid here. */
+export function useRefunds(params: RefundListParams) {
+  return useQuery({
+    queryKey: invoiceKeys.refundList(params),
+    queryFn: () => listRefunds(params),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** The refunded bill replaces the cached one; the refund and invoice lists refetch. */
+export function useRefundInvoice() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: refundInvoice,
+    onSuccess: (record: Invoice) => {
+      queryClient.setQueryData(invoiceKeys.detail(record.id), record)
+      queryClient.invalidateQueries({ queryKey: invoiceKeys.refunds() })
       queryClient.invalidateQueries({ queryKey: invoiceKeys.lists() })
     },
   })

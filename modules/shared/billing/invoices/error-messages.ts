@@ -27,6 +27,8 @@ export const InvoiceErrorCode = {
   InvoiceNotFound: "INVOICE_NOT_FOUND",
   InvoiceCancelled: "INVOICE_CANCELLED",
   PaymentExceedsDue: "PAYMENT_EXCEEDS_DUE",
+  RefundExceedsDue: "REFUND_EXCEEDS_DUE",
+  NothingToRefund: "NOTHING_TO_REFUND",
 } as const
 
 /**
@@ -57,6 +59,12 @@ export function invoiceErrorText(error: unknown): string {
     return error.context.due_amount === 0
       ? "Nothing is due on this invoice."
       : `At most ${formatTaka(error.context.due_amount)} is due on this invoice.`
+  }
+  if (
+    hasErrorCode(error, InvoiceErrorCode.RefundExceedsDue) &&
+    typeof error.context.refund_due_amount === "number"
+  ) {
+    return `At most ${formatTaka(error.context.refund_due_amount)} may be refunded on this invoice.`
   }
   return errorMessage(error, invoiceErrorMessages)
 }
@@ -119,6 +127,10 @@ export const invoiceErrorMessages: Partial<Record<string, string>> = {
     "This invoice is cancelled, so it can't be changed.",
   [InvoiceErrorCode.PaymentExceedsDue]:
     "The payment can't be more than the due.",
+  [InvoiceErrorCode.RefundExceedsDue]:
+    "The refund can't be more than the refund due.",
+  [InvoiceErrorCode.NothingToRefund]:
+    "Nothing is to be refunded on this invoice.",
   INVALID_QUERY: "This list filter is not supported.",
   [ErrorCode.Forbidden]: "You don't have access to this bill.",
 }

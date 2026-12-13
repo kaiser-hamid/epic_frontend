@@ -198,8 +198,10 @@ export type Invoice = {
   online_payable_amount: number | null
   /** `amount` − `paid_amount`, never below 0; 0 on a cancelled bill. */
   due_amount: number
-  /** What the patient is owed back: everything paid on a cancelled bill (Order Cancel). */
+  /** What the patient is owed back: everything paid on a cancelled bill (Order Cancel), less refunds. */
   refund_due_amount: number
+  /** What Refund Only paid back; sent with `payments`. */
+  refunded_amount?: number
   payment_method: PaymentMethod
   payment_status: PaymentStatus
   /** The gateway's transaction number once an online payment arrived. */

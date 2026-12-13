@@ -23,6 +23,12 @@ export const SharedPermission = {
   BillingUpdate: "sh.billing.update",
   /** Due Collection: take a bill's due in cash. */
   BillingDueCollect: "sh.billing.due.collect",
+  /** Refund Only: pay back a bill's refund due in cash. */
+  BillingRefund: "sh.billing.refund",
+  /** Refunded list, Refund due tab: bills owing the patient money back. */
+  BillingRefundDueView: "sh.billing.refund.due.view",
+  /** Refunded list, Refunded tab: bills with a refund paid. */
+  BillingRefundDoneView: "sh.billing.refund.done.view",
   BillingDiscountApproveStaff: "sh.billing.discount.approve.staff",
   BillingDiscountApproveSisterConcern:
     "sh.billing.discount.approve.sister_concern",
@@ -44,6 +50,12 @@ export type SharedPermission =
   (typeof SharedPermission)[keyof typeof SharedPermission]
 
 /** Any one of these opens the cash in-charge's discount approvals (one per kind of approval). */
+/** The Refunded list opens for staff who may see either of its tabs. */
+export const refundListPermissions = [
+  SharedPermission.BillingRefundDueView,
+  SharedPermission.BillingRefundDoneView,
+] as const
+
 export const discountApprovalPermissions = [
   SharedPermission.BillingDiscountApproveStaff,
   SharedPermission.BillingDiscountApproveSisterConcern,

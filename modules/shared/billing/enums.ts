@@ -215,6 +215,8 @@ export type InvoiceChangeKind =
 export const BillingPaymentKind = {
   Initial: "initial",
   DueCollection: "due_collection",
+  /** Money paid back at the counter (Refund Only); its amount is positive and lowers the paid amount. */
+  Refund: "refund",
 } as const
 export type BillingPaymentKind =
   (typeof BillingPaymentKind)[keyof typeof BillingPaymentKind]
