@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { PlusIcon, ScanBarcodeIcon, XCircleIcon } from "lucide-react"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 import { FormProvider, useForm, useWatch, type Control } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -36,14 +36,15 @@ import { applyServerErrors } from "@/lib/form-errors"
 import { cn } from "@/lib/utils"
 import {
   BillingItemStatus,
+  BillingPaymentKind,
   BillingStatus,
   PaymentStatus,
 } from "@/modules/shared/billing/enums"
+import { printInvoiceChange } from "@/modules/shared/billing/exam-add/api"
 import {
   useAddedCollectionItems,
   useAddInvoiceItems,
   useItemAdditionQuote,
-  usePrintInvoiceChange,
 } from "@/modules/shared/billing/exam-add/queries"
 import {
   emptyExamAddValues,
@@ -87,7 +88,8 @@ const awaitingOnline: readonly PaymentStatus[] = [
  * discount, each with its amount after discount; the bill's lines show on the right. Cash only:
  * the paid amount follows the new due, and what is not paid stays due where the patient type
  * allows it. A discount that needs approval waits for the cash in-charge (Exam Add approvals).
- * Save prints the updated Customer Copy and the Lab / Non-Lab Copies of the new exams.
+ * Save & Print saves, then prints the updated Customer Copy and the Lab / Non-Lab Copies of the
+ * new exams.
  */
 export function ExamAddScreen() {
   const scanRef = useRef<HTMLInputElement>(null)
@@ -288,7 +290,6 @@ function ExamAddForm({
   })
   const collectionItems = useAddedCollectionItems()
   const addItems = useAddInvoiceItems()
-  const printChange = usePrintInvoiceChange()
   const { quote, shown } = useExamAddQuote(invoice.id, form.control)
   const paid = useWatch({ control: form.control, name: "paid_amount" })
   // Tests and services already on the bill are not offered again (needles and tubes may be).
@@ -335,28 +336,6 @@ function ExamAddForm({
     )
   }
 
-  function print(saved: Invoice) {
-    if (saved.added_change_id === undefined) {
-      return
-    }
-    printChange.mutate(
-      { invoiceId: saved.id, changeId: saved.added_change_id },
-      {
-        onSuccess: (blob) => {
-          void sendInvoiceToPrinter(blob, saved.invoice_no).then((printed) => {
-            if (printed) {
-              toast.success(`Bill ${saved.invoice_no} sent to the printer`)
-            }
-          })
-        },
-        onError: (error) =>
-          toast.error(`Exams added to ${saved.invoice_no} but not printed`, {
-            description: invoiceErrorText(error),
-          }),
-      }
-    )
-  }
-
   function onSubmit(values: ExamAddValues) {
     if (collectionItems.isPending || addItems.isPending) {
       return
@@ -372,7 +351,9 @@ function ExamAddForm({
       {
         onSuccess: (saved) => {
           toast.success(`Exams added to ${saved.invoice_no}`)
-          print(saved)
+          if (saved.added_change_id !== undefined) {
+            void printSavedChange(saved, saved.added_change_id)
+          }
           onSaved(saved)
         },
         onError: (error) => {
@@ -383,11 +364,6 @@ function ExamAddForm({
       }
     )
   }
-
-  const due =
-    shown === undefined || paid === undefined
-      ? undefined
-      : shown.bill.due_amount - paid * 100
 
   return (
     <FormProvider {...form}>
@@ -441,24 +417,23 @@ function ExamAddForm({
                 />
                 <TextControl name="reason" label="Reason (optional)" />
               </div>
-              <div className="flex flex-col gap-4">
-                <ExamAddTotals
-                  invoice={invoice}
-                  shown={shown}
-                  due={due}
-                  isFetching={quote.isFetching}
-                  isError={quote.isError}
-                />
-                <Button
-                  type="submit"
-                  className="self-end"
-                  disabled={addItems.isPending || collectionItems.isPending}
-                >
-                  {addItems.isPending ? <Spinner /> : null}
-                  Save
-                </Button>
-              </div>
+              <ExamAddTotals
+                invoice={invoice}
+                shown={shown}
+                paidNow={paid}
+                isFetching={quote.isFetching}
+                isError={quote.isError}
+              />
             </CardContent>
+            <div className="flex justify-end px-(--card-spacing)">
+              <Button
+                type="submit"
+                disabled={addItems.isPending || collectionItems.isPending}
+              >
+                {addItems.isPending ? <Spinner /> : null}
+                Save & Print
+              </Button>
+            </div>
           </Card>
           <InvoiceLines invoice={invoice} />
         </div>
@@ -468,57 +443,115 @@ function ExamAddForm({
 }
 
 /**
- * The new exams' amounts and the bill after the add, as the server prices them, plus what stays
- * due after the paid amount. The totals are never computed here.
+ * Prints what the add just saved hands over (the updated Customer Copy and the new exams' Lab /
+ * Non-Lab Copies, its original). Runs on its own, not as a mutation of the form, because the form
+ * starts again with the saved bill right away; a failure only toasts (the add is saved).
+ */
+async function printSavedChange(
+  saved: Invoice,
+  changeId: number
+): Promise<void> {
+  let blob: Blob
+  try {
+    blob = await printInvoiceChange({ invoiceId: saved.id, changeId })
+  } catch (error) {
+    toast.error(`Exams added to ${saved.invoice_no} but not printed`, {
+      description: invoiceErrorText(error),
+      duration: 15_000,
+    })
+    return
+  }
+  if (await sendInvoiceToPrinter(blob, saved.invoice_no)) {
+    toast.success(`Bill ${saved.invoice_no} sent to the printer`)
+  }
+}
+
+/**
+ * The bill after the add, as the server prices it: Total Item Amt and Total Invoice Amt (the
+ * payable), every payment already received (the initial one and each due collection), the Due
+ * Payment typed now for the new exams, any Cash Refund, Total Paid Amt (received − refunded + Due
+ * Payment), Total Discount and what stays Due. Due Payment, Total Paid Amt and Due follow the
+ * Paid amount as it is typed. The totals are never computed here; only the typed payment is added.
  */
 function ExamAddTotals({
   invoice,
   shown,
-  due,
+  paidNow,
   isFetching,
   isError,
 }: {
   invoice: Invoice
   shown: ItemAdditionQuote | undefined
-  due: number | undefined
+  /** Paid amount typed for the new exams, in taka. */
+  paidNow: number | undefined
   isFetching: boolean
   isError: boolean
 }) {
-  const isOwed = due !== undefined && due > 0
+  const payments = invoice.payments ?? []
+  const received = payments.filter(
+    (payment) => payment.kind !== BillingPaymentKind.Refund
+  )
+  const refunded = payments
+    .filter((payment) => payment.kind === BillingPaymentKind.Refund)
+    .reduce((sum, payment) => sum + payment.amount, 0)
+  const duePayment = (paidNow ?? 0) * 100
+  const invoiceAmount = shown?.bill.amount ?? invoice.amount
+  const totalPaid = invoice.paid_amount + duePayment
+  const due = Math.max(0, invoiceAmount - totalPaid)
+  const isOwed = due > 0
 
   return (
     <dl className="grid w-full min-w-64 grid-cols-[1fr_auto] gap-x-6 gap-y-1.5 self-start text-sm">
-      <dt className="text-muted-foreground">New exams</dt>
+      <dt className="text-muted-foreground">Total Item Amt</dt>
       <dd className="text-right">
-        <Money paisa={shown?.added.subtotal_amount ?? 0} />
+        <Money paisa={shown?.bill.subtotal_amount ?? invoice.subtotal_amount} />
+      </dd>
+      <dt className="flex items-center gap-2 font-medium">
+        Total Invoice Amt
+        {isFetching ? <Spinner className="size-3" /> : null}
+      </dt>
+      <dd className="text-right font-semibold">
+        <Money paisa={invoiceAmount} />
+      </dd>
+      {received.map((payment) => (
+        <Fragment key={payment.id}>
+          <dt className="text-muted-foreground">
+            {payment.kind === BillingPaymentKind.Initial
+              ? "Initial Payment"
+              : payment.label}
+          </dt>
+          <dd className="text-right">
+            <Money paisa={payment.amount} />
+          </dd>
+        </Fragment>
+      ))}
+      <dt className="text-muted-foreground">Due Payment</dt>
+      <dd className="text-right">
+        <Money paisa={duePayment} />
+      </dd>
+      <dt className="text-muted-foreground">Cash Refund</dt>
+      <dd className="text-right">
+        {refunded > 0 ? "− " : ""}
+        <Money paisa={refunded} />
+      </dd>
+      <dt className="border-t pt-1.5 font-medium">Total Paid Amt</dt>
+      <dd className="border-t pt-1.5 text-right font-semibold">
+        <Money paisa={totalPaid} />
       </dd>
       <dt className="text-muted-foreground">
-        Discount
-        {shown?.discount_name ? ` (${shown.discount_name})` : ""}
+        Total Discount
         {shown?.requires_approval ? " (Pending Approval)" : ""}
       </dt>
       <dd className="text-right">
-        − <Money paisa={shown?.added.discount_amount ?? 0} />
-      </dd>
-      <dt className="border-t pt-1.5 text-muted-foreground">Bill payable</dt>
-      <dd className="border-t pt-1.5 text-right">
-        <Money paisa={invoice.amount} /> →{" "}
-        <span className="font-semibold">
-          <Money paisa={shown?.bill.amount ?? invoice.amount} />
-        </span>
-      </dd>
-      <dt className="text-muted-foreground">Paid so far</dt>
-      <dd className="text-right">
-        <Money paisa={invoice.paid_amount} />
+        <Money paisa={shown?.bill.discount_amount ?? invoice.discount_amount} />
       </dd>
       <dt
         className={cn(
-          "flex items-center gap-2 border-t pt-1.5 font-medium",
+          "border-t pt-1.5 font-medium",
           isOwed && "text-destructive"
         )}
       >
         Due
-        {isFetching ? <Spinner className="size-3" /> : null}
       </dt>
       <dd
         className={cn(
@@ -526,7 +559,7 @@ function ExamAddTotals({
           isOwed && "text-destructive"
         )}
       >
-        <Money paisa={due ?? 0} />
+        <Money paisa={due} />
       </dd>
       {shown && !shown.allows_due ? (
         <dd className="col-span-2 text-xs text-muted-foreground">

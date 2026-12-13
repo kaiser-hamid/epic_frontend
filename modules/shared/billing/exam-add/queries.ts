@@ -13,7 +13,6 @@ import {
   approveItemAddition,
   getAddedCollectionItems,
   listItemAdditionApprovals,
-  printInvoiceChange,
   quoteItemAddition,
   rejectItemAddition,
   type ItemAdditionApprovalListParams,
@@ -59,10 +58,6 @@ export function useAddInvoiceItems() {
       queryClient.invalidateQueries({ queryKey: itemAdditionKeys.approvals() })
     },
   })
-}
-
-export function usePrintInvoiceChange() {
-  return useMutation({ mutationFn: printInvoiceChange })
 }
 
 export function useItemAdditionApprovals(
