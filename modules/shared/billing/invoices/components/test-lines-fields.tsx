@@ -49,6 +49,9 @@ type TestLine = TestLineValues
 /** Any form whose test lines sit at `items` (New Bill Entry, Exam Add). */
 type LinesFormValues = { items: TestLineValues[] }
 
+/** An item already on the bill, kept out of the Item ID search. */
+export type BilledItem = { id: number; code: string; name: string }
+
 /** One test line as the server's quote prices it. */
 export type QuotedLine = {
   test_item_id: number
@@ -102,10 +105,13 @@ export function TestLinesFields({
   actions,
   quote,
   showNetAmount = false,
+  billedItems = [],
 }: {
   actions?: React.ReactNode
   quote: LinesQuote | undefined
   showNetAmount?: boolean
+  /** Items already on the bill (Exam Add): never offered again. */
+  billedItems?: readonly BilledItem[]
 }) {
   const { control, formState } = useFormContext<LinesFormValues>()
   const items = useFieldArray({ control, name: "items" })
@@ -159,6 +165,7 @@ export function TestLinesFields({
               index={index}
               // Tests on the other rows are not offered again; this row's own may stay.
               otherLines={lines.filter((_, other) => other !== index)}
+              billedItems={billedItems}
               discount={lineDiscount(quotedLines, lines[index]?.test_item_id)}
               deliveryAt={quotedLine(lines[index]?.test_item_id)?.delivery_at}
               netAmount={
@@ -219,18 +226,28 @@ function testItemOption(item: TestItem) {
 
 /** The term also matches a test already on the form, so the empty list means "all added". */
 function matchesPicked(lines: Partial<TestLine>[], search: string): boolean {
+  return matchesItem(
+    lines.flatMap(({ item }) => (item === undefined ? [] : [item])),
+    search
+  )
+}
+
+function matchesItem(
+  items: readonly { code: string; name: string }[],
+  search: string
+): boolean {
   const term = search.toLowerCase()
-  return lines.some(
-    ({ item }) =>
-      item !== undefined &&
-      (item.code.toLowerCase().includes(term) ||
-        item.name.toLowerCase().includes(term))
+  return items.some(
+    (item) =>
+      item.code.toLowerCase().includes(term) ||
+      item.name.toLowerCase().includes(term)
   )
 }
 
 function TestLineRow({
   index,
   otherLines,
+  billedItems,
   discount,
   deliveryAt,
   netAmount,
@@ -241,6 +258,7 @@ function TestLineRow({
 }: {
   index: number
   otherLines: Partial<TestLine>[]
+  billedItems: readonly BilledItem[]
   /**
    * From the server's quote; shown only, the Amount stays the catalog rate. Undefined (a dash)
    * until quoted, and when the line has no discount.
@@ -270,12 +288,12 @@ function TestLineRow({
   // Item ID searches code and name: Enter runs it for the typed text.
   const [code, setCode] = useState(item?.code ?? "")
   const [search, setSearch] = useState("")
-  const lookup = useTestItemLookup(
-    search,
-    otherLines.flatMap(({ test_item_id }) =>
+  const lookup = useTestItemLookup(search, [
+    ...otherLines.flatMap(({ test_item_id }) =>
       test_item_id === undefined ? [] : [test_item_id]
-    )
-  )
+    ),
+    ...billedItems.map(({ id }) => id),
+  ])
   const nameId = `items.${index}.item.name`
   const amount = lineAmount(line)
   const rowLabel = `Test ${index + 1}`
@@ -294,7 +312,9 @@ function TestLineRow({
     listClassName: "w-96",
     emptyText: matchesPicked(otherLines, search)
       ? "All matching tests are already added."
-      : "No data found.",
+      : matchesItem(billedItems, search)
+        ? "All matching tests are already on this invoice."
+        : "No data found.",
     onSelect: pick,
   }
 

@@ -68,7 +68,11 @@ import {
   invoiceErrorText,
 } from "@/modules/shared/billing/invoices/error-messages"
 import { useFindInvoiceByNumber } from "@/modules/shared/billing/invoices/queries"
-import type { Invoice } from "@/modules/shared/billing/invoices/types"
+import { TestItemKind } from "@/modules/shared/test-catalog/enums"
+import type {
+  Invoice,
+  InvoiceItem,
+} from "@/modules/shared/billing/invoices/types"
 
 /** An online bill still waiting for its link payment takes no exam until it is paid or expired. */
 const awaitingOnline: readonly PaymentStatus[] = [
@@ -136,38 +140,37 @@ export function ExamAddScreen() {
         </Card>
       ) : (
         <>
-          <div className="grid items-start gap-4 xl:grid-cols-[1fr_24rem]">
-            {invoice.status === BillingStatus.Cancelled ? (
-              <BlockedAlert
-                title="This invoice is cancelled, so no exam can be added"
-                description={
-                  invoice.cancellation ? (
-                    <>
-                      Cancelled{" "}
-                      <DateTime value={invoice.cancellation.cancelled_at} />:{" "}
-                      {invoice.cancellation.reason}
-                    </>
-                  ) : null
-                }
-              />
-            ) : awaitingOnline.includes(invoice.payment_status) ? (
-              <BlockedAlert
-                title="This invoice is waiting for its online payment"
-                description="Add exams once the payment link is paid or has expired."
-              />
-            ) : (
-              <ExamAddForm
-                key={formKey}
-                invoice={invoice}
-                onSaved={(saved) => {
-                  load(saved)
-                  scanRef.current?.focus()
-                  scanRef.current?.select()
-                }}
-              />
-            )}
-            <InvoiceLines invoice={invoice} />
-          </div>
+          {invoice.status === BillingStatus.Cancelled ? (
+            <BlockedAlert
+              title="This invoice is cancelled, so no exam can be added"
+              invoice={invoice}
+              description={
+                invoice.cancellation ? (
+                  <>
+                    Cancelled{" "}
+                    <DateTime value={invoice.cancellation.cancelled_at} />:{" "}
+                    {invoice.cancellation.reason}
+                  </>
+                ) : null
+              }
+            />
+          ) : awaitingOnline.includes(invoice.payment_status) ? (
+            <BlockedAlert
+              title="This invoice is waiting for its online payment"
+              invoice={invoice}
+              description="Add exams once the payment link is paid or has expired."
+            />
+          ) : (
+            <ExamAddForm
+              key={formKey}
+              invoice={invoice}
+              onSaved={(saved) => {
+                load(saved)
+                scanRef.current?.focus()
+                scanRef.current?.select()
+              }}
+            />
+          )}
           <InvoiceChangeHistory
             changes={invoice.changes ?? []}
             invoice={invoice}
@@ -181,27 +184,39 @@ export function ExamAddScreen() {
 function BlockedAlert({
   title,
   description,
+  invoice,
 }: {
   title: string
   description: React.ReactNode
+  invoice: Invoice
 }) {
   return (
-    <Alert variant="destructive">
-      <XCircleIcon />
-      <AlertTitle>{title}</AlertTitle>
-      {description ? <AlertDescription>{description}</AlertDescription> : null}
-    </Alert>
+    <>
+      <Alert variant="destructive">
+        <XCircleIcon />
+        <AlertTitle>{title}</AlertTitle>
+        {description ? (
+          <AlertDescription>{description}</AlertDescription>
+        ) : null}
+      </Alert>
+      <InvoiceLines invoice={invoice} />
+    </>
   )
 }
 
-/** The bill's active lines (cancelled ones left out); refreshed after each add. */
-function InvoiceLines({ invoice }: { invoice: Invoice }) {
-  const items = (invoice.items ?? []).filter(
+/** The bill's active lines: cancelled ones are left out. */
+function activeLines(invoice: Invoice): InvoiceItem[] {
+  return (invoice.items ?? []).filter(
     (item) => item.status !== BillingItemStatus.Cancelled
   )
+}
+
+/** The bill's active lines; refreshed after each add. */
+function InvoiceLines({ invoice }: { invoice: Invoice }) {
+  const items = activeLines(invoice)
 
   return (
-    <Card className="xl:sticky xl:top-4">
+    <Card>
       <CardHeader>
         <CardTitle>On this invoice</CardTitle>
       </CardHeader>
@@ -276,6 +291,18 @@ function ExamAddForm({
   const printChange = usePrintInvoiceChange()
   const { quote, shown } = useExamAddQuote(invoice.id, form.control)
   const paid = useWatch({ control: form.control, name: "paid_amount" })
+  // Tests and services already on the bill are not offered again (needles and tubes may be).
+  const billedItems = activeLines(invoice).flatMap((item) =>
+    item.kind === TestItemKind.Consumable
+      ? []
+      : [
+          {
+            id: item.test_item_id,
+            code: item.code ?? "",
+            name: item.catalog_name ?? item.name ?? "",
+          },
+        ]
+  )
 
   function addVacuette() {
     const items = billedLines(
@@ -376,6 +403,7 @@ function ExamAddForm({
             <TestLinesFields
               quote={shown}
               showNetAmount
+              billedItems={billedItems}
               actions={
                 <Button
                   type="button"
@@ -396,40 +424,43 @@ function ExamAddForm({
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Payment</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-6 lg:grid-cols-[1fr_auto]">
-            <div className="flex flex-col gap-4">
-              <PaymentFields
-                payable={
-                  shown === undefined
-                    ? undefined
-                    : Math.floor(shown.bill.due_amount / 100)
-                }
-                onlineDisabled
-              />
-              <TextControl name="reason" label="Reason (optional)" />
-            </div>
-            <ExamAddTotals
-              invoice={invoice}
-              shown={shown}
-              due={due}
-              isFetching={quote.isFetching}
-              isError={quote.isError}
-            />
-          </CardContent>
-        </Card>
-
-        <div className="flex justify-end">
-          <Button
-            type="submit"
-            disabled={addItems.isPending || collectionItems.isPending}
-          >
-            {addItems.isPending ? <Spinner /> : null}
-            Save
-          </Button>
+        <div className="grid items-start gap-4 xl:grid-cols-[1fr_24rem]">
+          <Card>
+            <CardHeader>
+              <CardTitle>Payment</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-6 lg:grid-cols-[1fr_auto]">
+              <div className="flex flex-col gap-4">
+                <PaymentFields
+                  payable={
+                    shown === undefined
+                      ? undefined
+                      : Math.floor(shown.bill.due_amount / 100)
+                  }
+                  onlineDisabled
+                />
+                <TextControl name="reason" label="Reason (optional)" />
+              </div>
+              <div className="flex flex-col gap-4">
+                <ExamAddTotals
+                  invoice={invoice}
+                  shown={shown}
+                  due={due}
+                  isFetching={quote.isFetching}
+                  isError={quote.isError}
+                />
+                <Button
+                  type="submit"
+                  className="self-end"
+                  disabled={addItems.isPending || collectionItems.isPending}
+                >
+                  {addItems.isPending ? <Spinner /> : null}
+                  Save
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+          <InvoiceLines invoice={invoice} />
         </div>
       </Form>
     </FormProvider>
