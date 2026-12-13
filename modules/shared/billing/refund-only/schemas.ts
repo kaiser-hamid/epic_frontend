@@ -1,20 +1,15 @@
 import { z } from "zod"
 
-import { text, wholeNumber } from "@/lib/form-schemas"
-import { MAX_TAKA } from "@/modules/shared/billing/invoices/schemas"
+import { text } from "@/lib/form-schemas"
 
 /**
- * Refund Only: the cash paid back (whole taka; at most the refund due, which the server checks)
- * and the required reason.
+ * Refund Only: the whole refund due is paid back (not editable), so the form holds only the
+ * optional reason.
  */
 export const refundSchema = z.object({
-  amount: wholeNumber(1, MAX_TAKA),
-  reason: text(500).min(3, "Enter a reason (at least 3 characters)."),
+  reason: text(500),
 })
 
 export type RefundValues = z.infer<typeof refundSchema>
 
-/** The form for a bill: the whole refund due offered. */
-export function refundValues(refundDueAmount: number): RefundValues {
-  return { amount: Math.floor(refundDueAmount / 100), reason: "" }
-}
+export const refundValues: RefundValues = { reason: "" }

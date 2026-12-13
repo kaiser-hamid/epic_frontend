@@ -582,9 +582,9 @@ export type RefundInvoiceInput = {
 }
 
 /**
- * Refund Only: pays back `amount` (1 paisa up to the refund due) in cash with a reason, and returns
- * the bill with its payments (the refund is the last). `REFUND_EXCEEDS_DUE` (with
- * `refund_due_amount`) beyond the refund due, `NOTHING_TO_REFUND` when nothing is owed back; needs
+ * Refund Only: pays back `amount`, the whole refund due as the screen showed it, in cash with an
+ * optional reason, and returns the bill with its payments (the refund is the last).
+ * `REFUND_AMOUNT_MISMATCH` (with `refund_due_amount`) when the refund due changed meanwhile, `NOTHING_TO_REFUND` when nothing is owed back; needs
  * `sh.billing.refund`. Its receipt prints through `printInvoicePayment`.
  */
 export async function refundInvoice({
@@ -595,7 +595,7 @@ export async function refundInvoice({
 }: RefundInvoiceInput): Promise<Invoice> {
   const response = await apiClient.post<ResourceResponse<Invoice>>(
     `${basePath}/invoices/${id}/refunds`,
-    { idempotency_key: idempotencyKey, amount, reason: reason.trim() }
+    { idempotency_key: idempotencyKey, amount, reason: emptyToNull(reason) }
   )
   return response.data.data
 }

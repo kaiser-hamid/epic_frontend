@@ -9,11 +9,11 @@ import {
 } from "lucide-react"
 import { parseAsString, useQueryState } from "nuqs"
 import { useEffect, useRef, useState } from "react"
-import { FormProvider, useForm, useWatch } from "react-hook-form"
+import { FormProvider, useForm } from "react-hook-form"
 import { toast } from "sonner"
 
 import { Form } from "@/components/form"
-import { NumberControl, TextControl } from "@/components/form-controls"
+import { TextControl } from "@/components/form-controls"
 import { Money } from "@/components/money"
 import { ScanLookupBox } from "@/components/scan-lookup-box"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -43,7 +43,6 @@ import {
   useFindInvoiceByNumber,
   useRefundInvoice,
 } from "@/modules/shared/billing/invoices/queries"
-import { MAX_TAKA } from "@/modules/shared/billing/invoices/schemas"
 import type { Invoice } from "@/modules/shared/billing/invoices/types"
 import {
   refundSchema,
@@ -54,8 +53,8 @@ import {
 /**
  * Billing > Refund Only: scan or type an invoice no and press Enter (or come from the Refunded list,
  * which opens `?invoice_no=`); the bill opens with its payments and its refund due, and the refund
- * (all or part) is paid in cash with a reason. A search that finds no bill, or a bill with nothing
- * to refund, shows only its warning. Save also prints the updated Customer Copy as the
+ * (always the whole of it, not editable) is paid in cash, with an optional reason. A search that finds no bill, or a bill with nothing
+ * to refund, shows only its warning. Refund Cash also prints the updated Customer Copy as the
  * refund's receipt (the original). It never cancels anything: Order Cancel does.
  * The left 5/8 holds the form; the right 3/8 shows the bill's latest Customer Copy (A5 PDF).
  */
@@ -239,17 +238,16 @@ function RefundForm({
   const [idempotencyKey] = useState(() => crypto.randomUUID())
   const form = useForm<RefundValues>({
     resolver: zodResolver(refundSchema),
-    defaultValues: refundValues(invoice.refund_due_amount),
+    defaultValues: refundValues,
   })
-  const amount = useWatch({ control: form.control, name: "amount" })
-  const refundDue = Math.floor(invoice.refund_due_amount / 100)
 
   function onSubmit(values: RefundValues) {
     refund.mutate(
       {
         id: invoice.id,
         idempotencyKey,
-        amount: values.amount * 100,
+        // The whole refund due, as shown; the server refuses it if it changed meanwhile.
+        amount: invoice.refund_due_amount,
         reason: values.reason,
       },
       {
@@ -276,41 +274,29 @@ function RefundForm({
       >
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center justify-between gap-2">
-              Pay refund (cash)
-              <span className="text-sm font-normal text-muted-foreground">
-                Refund due <Money paisa={invoice.refund_due_amount} />
-              </span>
-            </CardTitle>
+            <CardTitle>Pay refund (cash)</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="flex flex-col gap-1">
-                <NumberControl
-                  name="amount"
-                  label="Refund"
-                  required
-                  max={MAX_TAKA}
-                />
-                {amount !== undefined && amount > refundDue ? (
-                  <FieldDescription className="text-destructive">
-                    More than the refund due (
-                    <Money paisa={invoice.refund_due_amount} />
-                    ).
-                  </FieldDescription>
-                ) : null}
+              <div className="flex flex-col gap-2">
+                <span className="text-sm font-medium">Refund amount</span>
+                <span className="text-2xl font-semibold tabular-nums">
+                  <Money paisa={invoice.refund_due_amount} />
+                </span>
+                <FieldDescription>
+                  The whole refund due, in cash.
+                </FieldDescription>
               </div>
               <TextControl
                 name="reason"
-                label="Reason"
-                required
+                label="Reason (optional)"
                 className="sm:col-span-2"
               />
             </div>
             <div className="flex justify-end">
               <Button type="submit" disabled={busy}>
                 {busy ? <Spinner /> : null}
-                Save
+                Refund Cash
               </Button>
             </div>
           </CardContent>

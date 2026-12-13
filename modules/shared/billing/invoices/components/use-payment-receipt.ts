@@ -9,7 +9,8 @@ import type { Invoice } from "@/modules/shared/billing/invoices/types"
 
 /**
  * Logs and prints a just-saved payment's or refund's receipt (the bill's updated Customer Copy,
- * its original) on the report printer (Due Collection, Refund Only).
+ * its original) on the report printer (Due Collection, Refund Only). Allowed to whoever took the
+ * payment, even without the print permission; if the print service fails, the PDF opens in a tab.
  */
 export function usePaymentReceipt(invoice: Invoice | null) {
   const printPayment = usePrintInvoicePayment()
