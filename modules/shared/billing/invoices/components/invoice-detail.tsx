@@ -34,6 +34,10 @@ import {
   PaymentStatus,
 } from "@/modules/shared/billing/enums"
 import { DiscountApprovalBadge } from "@/modules/shared/billing/invoices/components/discount-approval-badge"
+import {
+  CancelledLineBadge,
+  cancelledLineClass,
+} from "@/modules/shared/billing/invoices/components/cancelled-line-badge"
 import { InvoiceCancelButton } from "@/modules/shared/billing/invoices/components/invoice-cancel-button"
 import { InvoicePaymentFollowUp } from "@/modules/shared/billing/invoices/components/invoice-payment-follow-up"
 import { InvoicePrintButtons } from "@/modules/shared/billing/invoices/components/invoice-print-actions"
@@ -254,12 +258,17 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
             </TableHeader>
             <TableBody>
               {(record.items ?? []).map((item, index) => (
-                <TableRow key={item.id}>
+                <TableRow key={item.id} className={cancelledLineClass(item)}>
                   <TableCell className="text-muted-foreground tabular-nums">
                     {index + 1}
                   </TableCell>
                   <TableCell>{item.code}</TableCell>
-                  <TableCell>{item.name}</TableCell>
+                  <TableCell>
+                    <span className="flex flex-wrap items-center gap-2">
+                      {item.name}
+                      <CancelledLineBadge item={item} />
+                    </span>
+                  </TableCell>
                   <TableCell className="text-right tabular-nums">
                     {item.quantity}
                   </TableCell>

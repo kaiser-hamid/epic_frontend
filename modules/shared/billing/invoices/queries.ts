@@ -10,6 +10,7 @@ import {
 import {
   approveInvoiceDiscount,
   cancelInvoice,
+  cancelInvoiceItems,
   collectInvoiceDue,
   createInvoice,
   findInvoiceByNumber,
@@ -228,6 +229,19 @@ export function useCancelInvoice() {
     onError: (_error, { id }) => {
       queryClient.invalidateQueries({ queryKey: invoiceKeys.detail(id) })
       queryClient.invalidateQueries({ queryKey: invoiceKeys.lists() })
+    },
+  })
+}
+
+export function useCancelInvoiceItems() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: cancelInvoiceItems,
+    onSuccess: (record: Invoice) => {
+      queryClient.setQueryData(invoiceKeys.detail(record.id), record)
+      queryClient.invalidateQueries({ queryKey: invoiceKeys.lists() })
+      queryClient.invalidateQueries({ queryKey: invoiceKeys.refunds() })
     },
   })
 }

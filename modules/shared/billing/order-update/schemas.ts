@@ -2,7 +2,11 @@ import { z } from "zod"
 
 import { text } from "@/lib/form-schemas"
 import type { UpdateInvoiceInput } from "@/modules/shared/billing/invoices/api"
-import type { Invoice } from "@/modules/shared/billing/invoices/types"
+import { BillingItemStatus } from "@/modules/shared/billing/enums"
+import type {
+  Invoice,
+  InvoiceItem,
+} from "@/modules/shared/billing/invoices/types"
 import { TestItemKind } from "@/modules/shared/test-catalog/enums"
 
 /**
@@ -18,9 +22,15 @@ export const orderUpdateSchema = z.object({
 
 export type OrderUpdateValues = z.infer<typeof orderUpdateSchema>
 
-/** Exam and service lines take a display name; needles, tubes and urgent charges don't. */
-export function takesProxyName(kind: TestItemKind): boolean {
-  return kind === TestItemKind.Exam || kind === TestItemKind.Service
+/**
+ * Active exam and service lines take a display name; needles, tubes, urgent charges and lines
+ * Exam Cancel took off don't.
+ */
+export function takesProxyName(item: InvoiceItem): boolean {
+  return (
+    item.status === BillingItemStatus.Active &&
+    (item.kind === TestItemKind.Exam || item.kind === TestItemKind.Service)
+  )
 }
 
 /** The form as the bill stands now; the reason always starts empty. */
@@ -29,7 +39,7 @@ export function orderUpdateValues(invoice: Invoice): OrderUpdateValues {
     remarks: invoice.remarks ?? "",
     referred_by_staff_id: invoice.referral?.referred_by_staff?.id,
     items: (invoice.items ?? [])
-      .filter((item) => takesProxyName(item.kind))
+      .filter(takesProxyName)
       .map((item) => ({ id: item.id, proxy_name: item.proxy_name ?? "" })),
     reason: "",
   }

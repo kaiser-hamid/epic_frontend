@@ -162,9 +162,7 @@ function OrderUpdateForm({
     resolver: zodResolver(orderUpdateSchema),
     defaultValues: orderUpdateValues(invoice),
   })
-  const lines = (invoice.items ?? []).filter((item) =>
-    takesProxyName(item.kind)
-  )
+  const lines = (invoice.items ?? []).filter(takesProxyName)
 
   function onSubmit(values: OrderUpdateValues) {
     const changes = orderUpdateChanges(invoice, values)

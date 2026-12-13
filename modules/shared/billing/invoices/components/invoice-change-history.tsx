@@ -12,7 +12,7 @@ import type {
 } from "@/modules/shared/billing/invoices/types"
 
 /**
- * A bill's post-order changes, newest first (Order Update, Order Cancel): what each changed, who
+ * A bill's post-order changes, newest first (Order Update, Order Cancel, Exam Cancel): what each changed, who
  * made it, when and why.
  */
 export function InvoiceChangeHistory({
@@ -75,6 +75,23 @@ function changeLines(change: InvoiceChange, invoice: Invoice): string[] {
 
   if (change.kind === InvoiceChangeKind.OrderCancelled) {
     lines.push("Whole order cancelled")
+    if (after.refund_due_amount) {
+      lines.push(`Refund due: ${formatTaka(after.refund_due_amount)}`)
+    }
+    return lines
+  }
+
+  if (change.kind === InvoiceChangeKind.ItemsCancelled) {
+    for (const item of after.cancelled_items ?? []) {
+      lines.push(
+        `Cancelled ${item.code} ${item.name} (${formatTaka(item.net_amount)})`
+      )
+    }
+    if (before.amount !== undefined && after.amount !== undefined) {
+      lines.push(
+        `Payable: ${formatTaka(before.amount)} → ${formatTaka(after.amount)}`
+      )
+    }
     if (after.refund_due_amount) {
       lines.push(`Refund due: ${formatTaka(after.refund_due_amount)}`)
     }

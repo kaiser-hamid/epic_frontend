@@ -1,4 +1,5 @@
 import type {
+  BillingItemStatus,
   BillingStatus,
   DeliveryStatus,
   DiscountApproval,
@@ -102,6 +103,10 @@ export type InvoiceItem = {
   discount_percent: number | null
   discount_amount: number
   net_amount: number
+  /** `cancelled` once Exam Cancel took the line off; it stays listed, out of the totals. */
+  status: BillingItemStatus
+  /** When and why the line was cancelled; null on an active line. */
+  cancellation: { cancelled_at: string; reason: string | null } | null
 }
 
 type ReferralDoctor = { id: number; name: string } & Record<string, unknown>
@@ -137,8 +142,20 @@ export type InvoiceChangeValues = {
   items?: { id: number; catalog_name: string; proxy_name: string | null }[]
   /** Order Cancel: `active` → `cancelled`. */
   status?: BillingStatus
-  /** Order Cancel: what the patient is owed back, before and after. */
+  /** Order Cancel, Exam Cancel: what the patient is owed back, before and after. */
   refund_due_amount?: number
+  /** Exam Cancel: the bill's totals and due, before and after. */
+  subtotal_amount?: number
+  discount_amount?: number
+  amount?: number
+  due_amount?: number
+  /** Exam Cancel (`new` only): the lines taken off, with the net each had. */
+  cancelled_items?: {
+    id: number
+    code: string
+    name: string
+    net_amount: number
+  }[]
 }
 
 /**
@@ -175,6 +192,11 @@ export type Invoice = {
   branch_id: number
   test_types?: TestType[]
   status: BillingStatus
+  /**
+   * Test types with a test already taken (a Blood Bank case open): their lines can't be cancelled.
+   * Sent for an active single bill; null otherwise.
+   */
+  taken_test_types?: TestType[] | null
   /** Null unless the bill was cancelled. */
   cancellation: InvoiceCancellation | null
   patient_type: { value: PatientType; label: string }

@@ -5,6 +5,17 @@ export const BillingStatus = {
 } as const
 export type BillingStatus = (typeof BillingStatus)[keyof typeof BillingStatus]
 
+/**
+ * Mirrors the backend `Modules\Shared\Billing\Enums\BillingItemStatus`: a bill line Exam Cancel
+ * took off is `cancelled` (kept on the bill, out of its totals).
+ */
+export const BillingItemStatus = {
+  Active: "active",
+  Cancelled: "cancelled",
+} as const
+export type BillingItemStatus =
+  (typeof BillingItemStatus)[keyof typeof BillingItemStatus]
+
 export const billingStatusLabels: Record<BillingStatus, string> = {
   active: "Active",
   cancelled: "Cancelled",
@@ -204,6 +215,7 @@ export const deliveryStatusLabels: Record<DeliveryStatus, string> = {
 export const InvoiceChangeKind = {
   OrderUpdated: "order_updated",
   OrderCancelled: "order_cancelled",
+  ItemsCancelled: "items_cancelled",
 } as const
 export type InvoiceChangeKind =
   (typeof InvoiceChangeKind)[keyof typeof InvoiceChangeKind]

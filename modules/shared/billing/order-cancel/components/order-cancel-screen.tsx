@@ -24,6 +24,10 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { BillingStatus, InvoiceAction } from "@/modules/shared/billing/enums"
+import {
+  CancelledLineBadge,
+  cancelledLineClass,
+} from "@/modules/shared/billing/invoices/components/cancelled-line-badge"
 import { InvoiceCancelButton } from "@/modules/shared/billing/invoices/components/invoice-cancel-button"
 import { CustomerCopyPreview } from "@/modules/shared/billing/invoices/components/customer-copy-preview"
 import { InvoiceChangeHistory } from "@/modules/shared/billing/invoices/components/invoice-change-history"
@@ -201,12 +205,17 @@ function ExamList({ invoice }: { invoice: Invoice }) {
           </TableHeader>
           <TableBody>
             {lines.map((item, index) => (
-              <TableRow key={item.id}>
+              <TableRow key={item.id} className={cancelledLineClass(item)}>
                 <TableCell className="text-muted-foreground tabular-nums">
                   {index + 1}
                 </TableCell>
                 <TableCell>{item.code}</TableCell>
-                <TableCell>{item.name}</TableCell>
+                <TableCell>
+                  <span className="flex flex-wrap items-center gap-2">
+                    {item.name}
+                    <CancelledLineBadge item={item} />
+                  </span>
+                </TableCell>
                 <TableCell>{item.department_name ?? "—"}</TableCell>
                 <TableCell className="text-right tabular-nums">
                   {item.quantity}

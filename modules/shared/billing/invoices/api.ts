@@ -378,6 +378,32 @@ export async function cancelInvoice({
   return response.data.data
 }
 
+export type CancelInvoiceItemsInput = {
+  id: number
+  itemIds: number[]
+  reason: string
+}
+
+/**
+ * Exam Cancel: takes lines off an issued bill with a reason and reprices it (each remaining line
+ * keeps its discount). The cancel lowers the due first; what was paid past the new payable becomes
+ * refund due. `APPROVAL_PENDING`, `ONLINE_PAYMENT_PENDING`, `INVOICE_TEST_TAKEN`,
+ * `USE_ORDER_CANCEL` (nothing but needles, tubes or the urgent item left) and
+ * `URGENT_DELIVERY_MISMATCH` refuse it. Returns the bill with its `changes` and `payments`. Needs
+ * `sh.billing.item.cancel`.
+ */
+export async function cancelInvoiceItems({
+  id,
+  itemIds,
+  reason,
+}: CancelInvoiceItemsInput): Promise<Invoice> {
+  const response = await apiClient.post<ResourceResponse<Invoice>>(
+    `${basePath}/invoices/${id}/items/cancel`,
+    { item_ids: itemIds, reason: reason.trim() }
+  )
+  return response.data.data
+}
+
 export type PrintInvoiceInput = { id: number; reprintReason?: string }
 
 /**

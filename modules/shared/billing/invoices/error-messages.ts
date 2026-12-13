@@ -29,6 +29,9 @@ export const InvoiceErrorCode = {
   PaymentExceedsDue: "PAYMENT_EXCEEDS_DUE",
   RefundAmountMismatch: "REFUND_AMOUNT_MISMATCH",
   NothingToRefund: "NOTHING_TO_REFUND",
+  ApprovalPending: "APPROVAL_PENDING",
+  OnlinePaymentPending: "ONLINE_PAYMENT_PENDING",
+  UseOrderCancel: "USE_ORDER_CANCEL",
 } as const
 
 /**
@@ -131,6 +134,12 @@ export const invoiceErrorMessages: Partial<Record<string, string>> = {
     "The refund due on this invoice changed; search it again.",
   [InvoiceErrorCode.NothingToRefund]:
     "Nothing is to be refunded on this invoice.",
+  [InvoiceErrorCode.ApprovalPending]:
+    "The discount on this invoice waits for approval; approve or reject it first.",
+  [InvoiceErrorCode.OnlinePaymentPending]:
+    "This online invoice still waits for its link payment, so it can't be changed yet.",
+  [InvoiceErrorCode.UseOrderCancel]:
+    "This would cancel every test on the invoice; use Order Cancel instead.",
   INVALID_QUERY: "This list filter is not supported.",
   [ErrorCode.Forbidden]: "You don't have access to this bill.",
 }
