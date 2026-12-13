@@ -1,7 +1,7 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { HistoryIcon, ScanBarcodeIcon, XCircleIcon } from "lucide-react"
+import { ScanBarcodeIcon, XCircleIcon } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Controller, FormProvider, useForm } from "react-hook-form"
 import { toast } from "sonner"
@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/table"
 import { applyServerErrors } from "@/lib/form-errors"
 import { BillingStatus } from "@/modules/shared/billing/enums"
+import { InvoiceChangeHistory } from "@/modules/shared/billing/invoices/components/invoice-change-history"
 import { InvoiceSummary } from "@/modules/shared/billing/invoices/components/invoice-summary"
 import { StaffFields } from "@/modules/shared/billing/invoices/components/invoice-referral-fields"
 import {
@@ -43,10 +44,7 @@ import {
   useFindInvoiceByNumber,
   useUpdateInvoice,
 } from "@/modules/shared/billing/invoices/queries"
-import type {
-  Invoice,
-  InvoiceChange,
-} from "@/modules/shared/billing/invoices/types"
+import type { Invoice } from "@/modules/shared/billing/invoices/types"
 import {
   orderUpdateChanges,
   orderUpdateSchema,
@@ -125,7 +123,10 @@ export function OrderUpdateScreen() {
               }}
             />
           )}
-          <ChangeHistory changes={invoice.changes ?? []} invoice={invoice} />
+          <InvoiceChangeHistory
+            changes={invoice.changes ?? []}
+            invoice={invoice}
+          />
         </>
       )}
     </div>
@@ -281,85 +282,4 @@ function OrderUpdateForm({
       </Form>
     </FormProvider>
   )
-}
-
-function ChangeHistory({
-  changes,
-  invoice,
-}: {
-  changes: InvoiceChange[]
-  invoice: Invoice
-}) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <HistoryIcon className="size-4" />
-          Change history
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {changes.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No change since the invoice was saved.
-          </p>
-        ) : (
-          <ol className="flex flex-col divide-y">
-            {changes.map((change) => (
-              <li key={change.id} className="flex flex-col gap-1 py-3 text-sm">
-                <p className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="font-medium">{change.label}</span>
-                  <span className="text-muted-foreground">
-                    <DateTime value={change.created_at} />
-                    {change.created_by ? ` by ${change.created_by.name}` : ""}
-                  </span>
-                </p>
-                <ul className="list-disc pl-5 text-ink-body">
-                  {changeLines(change, invoice).map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ul>
-                {change.reason ? (
-                  <p className="text-muted-foreground">
-                    Reason: {change.reason}
-                  </p>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
-const shown = (value: string | null | undefined) =>
-  value ? `“${value}”` : "none"
-
-/** One line per field the change touched, old → new. */
-function changeLines(change: InvoiceChange, invoice: Invoice): string[] {
-  const { old: before, new: after } = change.details
-  const lines: string[] = []
-
-  if (after.remarks !== undefined) {
-    lines.push(`Remarks: ${shown(before.remarks)} → ${shown(after.remarks)}`)
-  }
-  if (after.referred_by_staff_id !== undefined) {
-    const current = invoice.referral?.referred_by_staff
-    lines.push(
-      after.referred_by_staff_id === null
-        ? "Marketing staff removed"
-        : after.referred_by_staff_id === current?.id
-          ? `Marketing staff set to ${current.name}`
-          : "Marketing staff changed"
-    )
-  }
-  for (const item of after.items ?? []) {
-    const old = before.items?.find((line) => line.id === item.id)
-    lines.push(
-      `${item.catalog_name} display name: ${shown(old?.proxy_name)} → ${shown(item.proxy_name)}`
-    )
-  }
-
-  return lines
 }

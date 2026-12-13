@@ -1,0 +1,105 @@
+"use client"
+
+import { HistoryIcon } from "lucide-react"
+
+import { DateTime } from "@/components/date-time"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { formatTaka } from "@/lib/format"
+import { InvoiceChangeKind } from "@/modules/shared/billing/enums"
+import type {
+  Invoice,
+  InvoiceChange,
+} from "@/modules/shared/billing/invoices/types"
+
+/**
+ * A bill's post-order changes, newest first (Order Update, Order Cancel): what each changed, who
+ * made it, when and why.
+ */
+export function InvoiceChangeHistory({
+  changes,
+  invoice,
+}: {
+  changes: InvoiceChange[]
+  invoice: Invoice
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <HistoryIcon className="size-4" />
+          Change history
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {changes.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            No change since the invoice was saved.
+          </p>
+        ) : (
+          <ol className="flex flex-col divide-y">
+            {changes.map((change) => (
+              <li key={change.id} className="flex flex-col gap-1 py-3 text-sm">
+                <p className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="font-medium">{change.label}</span>
+                  <span className="text-muted-foreground">
+                    <DateTime value={change.created_at} />
+                    {change.created_by ? ` by ${change.created_by.name}` : ""}
+                  </span>
+                </p>
+                <ul className="list-disc pl-5 text-ink-body">
+                  {changeLines(change, invoice).map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+                {change.reason ? (
+                  <p className="text-muted-foreground">
+                    Reason: {change.reason}
+                  </p>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+const shown = (value: string | null | undefined) =>
+  value ? `“${value}”` : "none"
+
+/** One line per field the change touched, old → new. */
+function changeLines(change: InvoiceChange, invoice: Invoice): string[] {
+  const { old: before, new: after } = change.details
+  const lines: string[] = []
+
+  if (change.kind === InvoiceChangeKind.OrderCancelled) {
+    lines.push("Whole order cancelled")
+    if (after.refund_due_amount) {
+      lines.push(`Refund due: ${formatTaka(after.refund_due_amount)}`)
+    }
+    return lines
+  }
+
+  if (after.remarks !== undefined) {
+    lines.push(`Remarks: ${shown(before.remarks)} → ${shown(after.remarks)}`)
+  }
+  if (after.referred_by_staff_id !== undefined) {
+    const current = invoice.referral?.referred_by_staff
+    lines.push(
+      after.referred_by_staff_id === null
+        ? "Marketing staff removed"
+        : after.referred_by_staff_id === current?.id
+          ? `Marketing staff set to ${current.name}`
+          : "Marketing staff changed"
+    )
+  }
+  for (const item of after.items ?? []) {
+    const old = before.items?.find((line) => line.id === item.id)
+    lines.push(
+      `${item.catalog_name} display name: ${shown(old?.proxy_name)} → ${shown(item.proxy_name)}`
+    )
+  }
+
+  return lines
+}

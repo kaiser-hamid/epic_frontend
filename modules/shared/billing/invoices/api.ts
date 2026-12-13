@@ -361,10 +361,11 @@ export async function resendPaymentLink(id: number): Promise<Invoice> {
 export type CancelInvoiceInput = { id: number; reason: string }
 
 /**
- * Cancels a bill nothing was paid on, with a reason; an online bill's payment link is closed at the
- * gateway first. `INVOICE_HAS_PAYMENT` when money was paid (also when the patient paid online just
- * now; the bill is then recorded paid), `INVOICE_OPENED_RECORD` when it opened a Blood Bank case,
- * `ONLINE_PAYMENT_IN_PROGRESS` while the patient is at the checkout. Needs `sh.billing.cancel`.
+ * Order Cancel: cancels a bill, paid or not, with a reason; everything paid becomes refund due
+ * (`refund_due_amount`). An online bill's payment link is closed at the gateway first (a payment
+ * the patient made just now is recorded and refunded with the rest). `INVOICE_TEST_TAKEN` when
+ * a test on it was taken (a Blood Bank case opened), `ONLINE_PAYMENT_IN_PROGRESS` while the patient is at the checkout.
+ * Returns the bill with its `changes` and `payments`. Needs `sh.billing.cancel`.
  */
 export async function cancelInvoice({
   id,

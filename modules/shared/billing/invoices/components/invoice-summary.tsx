@@ -9,8 +9,9 @@ import type { Invoice } from "@/modules/shared/billing/invoices/types"
 import { formatPatientAge } from "@/modules/shared/patient/format"
 
 /**
- * The bill a post-order form found (Order Update, Due Collection): invoice no (links to the
- * bill page), patient, patient type, referral, and what is payable, paid and due.
+ * The bill a post-order form found (Order Update, Due Collection, Order Cancel): invoice no (links
+ * to the bill page), patient, patient type, referral, and what is payable, paid and due, plus the
+ * refund due when the patient is owed money back (a cancelled bill).
  */
 export function InvoiceSummary({ invoice }: { invoice: Invoice }) {
   const { patient, referral } = invoice
@@ -55,6 +56,12 @@ export function InvoiceSummary({ invoice }: { invoice: Invoice }) {
           <Detail label="Payable" value={<Money paisa={invoice.amount} />} />
           <Detail label="Paid" value={<Money paisa={invoice.paid_amount} />} />
           <Detail label="Due" value={<Money paisa={invoice.due_amount} />} />
+          {invoice.refund_due_amount > 0 ? (
+            <Detail
+              label="Refund due"
+              value={<Money paisa={invoice.refund_due_amount} />}
+            />
+          ) : null}
         </dl>
       </CardContent>
     </Card>

@@ -203,6 +203,7 @@ export const deliveryStatusLabels: Record<DeliveryStatus, string> = {
  */
 export const InvoiceChangeKind = {
   OrderUpdated: "order_updated",
+  OrderCancelled: "order_cancelled",
 } as const
 export type InvoiceChangeKind =
   (typeof InvoiceChangeKind)[keyof typeof InvoiceChangeKind]

@@ -4,6 +4,7 @@ import { XCircleIcon } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 
+import { Money } from "@/components/money"
 import { ReasonDialog } from "@/components/reason-dialog"
 import { Button } from "@/components/ui/button"
 import { ErrorCode, hasErrorCode } from "@/lib/api-error"
@@ -15,11 +16,18 @@ import { SharedPermission } from "@/modules/shared/rbac/permissions"
 import { useCan } from "@/modules/shared/rbac/use-can"
 
 /**
- * Cancel Invoice, with a required reason, for staff granted `sh.billing.cancel` when the backend
- * offers it (`allowed_actions`: an active bill nothing was paid on that opened no Blood Bank case).
- * An online bill's payment link is closed at the gateway as part of the cancel.
+ * Cancel Invoice (Order Cancel), with a required reason, for staff granted `sh.billing.cancel`
+ * when the backend offers it (`allowed_actions`: an active bill with no test taken yet).
+ * Whatever was paid becomes refund due; an online bill's payment link is closed at the gateway as
+ * part of the cancel. `onCancelled` gets the cancelled bill (with its history).
  */
-export function InvoiceCancelButton({ invoice }: { invoice: Invoice }) {
+export function InvoiceCancelButton({
+  invoice,
+  onCancelled,
+}: {
+  invoice: Invoice
+  onCancelled?: (cancelled: Invoice) => void
+}) {
   const canCancel = useCan(SharedPermission.BillingCancel)
   const cancel = useCancelInvoice()
   const [open, setOpen] = useState(false)
@@ -35,6 +43,7 @@ export function InvoiceCancelButton({ invoice }: { invoice: Invoice }) {
         onSuccess: (record) => {
           setOpen(false)
           toast.success(`Invoice ${record.invoice_no} was cancelled`)
+          onCancelled?.(record)
         },
         onError: (error) => {
           if (hasErrorCode(error, ErrorCode.ValidationFailed)) {
@@ -66,9 +75,18 @@ export function InvoiceCancelButton({ invoice }: { invoice: Invoice }) {
         onOpenChange={setOpen}
         title={`Cancel invoice ${invoice.invoice_no}?`}
         description={
-          invoice.payment_method === PaymentMethod.Online
-            ? "The patient's payment link will stop working. This cannot be undone."
-            : "This cannot be undone."
+          <>
+            {invoice.paid_amount > 0 ? (
+              <>
+                <Money paisa={invoice.paid_amount} /> paid on it becomes refund
+                due.{" "}
+              </>
+            ) : null}
+            {invoice.payment_method === PaymentMethod.Online
+              ? "The patient's payment link will stop working. "
+              : null}
+            This cannot be undone.
+          </>
         }
         label="Reason for cancelling"
         confirmLabel="Cancel Invoice"

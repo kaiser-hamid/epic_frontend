@@ -15,8 +15,7 @@ export const InvoiceErrorCode = {
   PaymentGatewayUnavailable: "PAYMENT_GATEWAY_UNAVAILABLE",
   PaymentGatewayRejected: "PAYMENT_GATEWAY_REJECTED",
   OnlinePaymentInProgress: "ONLINE_PAYMENT_IN_PROGRESS",
-  InvoiceHasPayment: "INVOICE_HAS_PAYMENT",
-  InvoiceOpenedRecord: "INVOICE_OPENED_RECORD",
+  InvoiceTestTaken: "INVOICE_TEST_TAKEN",
   PatientTypeInactive: "PATIENT_TYPE_INACTIVE",
   DiscountReferenceNotFound: "DISCOUNT_REFERENCE_NOT_FOUND",
   DiscountAlreadyDecided: "DISCOUNT_ALREADY_DECIDED",
@@ -98,10 +97,8 @@ export const invoiceErrorMessages: Partial<Record<string, string>> = {
     "The payment gateway refused this invoice. Please report it to IT.",
   [InvoiceErrorCode.OnlinePaymentInProgress]:
     "The patient is paying this invoice right now. Try again in a moment.",
-  [InvoiceErrorCode.InvoiceHasPayment]:
-    "Money was already paid on this invoice, so it can't be cancelled.",
-  [InvoiceErrorCode.InvoiceOpenedRecord]:
-    "This invoice opened a Blood Bank case, so it can't be cancelled.",
+  [InvoiceErrorCode.InvoiceTestTaken]:
+    "A test on this invoice has already been taken, so it can't be cancelled.",
   [InvoiceErrorCode.PatientTypeInactive]:
     "This patient type is disabled. Pick another one.",
   [InvoiceErrorCode.DiscountReferenceNotFound]:

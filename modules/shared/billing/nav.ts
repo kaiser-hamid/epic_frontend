@@ -35,5 +35,10 @@ export const billingNav: NavItem = {
       href: "/billing/order-update",
       permission: SharedPermission.BillingUpdate,
     },
+    {
+      title: "Order Cancel",
+      href: "/billing/order-cancel",
+      permission: SharedPermission.BillingCancel,
+    },
   ],
 }

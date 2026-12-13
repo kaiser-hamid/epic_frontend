@@ -135,11 +135,15 @@ export type InvoiceChangeValues = {
   remarks?: string | null
   referred_by_staff_id?: number | null
   items?: { id: number; catalog_name: string; proxy_name: string | null }[]
+  /** Order Cancel: `active` → `cancelled`. */
+  status?: BillingStatus
+  /** Order Cancel: what the patient is owed back, before and after. */
+  refund_due_amount?: number
 }
 
 /**
  * `BillingChangeResource`: one post-order change of the bill, newest first on the bill
- * (`changes`, sent by the Order Update lookup and save). `created_by` is the user who made it.
+ * (`changes`, sent by the post-order lookup and saves). `created_by` is the user who made it.
  */
 export type InvoiceChange = {
   id: number
@@ -192,8 +196,10 @@ export type Invoice = {
   paid_amount: number
   /** What an online bill's payment link charges (the rest stays due); null on cash bills. */
   online_payable_amount: number | null
-  /** `amount` − `paid_amount`. */
+  /** `amount` − `paid_amount`, never below 0; 0 on a cancelled bill. */
   due_amount: number
+  /** What the patient is owed back: everything paid on a cancelled bill (Order Cancel). */
+  refund_due_amount: number
   payment_method: PaymentMethod
   payment_status: PaymentStatus
   /** The gateway's transaction number once an online payment arrived. */
@@ -209,7 +215,7 @@ export type Invoice = {
   patient?: Patient
   referral?: InvoiceReferral | null
   items?: InvoiceItem[]
-  /** The bill's post-order changes, newest first; sent by the Order Update lookup and save. */
+  /** The bill's post-order changes, newest first; sent by the post-order lookup and saves. */
   changes?: InvoiceChange[]
   /** The payment ledger, oldest first; sent by the post-order lookup and saves. */
   payments?: InvoicePayment[]
