@@ -15,6 +15,8 @@ export type Patient = {
   age_years: number | null
   age_months: number | null
   age_days: number | null
+  /** The age as of today in its largest unit (`78Y`, `5M`, `22D`). */
+  age_label?: string | null
   /** `YYYY-MM-DD`; back-calculated from the age when not given. */
   date_of_birth: string | null
   gender: Gender | null

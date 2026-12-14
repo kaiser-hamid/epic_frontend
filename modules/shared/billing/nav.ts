@@ -52,6 +52,11 @@ export const billingNav: NavItem = {
       permission: SharedPermission.BillingReferralChange,
     },
     {
+      title: "Patient Demography",
+      href: "/billing/patient-demography",
+      permission: SharedPermission.PatientUpdate,
+    },
+    {
       title: "Order Cancel",
       href: "/billing/order-cancel",
       permission: SharedPermission.BillingCancel,

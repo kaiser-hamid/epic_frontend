@@ -1,7 +1,7 @@
 "use client"
 
 import { ScanBarcodeIcon } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { DateInput } from "@/components/date-input"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -17,20 +17,30 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 /**
  * Exact-match text filter for list screens that also takes barcode scans: applied on Enter (a
  * scanner's suffix) or when the input is left, then selected on Enter so the next scan
- * replaces it.
+ * replaces it. `autoFocus` focuses it once the page shows (the attribute alone is unreliable
+ * behind the permission gate and Suspense).
  */
 export function ScanFilter({
   id,
   label,
   value,
   onCommit,
+  autoFocus = false,
 }: {
   id: string
   label: string
   value: string | null
   onCommit: (value: string | null) => void
+  autoFocus?: boolean
 }) {
   const inputProps = useFilterInput(value, onCommit)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (autoFocus) {
+      inputRef.current?.focus()
+    }
+  }, [autoFocus])
 
   return (
     <Field className="w-48">
@@ -41,6 +51,7 @@ export function ScanFilter({
         </InputGroupAddon>
         <InputGroupInput
           id={id}
+          ref={inputRef}
           {...inputProps}
           onKeyDown={(event) => {
             inputProps.onKeyDown(event)

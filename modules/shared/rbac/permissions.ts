@@ -15,6 +15,8 @@ export const SharedPermission = {
   RoleManage: "sh.role.manage",
   PatientView: "sh.patient.view",
   PatientCreate: "sh.patient.create",
+  /** Patient Demography: correct a patient's details (never the patient no). */
+  PatientUpdate: "sh.patient.update",
   BillingView: "sh.billing.view",
   BillingCreate: "sh.billing.create",
   BillingPrint: "sh.billing.print",
