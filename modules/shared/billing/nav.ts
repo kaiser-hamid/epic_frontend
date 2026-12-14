@@ -67,12 +67,12 @@ export const billingNav: NavItem = {
       permission: SharedPermission.BillingItemCancel,
     },
     {
-      title: "Exam Add",
+      title: "Post Exam Add",
       href: "/billing/exam-add",
       permission: SharedPermission.BillingItemAdd,
     },
     {
-      title: "Exam Add approvals",
+      title: "Post Exam Add Approval",
       href: "/billing/exam-add-approvals",
       permission: SharedPermission.BillingItemAddApprove,
     },

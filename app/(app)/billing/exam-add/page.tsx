@@ -5,12 +5,12 @@ import { ExamAddScreen } from "@/modules/shared/billing/exam-add/components/exam
 import { SharedPermission } from "@/modules/shared/rbac/permissions"
 import { RequirePermission } from "@/modules/shared/rbac/require-permission"
 
-export const metadata: Metadata = { title: "Exam Add" }
+export const metadata: Metadata = { title: "Post Exam Add" }
 
 export default function ExamAddPage() {
   return (
     <RequirePermission permission={SharedPermission.BillingItemAdd}>
-      <PageHeader title="Exam Add" />
+      <PageHeader title="Post Exam Add" />
       <ExamAddScreen />
     </RequirePermission>
   )

@@ -5,12 +5,12 @@ import { ItemAdditionApprovalTable } from "@/modules/shared/billing/exam-add/com
 import { SharedPermission } from "@/modules/shared/rbac/permissions"
 import { RequirePermission } from "@/modules/shared/rbac/require-permission"
 
-export const metadata: Metadata = { title: "Exam Add approvals" }
+export const metadata: Metadata = { title: "Post Exam Add Approval" }
 
 export default function ExamAddApprovalsPage() {
   return (
     <RequirePermission permission={SharedPermission.BillingItemAddApprove}>
-      <PageHeader title="Exam Add approvals" />
+      <PageHeader title="Post Exam Add Approval" />
       <ItemAdditionApprovalTable />
     </RequirePermission>
   )
