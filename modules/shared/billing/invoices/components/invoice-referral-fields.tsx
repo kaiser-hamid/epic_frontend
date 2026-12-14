@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { CheckboxControl, TextControl } from "@/components/form-controls"
 import type { InvoiceValues } from "@/modules/shared/billing/invoices/schemas"
+import type { InvoiceReferral } from "@/modules/shared/billing/invoices/types"
 import { useDoctorLookup } from "@/modules/shared/doctor/queries"
 import type { Doctor } from "@/modules/shared/doctor/types"
 import { designationLabel } from "@/modules/shared/auth/enums"
@@ -28,11 +29,23 @@ const DOCTOR = "referral.doctor_id"
 const SECOND_DOCTOR = "referral.second_doctor_id"
 const STAFF = "referral.referred_by_staff_id"
 
+/** A doctor as a bill names it (`InvoiceReferralResource`), or as the lookup found it. */
+type DoctorChoice = Pick<Doctor, "id" | "code" | "name" | "degree"> &
+  Partial<Pick<Doctor, "address" | "phone">>
+
 /**
  * Who sent the patient. Doctors and staff are looked up; only their ids are sent, the
- * other details are shown for checking.
+ * other details are shown for checking. `initial` is the bill's referral the form starts from
+ * (Referral Change); `showRemarkAndStaff` false leaves out the remark and the marketing staff,
+ * which Referral Change does not change.
  */
-export function InvoiceReferralFields() {
+export function InvoiceReferralFields({
+  initial = null,
+  showRemarkAndStaff = true,
+}: {
+  initial?: InvoiceReferral | null
+  showRemarkAndStaff?: boolean
+} = {}) {
   const { control, getValues, setValue, clearErrors } =
     useFormContext<InvoiceValues>()
   const isSelfReferral = useWatch({
@@ -73,19 +86,23 @@ export function InvoiceReferralFields() {
         name={DOCTOR}
         title="Reffered doctor"
         disabled={isSelfReferral}
+        initial={doctorChoice(initial?.doctor)}
       >
-        <TextControl
-          name="referral.remark"
-          label="Remarks"
-          className="sm:col-span-4"
-          disabled={isSelfReferral}
-        />
+        {showRemarkAndStaff ? (
+          <TextControl
+            name="referral.remark"
+            label="Remarks"
+            className="sm:col-span-4"
+            disabled={isSelfReferral}
+          />
+        ) : null}
       </DoctorFields>
       {showSecond ? (
         <DoctorFields
           name={SECOND_DOCTOR}
           title="Second Reffered"
           onRemove={removeSecond}
+          initial={doctorChoice(initial?.second_doctor)}
         />
       ) : (
         <Button
@@ -99,13 +116,28 @@ export function InvoiceReferralFields() {
           Second ref
         </Button>
       )}
-      <StaffFields />
+      {showRemarkAndStaff ? <StaffFields /> : null}
     </div>
   )
 }
 
+/** The bill's doctor as the doctor fields show it; null when it has none. */
+function doctorChoice(
+  doctor: Record<string, unknown> | null | undefined
+): DoctorChoice | null {
+  if (!doctor || typeof doctor.id !== "number") {
+    return null
+  }
+  return {
+    id: doctor.id,
+    code: String(doctor.code ?? ""),
+    name: String(doctor.name ?? ""),
+    degree: typeof doctor.degree === "string" ? doctor.degree : null,
+  }
+}
+
 /** Code and name; then the degree; then the chamber address. */
-function doctorItem(doctor: Doctor) {
+function doctorItem(doctor: DoctorChoice) {
   return (
     <div className="flex flex-col">
       <span>
@@ -123,7 +155,8 @@ function doctorItem(doctor: Doctor) {
 
 /**
  * A referring doctor picked on the bill. Code and name both search; picking fills the rest
- * read-only.
+ * read-only. `initial` is the doctor the field starts with, shown while the field still holds
+ * its id (a toggle of self referral clears it).
  */
 export function DoctorFields({
   name,
@@ -131,6 +164,7 @@ export function DoctorFields({
   disabled = false,
   required: requiredOverride,
   onRemove,
+  initial = null,
   children,
 }: {
   name: typeof DOCTOR | typeof SECOND_DOCTOR
@@ -139,6 +173,7 @@ export function DoctorFields({
   /** Adds the red asterisk; the server decides. Defaults to the referral's rule. */
   required?: boolean
   onRemove?: () => void
+  initial?: DoctorChoice | null
   /** Extra fields at the end of the grid. */
   children?: React.ReactNode
 }) {
@@ -146,12 +181,14 @@ export function DoctorFields({
   // The referring doctor is needed unless self referral; the second one is optional.
   const required = requiredOverride ?? (!disabled && !onRemove)
   const {
-    field: { ref: inputRef, onChange, onBlur },
+    field: { ref: inputRef, onChange, onBlur, value },
     fieldState,
   } = useController({ control, name })
-  const [selected, setSelected] = useState<Doctor | null>(null)
-  const [code, setCode] = useState("")
-  const [doctorName, setDoctorName] = useState("")
+  const [selected, setSelected] = useState<DoctorChoice | null>(() =>
+    initial !== null && value === initial.id ? initial : null
+  )
+  const [code, setCode] = useState(selected?.code ?? "")
+  const [doctorName, setDoctorName] = useState(selected?.name ?? "")
   // Code and name share one search: Enter in either runs it for that field's text.
   const [search, setSearch] = useState("")
   const lookup = useDoctorLookup(search)
@@ -179,7 +216,7 @@ export function DoctorFields({
     }
   }
 
-  function pick(doctor: Doctor) {
+  function pick(doctor: DoctorChoice) {
     setSelected(doctor)
     setCode(doctor.code)
     setDoctorName(doctor.name)

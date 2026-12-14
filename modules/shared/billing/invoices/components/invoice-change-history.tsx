@@ -72,6 +72,10 @@ export function InvoiceChangeHistory({
 const shown = (value: string | null | undefined) =>
   value ? `“${value}”` : "none"
 
+const doctorText = (
+  doctor: { code: string; name: string } | null | undefined
+) => (doctor ? `${doctor.code} ${doctor.name}` : "none")
+
 /** One line per field the change touched, old → new. */
 function changeLines(change: InvoiceChange, invoice: Invoice): string[] {
   const { old: before, new: after } = change.details
@@ -105,6 +109,20 @@ function changeLines(change: InvoiceChange, invoice: Invoice): string[] {
         approval.status === DiscountApprovalStatus.Pending
           ? `Discount ${formatTaka(approval.requested_amount ?? 0)} waiting for approval`
           : `Discount ${discountApprovalStatusLabels[approval.status].toLowerCase()}: ${formatTaka(approval.approved_amount ?? 0)}${approval.decision_remark ? ` (${approval.decision_remark})` : ""}`
+      )
+    }
+    return lines
+  }
+
+  if (change.kind === InvoiceChangeKind.ReferralChanged) {
+    const referrer = (values: typeof before) =>
+      values.is_self_referral ? "Self" : doctorText(values.doctor)
+    if (referrer(before) !== referrer(after)) {
+      lines.push(`Referring doctor: ${referrer(before)} → ${referrer(after)}`)
+    }
+    if (doctorText(before.second_doctor) !== doctorText(after.second_doctor)) {
+      lines.push(
+        `Second doctor: ${doctorText(before.second_doctor)} → ${doctorText(after.second_doctor)}`
       )
     }
     return lines

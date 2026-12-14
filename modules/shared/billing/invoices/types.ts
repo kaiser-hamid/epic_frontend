@@ -153,6 +153,10 @@ export type InvoiceChangeValues = {
   discount_amount?: number
   amount?: number
   due_amount?: number
+  /** Referral Change: self referral and the doctors, before and after. */
+  is_self_referral?: boolean
+  doctor?: { id: number; code: string; name: string } | null
+  second_doctor?: { id: number; code: string; name: string } | null
   /** Post Order Discount: the extra discount on top of the policy, before and after. */
   extra_discount_amount?: number
   /** Post Order Discount (`new` only): the % typed, in basis points; null for an amount. */

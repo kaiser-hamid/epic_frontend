@@ -27,6 +27,8 @@ export const SharedPermission = {
   BillingItemAddApprove: "sh.billing.item.add.approve",
   /** Post Order Discount: an extra discount on top of a bill's policy; closes its pending Exam Adds. */
   BillingDiscountChange: "sh.billing.discount.change",
+  /** Referral Change: a bill's referring doctor (or self referral) and second doctor. */
+  BillingReferralChange: "sh.billing.referral.change",
   /** Order Update: remarks, marketing staff reference, exam display (proxy) names. */
   BillingUpdate: "sh.billing.update",
   /** Due Collection: take a bill's due in cash. */
