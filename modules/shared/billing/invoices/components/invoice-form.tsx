@@ -26,7 +26,6 @@ import {
   Card,
   CardAction,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -311,10 +310,10 @@ function InvoiceEntryForm({
       <Form
         onSubmit={form.handleSubmit(onSubmit)}
         // 1 inch of space below the actions, so the bottom of the form is not stuck to the screen edge.
-        className="flex flex-col gap-6 pb-24"
+        className="flex density-compact flex-col gap-2 pb-24"
       >
         {/* DOM order is the Enter order: left column, then right, row by row. */}
-        <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+        <div className="grid gap-2 lg:grid-cols-2 lg:items-start">
           <Card>
             <CardHeader>
               <CardTitle>Patient</CardTitle>
@@ -342,10 +341,6 @@ function InvoiceEntryForm({
         <Card>
           <CardHeader>
             <CardTitle>Tests</CardTitle>
-            <CardDescription>
-              Amounts use the current catalog rate; the server calculates the
-              bill.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <InvoiceTestItemsFields
@@ -386,14 +381,14 @@ function InvoiceEntryForm({
           <CardHeader>
             <CardTitle>Bill</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-6 lg:grid-cols-[2fr_1fr] lg:items-start">
-            <div className="flex flex-col gap-4">
+          <CardContent className="grid gap-4 lg:grid-cols-[2fr_1fr] lg:items-start">
+            <div className="flex flex-col gap-2">
               <InvoiceDiscountFields />
               <InvoiceDeliveryField />
               {/* Invoice no is hidden: the form still sends one if set, else the server numbers the bill. */}
               <RemarksField />
             </div>
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-3">
               <InvoiceTotals />
               <InvoicePaymentFields />
             </div>

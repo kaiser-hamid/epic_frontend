@@ -114,8 +114,8 @@ export function InvoiceDiscountFields() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+    <div className="flex flex-col gap-2">
+      <div className="grid gap-x-3 gap-y-2 sm:grid-cols-2">
         <Controller
           name="patient_type"
           control={control}
@@ -281,7 +281,7 @@ function DiscountReferenceFields({ policy }: { policy: DiscountPolicy }) {
   }
 
   return (
-    <div className="grid gap-3 rounded-lg border p-3 sm:grid-cols-6">
+    <div className="grid gap-x-3 gap-y-2 rounded-lg border p-2 sm:grid-cols-6">
       <Field data-invalid={fieldState.invalid} className="sm:col-span-2">
         <FieldLabel htmlFor={REFERENCE}>
           {labels?.code_label ?? "Code"}
@@ -361,7 +361,7 @@ function CustomDiscountFields() {
   }, [answer, by, amount, percent, setValue])
 
   return (
-    <div className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2">
+    <div className="grid gap-x-3 gap-y-2 rounded-lg border p-2 sm:grid-cols-2">
       <Controller
         name="custom_discount_amount"
         control={control}

@@ -113,8 +113,7 @@ export function UserGrantsView({ userId }: { userId: number }) {
   )
 }
 
-const pageHeight =
-  "md:h-[calc(100svh-7rem)] md:group-has-data-[collapsible=icon]/sidebar-wrapper:h-[calc(100svh-6rem)]"
+const pageHeight = "md:h-[calc(100svh-4rem)]"
 
 /** Same frame as the editor page: header with actions, branch list, one branch's permission tree. */
 function UserGrantsSkeleton() {
@@ -316,8 +315,8 @@ function GrantsEditorPage({
     .filter(Boolean)
     .join(" · ")
 
-  // From md up the page fills the viewport below the app header (h-16, or h-12 with the sidebar
-  // collapsed to icons) and main's padding, so only the permission list scrolls.
+  // From md up the page fills the viewport below the app header (h-10) and main's padding (p-3),
+  // so only the permission list scrolls.
   return (
     <div className={cn("flex flex-col gap-6", pageHeight)}>
       <PageHeader

@@ -79,6 +79,7 @@ export function ChoiceGroup<T extends string>({
       orientation="horizontal"
       aria-invalid={invalid}
       aria-labelledby={labelledBy}
+      data-slot="choice-group"
       className={cn("flex flex-wrap gap-2", className)}
     >
       {options.map((option) => {
@@ -89,9 +90,10 @@ export function ChoiceGroup<T extends string>({
           <label
             key={option.value}
             htmlFor={optionId}
+            data-slot="choice-group-item"
             data-disabled={optionDisabled || undefined}
             className={cn(
-              "flex min-w-32 cursor-pointer items-center gap-2 rounded-md border border-input px-3 py-2 text-sm font-medium transition-colors select-none hover:bg-muted/50 has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-disabled:hover:bg-transparent",
+              "flex h-7 min-w-32 cursor-pointer items-center gap-2 rounded-control border border-input px-2 text-sm font-medium transition-colors select-none hover:bg-muted/50 has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-disabled:hover:bg-transparent",
               invalid && "border-destructive",
               optionTones[tone]
             )}

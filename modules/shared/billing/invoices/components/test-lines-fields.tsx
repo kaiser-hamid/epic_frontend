@@ -133,7 +133,7 @@ export function TestLinesFields({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2">
       <Table>
         <TableHeader>
           <TableRow>
@@ -346,8 +346,9 @@ function TestLineRow({
 
   return (
     <TableRow className="*:align-top hover:bg-transparent">
-      <TableCell className="pt-3.5 text-muted-foreground tabular-nums">
-        {index + 1}
+      <TableCell className="text-muted-foreground tabular-nums">
+        {/* As tall as the row's inputs, so the number lines up with them. */}
+        <span className="flex h-7 items-center">{index + 1}</span>
       </TableCell>
       <TableCell className="min-w-32">
         <ReadonlyInput

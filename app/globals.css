@@ -49,6 +49,8 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  /* Inputs and buttons everywhere (`rounded-control`): fixed, not scaled with --radius. */
+  --radius-control: 4px;
 }
 
 /*
@@ -236,5 +238,32 @@
   100% {
     opacity: 0;
     transform: scale(1) rotate(0deg);
+  }
+}
+
+/*
+ * Dense data-entry screens (the bill form): 4px corners on cards and boxed groups too, and tight
+ * card, field and table spacing. Inputs and buttons look the same everywhere (28px, 4px corners).
+ * Put `density-compact` on the screen's root; popovers and dialogs render outside it.
+ */
+@utility density-compact {
+  --radius: 4px;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+
+  & [data-slot="card"] {
+    --card-spacing: calc(var(--spacing) * 2);
+  }
+  & [data-slot="field"] {
+    gap: calc(var(--spacing) * 1);
+  }
+  & [data-slot="table-head"] {
+    height: calc(var(--spacing) * 7);
+    padding-inline: calc(var(--spacing) * 1);
+  }
+  & [data-slot="table-cell"] {
+    padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 1);
   }
 }

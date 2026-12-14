@@ -68,7 +68,7 @@ export function InvoiceReferralFields({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2">
       <CheckboxControl
         name="referral.is_self_referral"
         label="Self referral"
@@ -232,7 +232,7 @@ export function DoctorFields({
     <div
       role="group"
       aria-label={title}
-      className="grid gap-3 rounded-lg border p-3 sm:grid-cols-6"
+      className="grid gap-x-3 gap-y-2 rounded-lg border p-2 sm:grid-cols-6"
     >
       <div className="flex min-h-7 items-center justify-between sm:col-span-6">
         <p className="text-sm font-medium">{title}</p>
@@ -381,7 +381,7 @@ export function StaffFields({
     <div
       role="group"
       aria-label={title}
-      className="grid gap-3 rounded-lg border p-3 sm:grid-cols-6"
+      className="grid gap-x-3 gap-y-2 rounded-lg border p-2 sm:grid-cols-6"
     >
       <p className="text-sm font-medium sm:col-span-6">{title}</p>
       <Field data-invalid={fieldState.invalid} className="sm:col-span-2">

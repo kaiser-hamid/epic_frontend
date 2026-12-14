@@ -159,14 +159,14 @@ export function LinkedRecord({
   onUnlink: () => void
 }) {
   return (
-    <div className="flex min-h-8 items-center gap-2 rounded-lg border bg-muted/50 py-0.5 pr-0.5 pl-2.5 text-sm">
+    <div className="flex h-7 items-center gap-2 rounded-control border bg-muted/50 pr-0.5 pl-2 text-sm">
       <BadgeCheckIcon className="size-4 shrink-0 text-muted-foreground" />
       <span className="font-medium">{recordNo}</span>
       <span className="truncate text-muted-foreground">{kind}</span>
       <Button
         type="button"
         variant="ghost"
-        size="sm"
+        size="xs"
         className="ml-auto"
         onClick={onUnlink}
       >

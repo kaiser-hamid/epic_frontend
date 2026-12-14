@@ -10,10 +10,21 @@ function Popover({
   return <PopoverPrimitive.Root data-slot="popover" {...props} />
 }
 
+// With `asChild` the child keeps its own `data-slot` (an input group, a button), which styles
+// such as the bill form's `density-compact` select it by: the wrapper's would replace it.
+function slotUnlessAsChild(slot: string, asChild: boolean | undefined) {
+  return asChild ? {} : { "data-slot": slot }
+}
+
 function PopoverTrigger({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Trigger>) {
-  return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />
+  return (
+    <PopoverPrimitive.Trigger
+      {...slotUnlessAsChild("popover-trigger", props.asChild)}
+      {...props}
+    />
+  )
 }
 
 function PopoverContent({
@@ -41,7 +52,12 @@ function PopoverContent({
 function PopoverAnchor({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Anchor>) {
-  return <PopoverPrimitive.Anchor data-slot="popover-anchor" {...props} />
+  return (
+    <PopoverPrimitive.Anchor
+      {...slotUnlessAsChild("popover-anchor", props.asChild)}
+      {...props}
+    />
+  )
 }
 
 function PopoverHeader({ className, ...props }: React.ComponentProps<"div">) {

@@ -17,10 +17,7 @@ const testTypeDetails = {
 export default function NewInvoicePage() {
   return (
     <RequirePermission permission={SharedPermission.BillingCreate}>
-      <PageHeader
-        title="New Invoice Entry"
-        description="Register the patient and invoice the tests. A Blood Bank component or service also opens its Blood Bank case."
-      />
+      <PageHeader title="New Invoice Entry" />
       <InvoiceForm testTypeDetails={testTypeDetails} />
     </RequirePermission>
   )

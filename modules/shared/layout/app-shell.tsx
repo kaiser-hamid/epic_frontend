@@ -28,8 +28,8 @@ export function AppShell({
         <SidebarProvider>
           <AppSidebar navItems={navItems} />
           <SidebarInset>
-            <header className="flex h-16 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
-              <div className="flex items-center gap-2 px-4">
+            <header className="flex h-10 shrink-0 items-center gap-2 border-b">
+              <div className="flex items-center gap-2 px-3">
                 <SidebarTrigger className="-ml-1" />
                 <Separator
                   orientation="vertical"
@@ -38,9 +38,7 @@ export function AppShell({
                 <AppBreadcrumbs navItems={navItems} />
               </div>
             </header>
-            <main className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-              {children}
-            </main>
+            <main className="flex flex-1 flex-col gap-3 p-3">{children}</main>
           </SidebarInset>
         </SidebarProvider>
       </BreadcrumbLabelProvider>

@@ -94,7 +94,7 @@ export function InvoicePatientFields() {
   }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-6">
+    <div className="grid gap-x-3 gap-y-2 sm:grid-cols-6">
       <PhoneLookupControl
         name={PHONE}
         className="sm:col-span-3"

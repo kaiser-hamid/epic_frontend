@@ -116,7 +116,7 @@ export function PaymentFields({
   const isOnline = method === PaymentMethod.Online
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2">
       <PaymentMethodField onlineDisabled={onlineDisabled} />
       <PaymentAmountFields isOnline={isOnline} payable={payable} />
     </div>
@@ -201,7 +201,7 @@ function PaymentAmountFields({
     given === undefined || paid === undefined ? undefined : given - paid
 
   return (
-    <div className="grid grid-cols-3 gap-3">
+    <div className="grid grid-cols-3 gap-2">
       <Controller
         name="paid_amount"
         control={control}
@@ -277,7 +277,7 @@ function ReadOnlyTaka({ id, taka }: { id: string; taka: number | undefined }) {
       id={id}
       aria-live="polite"
       className={cn(
-        "flex h-9 items-center rounded-md border bg-muted/50 px-3 text-sm",
+        "flex h-7 items-center rounded-control border bg-muted/50 px-2 text-sm",
         taka !== undefined && taka < 0 && "text-destructive"
       )}
     >

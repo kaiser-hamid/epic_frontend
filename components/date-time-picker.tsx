@@ -19,7 +19,7 @@ const DISPLAY_FORMAT = "dd/MM/yyyy"
 
 /** A part of the box: flat, highlighted on hover, focus and while its picker is open. */
 const SEGMENT =
-  "h-full rounded-none border-0 px-2.5 font-normal tabular-nums focus-visible:bg-muted focus-visible:ring-0 aria-invalid:ring-0"
+  "h-full rounded-none border-0 px-2 font-normal tabular-nums focus-visible:bg-muted focus-visible:ring-0 aria-invalid:ring-0"
 
 /** `YYYY-MM-DDTHH:mm` → its date and time parts ("" when missing). */
 function split(value: string): { date: string; time: string } {
@@ -85,9 +85,10 @@ export function DateTimePicker({
   return (
     <div
       role="group"
+      data-slot="date-time-picker"
       data-invalid={invalid}
       className={cn(
-        "flex h-8 w-full min-w-0 items-stretch overflow-hidden rounded-lg border border-input transition-colors has-disabled:bg-input/50 has-disabled:opacity-50 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 data-[invalid=true]:border-destructive data-[invalid=true]:ring-3 data-[invalid=true]:ring-destructive/20 dark:bg-input/30 dark:data-[invalid=true]:border-destructive/50 dark:data-[invalid=true]:ring-destructive/40",
+        "flex h-7 w-full min-w-0 items-stretch overflow-hidden rounded-control border border-input transition-colors has-disabled:bg-input/50 has-disabled:opacity-50 has-[:focus-visible]:border-ring data-[invalid=true]:border-destructive dark:bg-input/30 dark:data-[invalid=true]:border-destructive/50",
         className
       )}
     >
