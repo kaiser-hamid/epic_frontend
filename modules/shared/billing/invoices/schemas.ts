@@ -300,10 +300,13 @@ export const invoiceSchema = z
 
 export type InvoiceValues = z.infer<typeof invoiceSchema>
 
+/** A new bill shows this many test rows, and keeps at least this many. */
+export const INVOICE_TEST_ROWS = 8
+
 export const emptyInvoiceValues: InvoiceValues = {
   invoice_no: "",
   patient: emptyNewPatient,
-  items: [{}],
+  items: Array.from({ length: INVOICE_TEST_ROWS }, () => ({})),
   referral: { is_self_referral: false },
   patient_type: PatientType.General,
   hn_card_no: "",

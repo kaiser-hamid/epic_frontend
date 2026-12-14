@@ -56,6 +56,7 @@ import {
 import {
   defaultDeliveryAt,
   emptyInvoiceValues,
+  INVOICE_TEST_ROWS,
   MAX_PRESCRIPTION_PHOTOS,
   recordTestTypes,
   invoiceSchema,
@@ -179,7 +180,11 @@ function InvoiceEntryForm({
         // The lines as they are now: a test may have been picked while this ran.
         form.setValue(
           "items",
-          withVacuetteLines(form.getValues("items"), vacuette),
+          withVacuetteLines(
+            form.getValues("items"),
+            vacuette,
+            INVOICE_TEST_ROWS
+          ),
           { shouldDirty: true }
         )
         form.clearErrors("items")
@@ -302,8 +307,7 @@ function InvoiceEntryForm({
     <FormProvider {...form}>
       <Form
         onSubmit={form.handleSubmit(onSubmit)}
-        // 1 inch of space below the actions, so the bottom of the form is not stuck to the screen edge.
-        className="flex density-compact flex-col gap-2 pb-24"
+        className="flex density-compact flex-col gap-2"
       >
         {/* DOM order is the Enter order: left column, then right, row by row. */}
         {/* The patient's three label + input columns need the wider share. */}

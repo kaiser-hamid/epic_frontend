@@ -2,6 +2,7 @@
 
 import { PlusIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react"
 import { useState } from "react"
+import { flushSync } from "react-dom"
 import {
   Controller,
   useController,
@@ -100,18 +101,25 @@ function lineDiscount(
 /**
  * The test lines table of any form with `items` (see `InvoiceTestItemsFields`), priced by
  * `quote`. `showNetAmount` adds an "Amt after discount" column (Exam Add).
+ *
+ * Rows fill in order: a row with a picked test, and the first row without one, take input; the
+ * empty rows after that stay locked, so no row in the middle is skipped. Add row appends an empty row
+ * and goes to the first open one. Removing a row keeps the table at `minRows` at least.
  */
 export function TestLinesFields({
   actions,
   quote,
   showNetAmount = false,
   billedItems = [],
+  minRows = 1,
 }: {
   actions?: React.ReactNode
   quote: LinesQuote | undefined
   showNetAmount?: boolean
   /** Items already on the bill (Exam Add): never offered again. */
   billedItems?: readonly BilledItem[]
+  /** Rows the table keeps at least (empty ones added back after a removal). */
+  minRows?: number
 }) {
   const { control, formState } = useFormContext<LinesFormValues>()
   const items = useFieldArray({ control, name: "items" })
@@ -123,6 +131,10 @@ export function TestLinesFields({
   const quotedLine = (testItemId: number | undefined) =>
     testItemId === undefined ? undefined : quotedLines.get(testItemId)
 
+  // The row to fill next: the first without a picked test. Rows after it are locked.
+  const nextIndex = lines.findIndex((line) => line?.item === undefined)
+
+  /** Appends an empty row after the last and focuses it (the last row was just picked). */
   function addTest() {
     items.append(
       {},
@@ -132,9 +144,22 @@ export function TestLinesFields({
     )
   }
 
+  /** Add row: one more empty row; the focus goes to the first open row. */
+  function addRow() {
+    const open = nextIndex === -1 ? items.fields.length : nextIndex
+    items.append({}, { focusName: `items.${open}.test_item_id` })
+  }
+
+  function removeRow(index: number) {
+    items.remove(index)
+    if (items.fields.length - 1 < minRows) {
+      items.append({}, { shouldFocus: false })
+    }
+  }
+
   return (
     <div className="flex flex-col gap-2">
-      <Table>
+      <Table className="dense-controls">
         <TableHeader>
           <TableRow>
             <TableHead className="w-10">Sl</TableHead>
@@ -173,10 +198,19 @@ export function TestLinesFields({
                   ? (quotedLine(lines[index]?.test_item_id)?.net_amount ?? null)
                   : undefined
               }
-              canRemove={items.fields.length > 1}
+              // At `minRows` an empty row would only come back: only a picked test is removed.
+              canRemove={
+                items.fields.length > minRows ||
+                lines[index]?.item !== undefined
+              }
+              locked={
+                nextIndex !== -1 &&
+                index > nextIndex &&
+                lines[index]?.item === undefined
+              }
               isLast={index === items.fields.length - 1}
               onAdd={addTest}
-              onRemove={() => items.remove(index)}
+              onRemove={() => removeRow(index)}
             />
           ))}
         </TableBody>
@@ -193,9 +227,9 @@ export function TestLinesFields({
         </p>
       ))}
       <div className="flex gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={addTest}>
+        <Button type="button" variant="outline" size="sm" onClick={addRow}>
           <PlusIcon data-icon="inline-start" />
-          Add test
+          Add row
         </Button>
         {actions}
       </div>
@@ -252,6 +286,7 @@ function TestLineRow({
   deliveryAt,
   netAmount,
   canRemove,
+  locked,
   isLast,
   onAdd,
   onRemove,
@@ -269,6 +304,8 @@ function TestLineRow({
   /** The line's amount after its discount, from the quote; the column is left out when undefined. */
   netAmount?: number | null
   canRemove: boolean
+  /** After the row to fill next: its Item ID takes no input until the rows before are filled. */
+  locked: boolean
   isLast: boolean
   /** Appends a row and focuses its Item ID. */
   onAdd: () => void
@@ -328,11 +365,14 @@ function TestLineRow({
   }
 
   function pick(option: TestItem) {
-    setCode(option.code)
-    setValue(itemPath, option)
-    // A newly picked test starts Normal.
-    setValue(`items.${index}.delivery_status`, undefined)
-    onChange(option.id)
+    // Rendered at once, so the next row is open before the focus moves on to it.
+    flushSync(() => {
+      setCode(option.code)
+      setValue(itemPath, option)
+      // A newly picked test starts Normal.
+      setValue(`items.${index}.delivery_status`, undefined)
+      onChange(option.id)
+    })
     // The quantity is fixed: on to the next test, adding its row after the last.
     if (isLast) {
       onAdd()
@@ -348,7 +388,7 @@ function TestLineRow({
     <TableRow className="*:align-top hover:bg-transparent">
       <TableCell className="text-muted-foreground tabular-nums">
         {/* As tall as the row's inputs, so the number lines up with them. */}
-        <span className="flex h-7 items-center">{index + 1}</span>
+        <span className="flex h-6 items-center">{index + 1}</span>
       </TableCell>
       <TableCell className="min-w-32">
         <ReadonlyInput
@@ -370,6 +410,7 @@ function TestLineRow({
             ref={inputRef}
             aria-label={`${rowLabel} item ID`}
             aria-invalid={fieldState.invalid}
+            disabled={locked}
             value={code}
             onValueChange={edit}
             onBlur={onBlur}
@@ -475,7 +516,7 @@ function TestLineRow({
         <Button
           type="button"
           variant="ghost"
-          size="icon"
+          size="icon-xs"
           aria-label={`Remove test ${index + 1}`}
           disabled={!canRemove}
           onClick={onRemove}

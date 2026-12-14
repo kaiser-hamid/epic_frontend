@@ -270,4 +270,17 @@ describe("Add Vacuette", () => {
       { test_item_id: 90, quantity: 2 },
     ])
   })
+
+  it("keeps the table at its starting rows, empty ones after the needle and tubes", () => {
+    const lines = withVacuetteLines(
+      [{ test_item_id: 12, item: generalItem }, {}, {}, {}, {}, {}, {}, {}],
+      [needle],
+      8
+    )
+    expect(lines.map((line) => line.test_item_id)).toEqual([
+      12,
+      90,
+      ...Array.from({ length: 6 }, () => undefined),
+    ])
+  })
 })

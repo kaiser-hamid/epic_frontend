@@ -219,13 +219,15 @@ export function collectionItemsInput(
 
 /**
  * The form's lines with the needle and tube lines replaced by `vacuette`: the tests first, then
- * the needle and tubes, then one empty row to add the next test.
+ * the needle and tubes, then empty rows to add the next test: one, or as many as keep the table
+ * at `minRows`.
  */
 export function withVacuetteLines(
   lines: readonly Partial<TestLineValues>[],
-  vacuette: readonly CollectionItem[]
+  vacuette: readonly CollectionItem[],
+  minRows = 1
 ): Partial<TestLineValues>[] {
-  return [
+  const filled = [
     ...lines.filter(
       (line) => line.test_item_id !== undefined && !isVacuetteLine(line)
     ),
@@ -234,8 +236,9 @@ export function withVacuetteLines(
       item,
       quantity,
     })),
-    {},
   ]
+  const empty = Math.max(1, minRows - filled.length)
+  return [...filled, ...Array.from({ length: empty }, () => ({}))]
 }
 
 /**
