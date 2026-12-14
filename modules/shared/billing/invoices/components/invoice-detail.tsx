@@ -39,7 +39,9 @@ import {
   cancelledLineClass,
 } from "@/modules/shared/billing/invoices/components/cancelled-line-badge"
 import { InvoiceCancelButton } from "@/modules/shared/billing/invoices/components/invoice-cancel-button"
+import { InvoiceChangeHistory } from "@/modules/shared/billing/invoices/components/invoice-change-history"
 import { InvoicePaymentFollowUp } from "@/modules/shared/billing/invoices/components/invoice-payment-follow-up"
+import { InvoicePaymentHistory } from "@/modules/shared/billing/invoices/components/invoice-payment-history"
 import { InvoicePrintButtons } from "@/modules/shared/billing/invoices/components/invoice-print-actions"
 import { PaymentMethodBadge } from "@/modules/shared/billing/invoices/components/payment-method-badge"
 import { PaymentStatusBadge } from "@/modules/shared/billing/invoices/components/payment-status-badge"
@@ -302,6 +304,13 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
           </Table>
         </CardContent>
       </Card>
+
+      <InvoicePaymentHistory invoice={record} reprint />
+      <InvoiceChangeHistory
+        changes={record.changes ?? []}
+        invoice={record}
+        reprint
+      />
     </div>
   )
 }

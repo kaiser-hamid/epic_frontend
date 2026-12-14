@@ -370,6 +370,23 @@ export type InvoiceFilters = {
   billed_to?: string | null
   /** `awaiting_payment` finds the online bills not paid yet. */
   payment_status?: PaymentStatus | null
+  /** Active bills not fully paid. */
+  has_due?: boolean | null
+  /** Money owed back: everything paid on a cancelled bill, or paid past the payable. */
+  has_refund_due?: boolean | null
+}
+
+/**
+ * One copy a bill prints (Money Receipt's copy selection): the Customer Copy, the Lab Copy or a
+ * Non-Lab department's slip. `key` is sent back to print or preview only that copy.
+ */
+export type InvoiceCopy = {
+  key: string
+  title: string
+  /** With its room in the branch; null on the Customer Copy. */
+  department: string | null
+  /** `code name` of each test it lists. */
+  tests: string[]
 }
 
 /** `filter[status]` of `GET /api/billing/discount-approvals` (default `pending`). */

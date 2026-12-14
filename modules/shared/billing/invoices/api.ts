@@ -21,6 +21,7 @@ import type {
   DiscountApprovalFilter,
   DiscountReference,
   Invoice,
+  InvoiceCopy,
   InvoiceFilters,
   InvoiceQuote,
   PatientTypeOption,
@@ -404,7 +405,12 @@ export async function cancelInvoiceItems({
   return response.data.data
 }
 
-export type PrintInvoiceInput = { id: number; reprintReason?: string }
+export type PrintInvoiceInput = {
+  id: number
+  reprintReason?: string
+  /** Only these copies (`InvoiceCopy.key`); left out, every copy prints. */
+  copies?: string[]
+}
 
 /**
  * Logs the print and returns the bill PDF: the Customer Copy, the Lab Copy (Lab and Outsourcing items), then
@@ -415,10 +421,11 @@ export type PrintInvoiceInput = { id: number; reprintReason?: string }
 export async function printInvoice({
   id,
   reprintReason,
+  copies,
 }: PrintInvoiceInput): Promise<Blob> {
   const response = await apiClient.post<Blob>(
     `${basePath}/invoices/${id}/print`,
-    { reprint_reason: reprintReason?.trim() || null },
+    { reprint_reason: reprintReason?.trim() || null, copies },
     { responseType: "blob" }
   )
   return response.data
@@ -431,6 +438,29 @@ export async function previewInvoice(id: number): Promise<Blob> {
     { responseType: "blob" }
   )
   return response.data
+}
+
+/** Only the chosen copies of the bill PDF, marked "Preview" (Money Receipt's "Show"). */
+export async function previewInvoiceCopies({
+  id,
+  copies,
+}: {
+  id: number
+  copies: string[]
+}): Promise<Blob> {
+  const response = await apiClient.get<Blob>(
+    `${basePath}/invoices/${id}/preview`,
+    { params: { "copies[]": copies }, responseType: "blob" }
+  )
+  return response.data
+}
+
+/** The copies the bill prints, in print order, with the tests each lists. */
+export async function listInvoiceCopies(id: number): Promise<InvoiceCopy[]> {
+  const response = await apiClient.get<{ data: InvoiceCopy[] }>(
+    `${basePath}/invoices/${id}/copies`
+  )
+  return response.data.data
 }
 
 /**

@@ -17,11 +17,6 @@ export const billingNav: NavItem = {
       permission: SharedPermission.BillingCreate,
     },
     {
-      title: "Invoice list",
-      href: "/billing/invoices",
-      permission: SharedPermission.BillingView,
-    },
-    {
       title: "Discount approvals",
       href: "/billing/discount-approvals",
       permission: discountApprovalPermissions,
@@ -80,6 +75,16 @@ export const billingNav: NavItem = {
       title: "Post Order Discount",
       href: "/billing/post-order-discount",
       permission: SharedPermission.BillingDiscountChange,
+    },
+    {
+      title: "Reports",
+      items: [
+        {
+          title: "Money Receipt",
+          href: "/billing/invoices",
+          permission: SharedPermission.BillingView,
+        },
+      ],
     },
   ],
 }

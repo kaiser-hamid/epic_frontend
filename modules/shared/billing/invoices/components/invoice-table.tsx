@@ -3,6 +3,8 @@
 import { SearchIcon } from "lucide-react"
 import { parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs"
 
+import { DateFilter, ScanFilter } from "@/components/list-filters"
+
 import { dataTableColumnHelper } from "@/components/data-table/columns"
 import { DataTable } from "@/components/data-table/data-table"
 import { useListParams } from "@/components/data-table/use-list-params"
@@ -42,6 +44,14 @@ import {
 import { TestType, testTypeLabels } from "@/modules/shared/test-catalog/enums"
 
 const ALL = "all"
+
+/** Money Receipt's balance filter: bills with a due, or with money owed back. */
+const Balance = { Due: "due", RefundDue: "refund_due" } as const
+type Balance = (typeof Balance)[keyof typeof Balance]
+const balanceLabels: Record<Balance, string> = {
+  due: "Has due",
+  refund_due: "Has refund due",
+}
 
 const helper = dataTableColumnHelper<Invoice>()
 
@@ -147,7 +157,10 @@ const columns = helper.columns([
   }),
 ])
 
-/** Bill List: the session branch's bills, newest first. View, preview and print duplicate. */
+/**
+ * Money Receipt: the session branch's bills, newest first, filtered by invoice no, patient, test
+ * type, payment, status, billed dates and balance. View, preview, select copies, print duplicate.
+ */
 export function InvoiceTable() {
   const { page, perPage, sort, setPage, setSort, resetPage } = useListParams({
     defaultSort: "-billed_at",
@@ -158,6 +171,10 @@ export function InvoiceTable() {
       invoice_no: parseAsString,
       test_type: parseAsStringLiteral(Object.values(TestType)),
       payment_status: parseAsStringLiteral(Object.values(PaymentStatus)),
+      status: parseAsStringLiteral(Object.values(BillingStatus)),
+      billed_from: parseAsString,
+      billed_to: parseAsString,
+      balance: parseAsStringLiteral(Object.values(Balance)),
     },
     { history: "replace" }
   )
@@ -166,13 +183,6 @@ export function InvoiceTable() {
     setFilters({ search })
     resetPage()
   })
-  const invoiceNoInputProps = useFilterInput(
-    filters.invoice_no,
-    (invoiceNo) => {
-      setFilters({ invoice_no: invoiceNo })
-      resetPage()
-    }
-  )
 
   const query = useInvoices({
     filter: {
@@ -180,6 +190,11 @@ export function InvoiceTable() {
       invoice_no: filters.invoice_no,
       test_type: filters.test_type,
       payment_status: filters.payment_status,
+      status: filters.status,
+      billed_from: filters.billed_from,
+      billed_to: filters.billed_to,
+      has_due: filters.balance === Balance.Due ? true : null,
+      has_refund_due: filters.balance === Balance.RefundDue ? true : null,
     },
     sort,
     page,
@@ -188,14 +203,17 @@ export function InvoiceTable() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <InputGroup className="sm:max-w-48">
-          <InputGroupInput
-            placeholder="Invoice no"
-            aria-label="Invoice no"
-            {...invoiceNoInputProps}
-          />
-        </InputGroup>
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
+        <ScanFilter
+          id="filter_invoice_no"
+          label="Invoice no"
+          value={filters.invoice_no}
+          autoFocus
+          onCommit={(invoiceNo) => {
+            setFilters({ invoice_no: invoiceNo })
+            resetPage()
+          }}
+        />
         <InputGroup className="sm:max-w-xs">
           <InputGroupAddon>
             <SearchIcon />
@@ -248,6 +266,68 @@ export function InvoiceTable() {
             ))}
           </SelectContent>
         </Select>
+        <Select
+          value={filters.status ?? ALL}
+          onValueChange={(value) => {
+            setFilters({
+              status: value === ALL ? null : (value as BillingStatus),
+            })
+            resetPage()
+          }}
+        >
+          <SelectTrigger className="sm:w-36" aria-label="Status">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>All statuses</SelectItem>
+            {Object.values(BillingStatus).map((status) => (
+              <SelectItem key={status} value={status}>
+                {billingStatusLabels[status]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select
+          value={filters.balance ?? ALL}
+          onValueChange={(value) => {
+            setFilters({ balance: value === ALL ? null : (value as Balance) })
+            resetPage()
+          }}
+        >
+          <SelectTrigger className="sm:w-40" aria-label="Balance">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>Any balance</SelectItem>
+            {Object.values(Balance).map((balance) => (
+              <SelectItem key={balance} value={balance}>
+                {balanceLabels[balance]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <DateFilter
+          id="filter_billed_from"
+          label="Billed from"
+          value={filters.billed_from ?? ""}
+          clearable
+          max={new Date()}
+          onCommit={(billedFrom) => {
+            setFilters({ billed_from: billedFrom || null })
+            resetPage()
+          }}
+        />
+        <DateFilter
+          id="filter_billed_to"
+          label="Billed to"
+          value={filters.billed_to ?? ""}
+          clearable
+          max={new Date()}
+          onCommit={(billedTo) => {
+            setFilters({ billed_to: billedTo || null })
+            resetPage()
+          }}
+        />
       </div>
 
       <DataTable

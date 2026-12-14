@@ -22,7 +22,9 @@ import {
   listInvoices,
   listPatientTypes,
   lookupDiscountReferences,
+  listInvoiceCopies,
   previewInvoice,
+  previewInvoiceCopies,
   previewCustomerCopy,
   previewPrescription,
   printInvoice,
@@ -48,6 +50,7 @@ export const invoiceKeys = {
     [...invoiceKeys.lists(), params] as const,
   details: () => [...invoiceKeys.all, "detail"] as const,
   detail: (id: number) => [...invoiceKeys.details(), id] as const,
+  copies: (id: number) => [...invoiceKeys.details(), id, "copies"] as const,
   quote: (input: QuoteInput) => [...invoiceKeys.all, "quote", input] as const,
   patientTypes: () => [...invoiceKeys.all, "patient-types"] as const,
   discountReferences: (discountPolicyId: number, search: string) =>
@@ -263,6 +266,20 @@ export function usePreviewPrescription() {
 /** Fetched on click and never cached: the preview shows the bill as it is now. */
 export function usePreviewInvoice() {
   return useMutation({ mutationFn: previewInvoice })
+}
+
+/** Fetched on click and never cached, like the bill preview. */
+export function usePreviewInvoiceCopies() {
+  return useMutation({ mutationFn: previewInvoiceCopies })
+}
+
+/** The bill's copies for Money Receipt's copy selection, fetched once the dialog opens. */
+export function useInvoiceCopies(id: number, enabled: boolean) {
+  return useQuery({
+    queryKey: invoiceKeys.copies(id),
+    queryFn: () => listInvoiceCopies(id),
+    enabled,
+  })
 }
 
 /**

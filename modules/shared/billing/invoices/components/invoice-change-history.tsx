@@ -10,21 +10,28 @@ import {
   discountApprovalStatusLabels,
   InvoiceChangeKind,
 } from "@/modules/shared/billing/enums"
+import { printInvoiceChange } from "@/modules/shared/billing/exam-add/api"
+import { ReprintButton } from "@/modules/shared/billing/invoices/components/reprint-button"
 import type {
   Invoice,
   InvoiceChange,
 } from "@/modules/shared/billing/invoices/types"
+import { SharedPermission } from "@/modules/shared/rbac/permissions"
+import { useCan } from "@/modules/shared/rbac/use-can"
 
 /**
  * A bill's post-order changes, newest first (Order Update, Order Cancel, Exam Cancel): what each changed, who
- * made it, when and why.
+ * made it, when and why. `reprint` (the bill page) adds a Reprint of the copy an Exam Add or a
+ * Post Order Discount handed over.
  */
 export function InvoiceChangeHistory({
   changes,
   invoice,
+  reprint = false,
 }: {
   changes: InvoiceChange[]
   invoice: Invoice
+  reprint?: boolean
 }) {
   return (
     <Card>
@@ -49,6 +56,11 @@ export function InvoiceChangeHistory({
                     <DateTime value={change.created_at} />
                     {change.created_by ? ` by ${change.created_by.name}` : ""}
                   </span>
+                  {reprint ? (
+                    <span className="ml-auto">
+                      <ChangeReprint change={change} invoice={invoice} />
+                    </span>
+                  ) : null}
                 </p>
                 <ul className="list-disc pl-5 text-ink-body">
                   {changeLines(change, invoice).map((line) => (
@@ -66,6 +78,45 @@ export function InvoiceChangeHistory({
         )}
       </CardContent>
     </Card>
+  )
+}
+
+/**
+ * The copy a change handed over (Exam Add: the Customer Copy and the added exams' slips; Post Order
+ * Discount: the Customer Copy): whoever may print the bill, or make that change.
+ */
+function ChangeReprint({
+  change,
+  invoice,
+}: {
+  change: InvoiceChange
+  invoice: Invoice
+}) {
+  const canPrint = useCan(SharedPermission.BillingPrint)
+  const canAddItems = useCan(SharedPermission.BillingItemAdd)
+  const canChangeDiscount = useCan(SharedPermission.BillingDiscountChange)
+  const allowed =
+    (change.kind === InvoiceChangeKind.ItemsAdded &&
+      (canPrint || canAddItems)) ||
+    (change.kind === InvoiceChangeKind.DiscountChanged &&
+      (canPrint || canChangeDiscount))
+
+  if (!allowed) {
+    return null
+  }
+
+  return (
+    <ReprintButton
+      label={`${change.label} copy`}
+      invoiceNo={invoice.invoice_no}
+      print={(reprintReason) =>
+        printInvoiceChange({
+          invoiceId: invoice.id,
+          changeId: change.id,
+          reprintReason,
+        })
+      }
+    />
   )
 }
 
