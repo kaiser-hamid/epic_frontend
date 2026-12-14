@@ -61,7 +61,11 @@ export function PatientEditDialog({
 }) {
   return (
     <Dialog open={patient !== null} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent
+        className="sm:max-w-2xl"
+        // A click outside must not drop the edits; Cancel or Escape closes it.
+        onInteractOutside={(event) => event.preventDefault()}
+      >
         {patient ? (
           <PatientEditForm
             key={patient.id}
