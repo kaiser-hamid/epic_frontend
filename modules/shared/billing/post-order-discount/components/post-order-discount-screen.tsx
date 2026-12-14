@@ -20,18 +20,12 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from "@/components/ui/field"
+import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
 import { hasErrorCode } from "@/lib/api-error"
 import { applyServerErrors } from "@/lib/form-errors"
-import { formatTaka } from "@/lib/format"
 import {
   BillingStatus,
   DiscountApprovalStatus,
@@ -69,6 +63,8 @@ const discountSchema = z
   .object({
     amount: z.number().min(0).optional(),
     percent: z.number().min(0).max(100, "Can't be more than 100%.").optional(),
+    /** The field the in-charge typed in; the other one follows the quote. */
+    typed: z.enum(["amount", "percent"]).nullable(),
     reason: z
       .string()
       .trim()
@@ -85,18 +81,26 @@ type DiscountValues = z.infer<typeof discountSchema>
 const emptyDiscountValues: DiscountValues = {
   amount: undefined,
   percent: undefined,
+  typed: null,
   reason: "",
 }
 
-/** What the form sends: the amount in paisa, else the % in basis points; null while both are empty. */
-function extraDiscountInput(
-  amount: number | undefined,
-  percent: number | undefined
-): ExtraDiscountInput | null {
-  if (amount !== undefined) {
+/**
+ * What the form sends: the field the in-charge typed in, the amount in paisa or the % in basis
+ * points; null while it is empty.
+ */
+function extraDiscountInput({
+  amount,
+  percent,
+  typed,
+}: Pick<
+  DiscountValues,
+  "amount" | "percent" | "typed"
+>): ExtraDiscountInput | null {
+  if (typed === "amount" && amount !== undefined) {
     return { amount: Math.round(amount * 100) }
   }
-  if (percent !== undefined) {
+  if (typed === "percent" && percent !== undefined) {
     return { rate_bp: Math.round(percent * 100) }
   }
   return null
@@ -226,15 +230,21 @@ function BlockedState({ invoice }: { invoice: Invoice }) {
 
 /** The server's quote for the extra discount on the form, refreshed shortly after it changes. */
 function useDiscountQuote(invoiceId: number, control: Control<DiscountValues>) {
-  const [amount, percent] = useWatch({ control, name: ["amount", "percent"] })
-  const currentKey = JSON.stringify(extraDiscountInput(amount, percent))
+  const [amount, percent, typed] = useWatch({
+    control,
+    name: ["amount", "percent", "typed"],
+  })
+  const current = extraDiscountInput({ amount, percent, typed })
+  const currentKey = JSON.stringify(current)
   const inputKey = useDebouncedValue(currentKey, 300)
   const input = useMemo(
     () => JSON.parse(inputKey) as ExtraDiscountInput | null,
     [inputKey]
   )
 
-  return useInvoiceDiscountQuote(invoiceId, input)
+  const quote = useInvoiceDiscountQuote(invoiceId, input)
+
+  return { quote, input, isEmpty: current === null }
 }
 
 function DiscountForm({
@@ -250,11 +260,8 @@ function DiscountForm({
     defaultValues: emptyDiscountValues,
   })
   const change = useChangeInvoiceDiscount()
-  const quote = useDiscountQuote(invoice.id, form.control)
-  const [amount, percent] = useWatch({
-    control: form.control,
-    name: ["amount", "percent"],
-  })
+  const { quote, input, isEmpty } = useDiscountQuote(invoice.id, form.control)
+  const { data, error: quoteFailure, isPlaceholderData } = quote
   const extra = invoice.extra_discount_amount ?? 0
   const pendingAdds = (invoice.changes ?? []).filter(
     (item) =>
@@ -262,8 +269,31 @@ function DiscountForm({
       item.approval?.status === DiscountApprovalStatus.Pending
   ).length
 
+  // The field not typed in follows the server's answer: the % of an amount, the amount of a %.
+  const { getValues, setValue } = form
+  useEffect(() => {
+    if (input === null || isPlaceholderData) {
+      return
+    }
+    const fromAmount = "amount" in input
+    if (getValues("typed") !== (fromAmount ? "amount" : "percent")) {
+      return
+    }
+    if (fromAmount) {
+      setValue(
+        "percent",
+        quoteFailure || !data ? undefined : data.extra_percent
+      )
+    } else {
+      setValue(
+        "amount",
+        quoteFailure || !data ? undefined : data.extra_amount / 100
+      )
+    }
+  }, [data, quoteFailure, input, isPlaceholderData, getValues, setValue])
+
   function onSubmit(values: DiscountValues) {
-    const discount = extraDiscountInput(values.amount, values.percent)
+    const discount = extraDiscountInput(values)
     if (discount === null || change.isPending) {
       return
     }
@@ -288,7 +318,7 @@ function DiscountForm({
           }
           if (hasErrorCode(error, InvoiceErrorCode.DiscountExceedsDue)) {
             form.setError(
-              values.amount === undefined ? "percent" : "amount",
+              values.typed === "percent" ? "percent" : "amount",
               { type: "server", message: invoiceErrorText(error) },
               { shouldFocus: true }
             )
@@ -300,8 +330,7 @@ function DiscountForm({
     )
   }
 
-  const shown =
-    extraDiscountInput(amount, percent) === null ? undefined : quote.data
+  const shown = isEmpty ? undefined : data
   const quoteError =
     quote.isError &&
     hasErrorCode(quote.error, InvoiceErrorCode.DiscountExceedsDue)
@@ -336,16 +365,6 @@ function DiscountForm({
         </CardHeader>
         <CardContent className="grid gap-6 lg:grid-cols-[1fr_18rem]">
           <div className="flex flex-col gap-4">
-            <p className="text-sm text-ink-body">
-              {invoice.discount ? `${invoice.discount.name}: ` : "No policy: "}
-              <Money paisa={invoice.discount_amount - extra} /> off
-              {extra > 0 ? (
-                <>
-                  , plus an extra <Money paisa={extra} /> given earlier
-                </>
-              ) : null}
-              . The new extra discount replaces the earlier one; 0 removes it.
-            </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <Controller
                 name="amount"
@@ -361,7 +380,10 @@ function DiscountForm({
                       value={field.value}
                       onChange={(next) => {
                         field.onChange(next)
-                        form.setValue("percent", undefined)
+                        setValue("typed", "amount")
+                        if (next === undefined) {
+                          setValue("percent", undefined)
+                        }
                         form.clearErrors("percent")
                       }}
                       onBlur={field.onBlur}
@@ -387,16 +409,16 @@ function DiscountForm({
                       value={field.value}
                       onChange={(next) => {
                         field.onChange(next)
-                        form.setValue("amount", undefined)
+                        setValue("typed", "percent")
+                        if (next === undefined) {
+                          setValue("amount", undefined)
+                        }
                         form.clearErrors("amount")
                       }}
                       onBlur={field.onBlur}
                       max={100}
                       aria-invalid={fieldState.invalid}
                     />
-                    <FieldDescription>
-                      Of the bill&apos;s total.
-                    </FieldDescription>
                     <FieldError errors={[fieldState.error]} />
                   </Field>
                 )}
@@ -440,8 +462,8 @@ function DiscountForm({
 
 /**
  * The bill after the extra discount, as the server prices it: Total Item Amt, Total Discount,
- * Total Invoice Amt (the payable), Total Paid Amt and what stays Due, with the largest extra
- * discount allowed. The bill as it is now until a discount is typed. Never computed here.
+ * Total Invoice Amt (the payable), Total Paid Amt and what stays Due. The bill as it is now until
+ * a discount is typed. Never computed here.
  */
 function DiscountTotals({
   invoice,
@@ -481,13 +503,6 @@ function DiscountTotals({
           </div>
         ))}
       </dl>
-      {shown ? (
-        <p className="text-muted-foreground">
-          Extra {formatTaka(shown.extra_amount)} ({shown.extra_percent}% of{" "}
-          {formatTaka(shown.base_amount)}); at most{" "}
-          {formatTaka(shown.max_amount)}.
-        </p>
-      ) : null}
       {isFetching ? <Spinner className="self-end" /> : null}
       {error ? <p className="text-destructive">{error}</p> : null}
     </div>
