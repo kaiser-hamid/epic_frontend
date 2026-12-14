@@ -66,5 +66,10 @@ export const billingNav: NavItem = {
       href: "/billing/exam-add-approvals",
       permission: SharedPermission.BillingItemAddApprove,
     },
+    {
+      title: "Post Order Discount",
+      href: "/billing/post-order-discount",
+      permission: SharedPermission.BillingDiscountChange,
+    },
   ],
 }

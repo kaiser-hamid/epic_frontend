@@ -7,7 +7,6 @@ import {
   ScanBarcodeIcon,
   XCircleIcon,
 } from "lucide-react"
-import { parseAsString, useQueryState } from "nuqs"
 import { useEffect, useRef, useState } from "react"
 import { FormProvider, useForm } from "react-hook-form"
 import { toast } from "sonner"
@@ -15,7 +14,6 @@ import { toast } from "sonner"
 import { Form } from "@/components/form"
 import { TextControl } from "@/components/form-controls"
 import { Money } from "@/components/money"
-import { ScanLookupBox } from "@/components/scan-lookup-box"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -28,21 +26,15 @@ import {
 } from "@/components/ui/empty"
 import { FieldDescription } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
-import { hasErrorCode } from "@/lib/api-error"
 import { applyServerErrors } from "@/lib/form-errors"
 import { BillingStatus } from "@/modules/shared/billing/enums"
 import { CustomerCopyPreview } from "@/modules/shared/billing/invoices/components/customer-copy-preview"
 import { InvoicePaymentHistory } from "@/modules/shared/billing/invoices/components/invoice-payment-history"
 import { InvoiceSummary } from "@/modules/shared/billing/invoices/components/invoice-summary"
 import { usePaymentReceipt } from "@/modules/shared/billing/invoices/components/use-payment-receipt"
-import {
-  InvoiceErrorCode,
-  invoiceErrorText,
-} from "@/modules/shared/billing/invoices/error-messages"
-import {
-  useFindInvoiceByNumber,
-  useRefundInvoice,
-} from "@/modules/shared/billing/invoices/queries"
+import { invoiceErrorText } from "@/modules/shared/billing/invoices/error-messages"
+import { useRefundInvoice } from "@/modules/shared/billing/invoices/queries"
+import { InvoiceScanBox } from "@/modules/shared/billing/invoices/components/invoice-scan-box"
 import type { Invoice } from "@/modules/shared/billing/invoices/types"
 import {
   refundSchema,
@@ -60,7 +52,6 @@ import {
  */
 export function RefundScreen() {
   const scanRef = useRef<HTMLInputElement>(null)
-  const lookup = useFindInvoiceByNumber()
   // `afterRefund`: the bill a refund was just paid on stays shown, even when nothing is left due.
   const [loaded, setLoaded] = useState<{
     invoice: Invoice
@@ -83,41 +74,17 @@ export function RefundScreen() {
     setNotFound(true)
   }
 
-  // The Refunded list's Refund button opens the bill here.
-  const [invoiceNo] = useQueryState("invoice_no", parseAsString)
-  const { mutate: find } = lookup
-
   // `autoFocus` alone is unreliable behind the permission gate and Suspense.
   useEffect(() => {
     scanRef.current?.focus()
   }, [])
 
-  useEffect(() => {
-    if (invoiceNo) {
-      find(invoiceNo, {
-        onSuccess: (found) => show(found),
-        onError: (error) => {
-          if (hasErrorCode(error, InvoiceErrorCode.InvoiceNotFound)) {
-            showNotFound()
-          } else {
-            toast.error(invoiceErrorText(error))
-          }
-        },
-      })
-    }
-  }, [invoiceNo, find])
-
   const scanBox = (
-    <ScanLookupBox
+    <InvoiceScanBox
       scanRef={scanRef}
-      title="Find invoice"
-      label="Invoice no"
-      lookup={lookup}
-      errorText={invoiceErrorText}
-      notFoundCodes={[InvoiceErrorCode.InvoiceNotFound]}
-      showNotFound={false}
       onFound={(found) => show(found)}
       onNotFound={showNotFound}
+      showNotFound={false}
     />
   )
 

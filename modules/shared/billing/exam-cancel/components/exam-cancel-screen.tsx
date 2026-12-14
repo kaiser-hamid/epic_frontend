@@ -6,7 +6,6 @@ import { toast } from "sonner"
 
 import { Money } from "@/components/money"
 import { ReasonDialog } from "@/components/reason-dialog"
-import { ScanLookupBox } from "@/components/scan-lookup-box"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -41,14 +40,9 @@ import {
 import { CustomerCopyPreview } from "@/modules/shared/billing/invoices/components/customer-copy-preview"
 import { InvoiceChangeHistory } from "@/modules/shared/billing/invoices/components/invoice-change-history"
 import { InvoiceSummary } from "@/modules/shared/billing/invoices/components/invoice-summary"
-import {
-  InvoiceErrorCode,
-  invoiceErrorText,
-} from "@/modules/shared/billing/invoices/error-messages"
-import {
-  useCancelInvoiceItems,
-  useFindInvoiceByNumber,
-} from "@/modules/shared/billing/invoices/queries"
+import { invoiceErrorText } from "@/modules/shared/billing/invoices/error-messages"
+import { useCancelInvoiceItems } from "@/modules/shared/billing/invoices/queries"
+import { InvoiceScanBox } from "@/modules/shared/billing/invoices/components/invoice-scan-box"
 import type {
   Invoice,
   InvoiceItem,
@@ -72,7 +66,6 @@ const awaitingLinkStatuses: readonly PaymentStatus[] = [
  */
 export function ExamCancelScreen() {
   const scanRef = useRef<HTMLInputElement>(null)
-  const lookup = useFindInvoiceByNumber()
   const [invoice, setInvoice] = useState<Invoice | null>(null)
 
   // `autoFocus` alone is unreliable behind the permission gate and Suspense.
@@ -84,13 +77,8 @@ export function ExamCancelScreen() {
     <div className="grid items-start gap-4 lg:grid-cols-8">
       <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
         <div className="grid gap-4 2xl:grid-cols-[18rem_1fr]">
-          <ScanLookupBox
+          <InvoiceScanBox
             scanRef={scanRef}
-            title="Find invoice"
-            label="Invoice no"
-            lookup={lookup}
-            errorText={invoiceErrorText}
-            notFoundCodes={[InvoiceErrorCode.InvoiceNotFound]}
             onFound={(found) => setInvoice(found)}
             onNotFound={() => setInvoice(null)}
           />

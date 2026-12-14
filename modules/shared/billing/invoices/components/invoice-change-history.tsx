@@ -110,6 +110,19 @@ function changeLines(change: InvoiceChange, invoice: Invoice): string[] {
     return lines
   }
 
+  if (change.kind === InvoiceChangeKind.DiscountChanged) {
+    const rate = after.extra_discount_rate_bp
+    lines.push(
+      `Extra discount: ${formatTaka(before.extra_discount_amount ?? 0)} → ${formatTaka(after.extra_discount_amount ?? 0)}${rate ? ` (${rate / 100}% of the bill)` : ""}`
+    )
+    if (before.amount !== undefined && after.amount !== undefined) {
+      lines.push(
+        `Payable: ${formatTaka(before.amount)} → ${formatTaka(after.amount)}`
+      )
+    }
+    return lines
+  }
+
   if (change.kind === InvoiceChangeKind.ItemsCancelled) {
     for (const item of after.cancelled_items ?? []) {
       lines.push(

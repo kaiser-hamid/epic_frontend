@@ -102,6 +102,8 @@ export type InvoiceItem = {
   /** Null when the bill has no discount policy. */
   discount_percent: number | null
   discount_amount: number
+  /** Its share of the extra discount given on top of the policy (Post Order Discount); part of `discount_amount`. */
+  extra_discount_amount?: number
   net_amount: number
   /** `cancelled` once Exam Cancel took the line off; it stays listed, out of the totals. */
   status: BillingItemStatus
@@ -151,6 +153,10 @@ export type InvoiceChangeValues = {
   discount_amount?: number
   amount?: number
   due_amount?: number
+  /** Post Order Discount: the extra discount on top of the policy, before and after. */
+  extra_discount_amount?: number
+  /** Post Order Discount (`new` only): the % typed, in basis points; null for an amount. */
+  extra_discount_rate_bp?: number | null
   /** Exam Add (`new` only): the cash taken with it. */
   paid_now?: number
   /** Exam Add (`new` only): the lines added, with the net each was billed. */
@@ -219,6 +225,8 @@ export type Invoice = {
   taken_test_types?: TestType[] | null
   /** Exam Add's response only: the change just saved, to print. */
   added_change_id?: number
+  /** Post Order Discount's response only: the change just saved, to print. */
+  discount_change_id?: number
   /** Null unless the bill was cancelled. */
   cancellation: InvoiceCancellation | null
   patient_type: { value: PatientType; label: string }
@@ -235,6 +243,11 @@ export type Invoice = {
   discount_limits?: { base_amount: number; max_amount: number }
   subtotal_amount: number
   discount_amount: number
+  /**
+   * The extra discount given on top of the policy (Post Order Discount), part of `discount_amount`;
+   * sent with `items`.
+   */
+  extra_discount_amount?: number
   amount: number
   /** Paid so far: at the counter (cash), or as reported by the payment gateway (online). */
   paid_amount: number

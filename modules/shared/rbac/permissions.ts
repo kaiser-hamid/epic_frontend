@@ -25,6 +25,8 @@ export const SharedPermission = {
   BillingItemAdd: "sh.billing.item.add",
   /** Exam Add approvals: decide the discount on added exams. */
   BillingItemAddApprove: "sh.billing.item.add.approve",
+  /** Post Order Discount: an extra discount on top of a bill's policy; closes its pending Exam Adds. */
+  BillingDiscountChange: "sh.billing.discount.change",
   /** Order Update: remarks, marketing staff reference, exam display (proxy) names. */
   BillingUpdate: "sh.billing.update",
   /** Due Collection: take a bill's due in cash. */

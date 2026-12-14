@@ -10,7 +10,6 @@ import { DateTime } from "@/components/date-time"
 import { Form } from "@/components/form"
 import { TextControl } from "@/components/form-controls"
 import { Money } from "@/components/money"
-import { ScanLookupBox } from "@/components/scan-lookup-box"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -64,11 +63,10 @@ import { InvoiceSummary } from "@/modules/shared/billing/invoices/components/inv
 import { TestLinesFields } from "@/modules/shared/billing/invoices/components/test-lines-fields"
 import { sendInvoiceToPrinter } from "@/modules/shared/billing/invoices/components/send-invoice"
 import {
-  InvoiceErrorCode,
   invoiceErrorMessages,
   invoiceErrorText,
 } from "@/modules/shared/billing/invoices/error-messages"
-import { useFindInvoiceByNumber } from "@/modules/shared/billing/invoices/queries"
+import { InvoiceScanBox } from "@/modules/shared/billing/invoices/components/invoice-scan-box"
 import { TestItemKind } from "@/modules/shared/test-catalog/enums"
 import type {
   Invoice,
@@ -94,7 +92,6 @@ const awaitingOnline: readonly PaymentStatus[] = [
  */
 export function ExamAddScreen() {
   const scanRef = useRef<HTMLInputElement>(null)
-  const lookup = useFindInvoiceByNumber()
   const [invoice, setInvoice] = useState<Invoice | null>(null)
   // Each lookup or save starts the form again, with a new idempotency key.
   const [formKey, setFormKey] = useState(0)
@@ -112,13 +109,8 @@ export function ExamAddScreen() {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 xl:grid-cols-[20rem_1fr]">
-        <ScanLookupBox
+        <InvoiceScanBox
           scanRef={scanRef}
-          title="Find invoice"
-          label="Invoice no"
-          lookup={lookup}
-          errorText={invoiceErrorText}
-          notFoundCodes={[InvoiceErrorCode.InvoiceNotFound]}
           onFound={(found) => load(found)}
           onNotFound={() => load(null)}
         />

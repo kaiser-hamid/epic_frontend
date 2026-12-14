@@ -10,7 +10,6 @@ import { ChoiceGroup, type ChoiceOption } from "@/components/choice-group"
 import { Form } from "@/components/form"
 import { NumberControl, TextControl } from "@/components/form-controls"
 import { Money } from "@/components/money"
-import { ScanLookupBox } from "@/components/scan-lookup-box"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -44,14 +43,9 @@ import { CustomerCopyPreview } from "@/modules/shared/billing/invoices/component
 import { InvoicePaymentHistory } from "@/modules/shared/billing/invoices/components/invoice-payment-history"
 import { InvoiceSummary } from "@/modules/shared/billing/invoices/components/invoice-summary"
 import { usePaymentReceipt } from "@/modules/shared/billing/invoices/components/use-payment-receipt"
-import {
-  InvoiceErrorCode,
-  invoiceErrorText,
-} from "@/modules/shared/billing/invoices/error-messages"
-import {
-  useCollectInvoiceDue,
-  useFindInvoiceByNumber,
-} from "@/modules/shared/billing/invoices/queries"
+import { invoiceErrorText } from "@/modules/shared/billing/invoices/error-messages"
+import { useCollectInvoiceDue } from "@/modules/shared/billing/invoices/queries"
+import { InvoiceScanBox } from "@/modules/shared/billing/invoices/components/invoice-scan-box"
 import type { Invoice } from "@/modules/shared/billing/invoices/types"
 import { MAX_TAKA } from "@/modules/shared/billing/invoices/schemas"
 
@@ -64,7 +58,6 @@ import { MAX_TAKA } from "@/modules/shared/billing/invoices/schemas"
  */
 export function DueCollectionScreen() {
   const scanRef = useRef<HTMLInputElement>(null)
-  const lookup = useFindInvoiceByNumber()
   const [invoice, setInvoice] = useState<Invoice | null>(null)
   // Each lookup or save starts the form again (a new idempotency key, the new due).
   const [formKey, setFormKey] = useState(0)
@@ -84,13 +77,8 @@ export function DueCollectionScreen() {
     <div className="grid items-start gap-4 lg:grid-cols-8">
       <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
         <div className="grid gap-4 2xl:grid-cols-[18rem_1fr]">
-          <ScanLookupBox
+          <InvoiceScanBox
             scanRef={scanRef}
-            title="Find invoice"
-            label="Invoice no"
-            lookup={lookup}
-            errorText={invoiceErrorText}
-            notFoundCodes={[InvoiceErrorCode.InvoiceNotFound]}
             onFound={(found) => load(found)}
             onNotFound={() => load(null)}
           />

@@ -34,7 +34,8 @@ export type ScanLookup<TView> = {
  * `showNotFound` is false, when the screen shows its own message) and call `onNotFound` (the
  * screen unloads its record). A validation error also shows under the
  * input; any other error is a toast. `errorText` turns an API error into the screen's message.
- * The text is selected after each answer, so the next scan replaces it.
+ * The text is selected after each answer, so the next scan replaces it. `initialValue` fills the box
+ * on mount (the number a screen opened from its URL).
  */
 export function ScanLookupBox<TView>({
   scanRef,
@@ -47,6 +48,7 @@ export function ScanLookupBox<TView>({
   showNotFound = true,
   label,
   inputId = "scan_invoice_no",
+  initialValue = "",
 }: {
   scanRef: React.RefObject<HTMLInputElement | null>
   title: string
@@ -58,8 +60,9 @@ export function ScanLookupBox<TView>({
   showNotFound?: boolean
   label: string
   inputId?: string
+  initialValue?: string
 }) {
-  const [scanned, setScanned] = useState("")
+  const [scanned, setScanned] = useState(initialValue)
   const [lookupError, setLookupError] = useState<string | null>(null)
 
   function selectScan() {

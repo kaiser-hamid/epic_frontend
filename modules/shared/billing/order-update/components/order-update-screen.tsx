@@ -9,7 +9,6 @@ import { toast } from "sonner"
 import { DateTime } from "@/components/date-time"
 import { Form } from "@/components/form"
 import { TextControl } from "@/components/form-controls"
-import { ScanLookupBox } from "@/components/scan-lookup-box"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -36,14 +35,9 @@ import { BillingStatus } from "@/modules/shared/billing/enums"
 import { InvoiceChangeHistory } from "@/modules/shared/billing/invoices/components/invoice-change-history"
 import { InvoiceSummary } from "@/modules/shared/billing/invoices/components/invoice-summary"
 import { StaffFields } from "@/modules/shared/billing/invoices/components/invoice-referral-fields"
-import {
-  InvoiceErrorCode,
-  invoiceErrorText,
-} from "@/modules/shared/billing/invoices/error-messages"
-import {
-  useFindInvoiceByNumber,
-  useUpdateInvoice,
-} from "@/modules/shared/billing/invoices/queries"
+import { invoiceErrorText } from "@/modules/shared/billing/invoices/error-messages"
+import { useUpdateInvoice } from "@/modules/shared/billing/invoices/queries"
+import { InvoiceScanBox } from "@/modules/shared/billing/invoices/components/invoice-scan-box"
 import type { Invoice } from "@/modules/shared/billing/invoices/types"
 import {
   orderUpdateChanges,
@@ -61,7 +55,6 @@ import {
  */
 export function OrderUpdateScreen() {
   const scanRef = useRef<HTMLInputElement>(null)
-  const lookup = useFindInvoiceByNumber()
   const [invoice, setInvoice] = useState<Invoice | null>(null)
   // Each lookup or save starts the form again from the bill as it is now.
   const [formKey, setFormKey] = useState(0)
@@ -79,13 +72,8 @@ export function OrderUpdateScreen() {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 xl:grid-cols-[20rem_1fr]">
-        <ScanLookupBox
+        <InvoiceScanBox
           scanRef={scanRef}
-          title="Find invoice"
-          label="Invoice no"
-          lookup={lookup}
-          errorText={invoiceErrorText}
-          notFoundCodes={[InvoiceErrorCode.InvoiceNotFound]}
           onFound={(found) => load(found)}
           onNotFound={() => load(null)}
         />

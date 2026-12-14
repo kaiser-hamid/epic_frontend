@@ -217,6 +217,7 @@ export const InvoiceChangeKind = {
   OrderCancelled: "order_cancelled",
   ItemsCancelled: "items_cancelled",
   ItemsAdded: "items_added",
+  DiscountChanged: "discount_changed",
 } as const
 export type InvoiceChangeKind =
   (typeof InvoiceChangeKind)[keyof typeof InvoiceChangeKind]

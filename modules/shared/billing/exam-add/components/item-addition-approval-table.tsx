@@ -146,8 +146,11 @@ const columns = helper.columns([
     cell: ({ row }) =>
       row.original.status === DiscountApprovalStatus.Pending ? (
         <Button asChild size="sm" variant="outline">
-          {/* Placeholder: Make Discount is not built yet. */}
-          <Link href="#">Make Discount</Link>
+          <Link
+            href={`/billing/post-order-discount?invoice_no=${encodeURIComponent(row.original.invoice.invoice_no)}`}
+          >
+            Make Discount
+          </Link>
         </Button>
       ) : null,
   }),
@@ -156,8 +159,8 @@ const columns = helper.columns([
 /**
  * The cash in-charge's Exam Add approvals: this branch's Exam Adds whose new exams' discount
  * needs approval (General Patient's rates on a bill whose own policy needs approval), by status
- * (Pending first), newest first. A pending row offers Make Discount, a placeholder until that
- * screen is built.
+ * (Pending first), newest first. A pending row's Make Discount opens the bill in Post Order
+ * Discount, where saving an extra discount (0 for none) approves it.
  */
 export function ItemAdditionApprovalTable() {
   const { page, perPage, setPage, resetPage } = useListParams()

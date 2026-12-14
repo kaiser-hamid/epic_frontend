@@ -83,8 +83,9 @@ export async function addInvoiceItems({
 }
 
 /**
- * What an Exam Add hands over: the updated Customer Copy plus the Lab and Non-Lab Copies of the
- * added exams. The first print is the "Original Copy"; later ones need a reason.
+ * What a change hands over: the updated Customer Copy, plus the Lab and Non-Lab Copies of the
+ * added exams after an Exam Add (a Post Order Discount prints the Customer Copy alone). The first
+ * print is the "Original Copy"; later ones need a reason.
  */
 export async function printInvoiceChange({
   invoiceId,
