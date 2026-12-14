@@ -111,8 +111,10 @@ function extraDiscountInput({
  * approvals' Make Discount, which opens `?invoice_no=`); the cash in-charge sets an extra discount
  * on top of the bill's policy, a Discount (Amt) in taka or a Discount (%) of the bill's exams and
  * services, with a reason. It replaces the bill's earlier extra discount (0 removes it); the
- * patient type and policy stay. The payable never drops below what was paid. Saving also approves
- * the bill's pending Exam Add discounts as they are, so they leave Exam Add approvals. Save &
+ * patient type and policy stay. It is given only while the bill has a due, and is at most that due
+ * (the payable never drops below what was paid). Saving also approves the bill's pending Exam Add
+ * discounts as they are, so they leave Exam Add approvals; on a bill with nothing due that is all
+ * a save does, the extra discount staying as it is. Save &
  * Print prints the updated Customer Copy (the original).
  * The left 5/8 holds the form; the right 3/8 shows the bill's latest Customer Copy (A5 PDF).
  */
@@ -188,6 +190,15 @@ export function PostOrderDiscountScreen() {
   )
 }
 
+/** The bill's Exam Add discounts still waiting for approval. */
+function pendingAddCount(invoice: Invoice): number {
+  return (invoice.changes ?? []).filter(
+    (item) =>
+      item.kind === InvoiceChangeKind.ItemsAdded &&
+      item.approval?.status === DiscountApprovalStatus.Pending
+  ).length
+}
+
 /** Why the bill's discount can't be changed now, or null when it can. */
 function blockedReason(
   invoice: Invoice
@@ -208,6 +219,13 @@ function blockedReason(
     return {
       title: "Waiting for the online payment",
       text: "This online invoice still waits for its link payment, so it can't be changed yet.",
+    }
+  }
+  // With nothing due, a save only closes pending Exam Adds; without any there is nothing to do.
+  if (invoice.due_amount === 0 && pendingAddCount(invoice) === 0) {
+    return {
+      title: "Nothing is due on this invoice",
+      text: "A Post Order Discount is given only while the bill has a due.",
     }
   }
   return null
@@ -255,19 +273,19 @@ function DiscountForm({
   onSaved: (saved: Invoice) => void
 }) {
   const [idempotencyKey] = useState(() => crypto.randomUUID())
+  const extra = invoice.extra_discount_amount ?? 0
+  // Nothing due: the extra discount stays as it is; saving only approves the pending Exam Adds.
+  const noDue = invoice.due_amount === 0
   const form = useForm<DiscountValues>({
     resolver: zodResolver(discountSchema),
-    defaultValues: emptyDiscountValues,
+    defaultValues: noDue
+      ? { ...emptyDiscountValues, amount: extra / 100, typed: "amount" }
+      : emptyDiscountValues,
   })
   const change = useChangeInvoiceDiscount()
   const { quote, input, isEmpty } = useDiscountQuote(invoice.id, form.control)
   const { data, error: quoteFailure, isPlaceholderData } = quote
-  const extra = invoice.extra_discount_amount ?? 0
-  const pendingAdds = (invoice.changes ?? []).filter(
-    (item) =>
-      item.kind === InvoiceChangeKind.ItemsAdded &&
-      item.approval?.status === DiscountApprovalStatus.Pending
-  ).length
+  const pendingAdds = pendingAddCount(invoice)
 
   // The field not typed in follows the server's answer: the % of an amount, the amount of a %.
   const { getValues, setValue } = form
@@ -352,9 +370,9 @@ function DiscountForm({
             {pendingAdds === 1 ? "discount" : "discounts"} waiting for approval
           </AlertTitle>
           <AlertDescription>
-            Saving approves {pendingAdds === 1 ? "it" : "them"} as{" "}
-            {pendingAdds === 1 ? "it is" : "they are"}, and the extra discount
-            below is added on top.
+            {noDue
+              ? `Nothing is due, so the extra discount can't change. Saving approves ${pendingAdds === 1 ? "it as it is" : "them as they are"}.`
+              : `Saving approves ${pendingAdds === 1 ? "it as it is" : "them as they are"}, and the extra discount below is added on top.`}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -388,7 +406,8 @@ function DiscountForm({
                       }}
                       onBlur={field.onBlur}
                       placeholder={String(extra / 100)}
-                      autoFocus
+                      disabled={noDue}
+                      autoFocus={!noDue}
                       aria-invalid={fieldState.invalid}
                     />
                     <FieldError errors={[fieldState.error]} />
@@ -417,6 +436,7 @@ function DiscountForm({
                       }}
                       onBlur={field.onBlur}
                       max={100}
+                      disabled={noDue}
                       aria-invalid={fieldState.invalid}
                     />
                     <FieldError errors={[fieldState.error]} />
