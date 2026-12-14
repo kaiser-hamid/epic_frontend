@@ -37,6 +37,7 @@ import { InvoicePatientFields } from "@/modules/shared/billing/invoices/componen
 import {
   InvoiceDeliveryField,
   InvoicePaymentFields,
+  InvoicePaymentMethodField,
 } from "@/modules/shared/billing/invoices/components/invoice-payment-fields"
 import { InvoiceReferralFields } from "@/modules/shared/billing/invoices/components/invoice-referral-fields"
 import { InvoiceTestItemsFields } from "@/modules/shared/billing/invoices/components/invoice-test-items-fields"
@@ -365,7 +366,11 @@ function InvoiceEntryForm({
           <CardContent className="grid gap-4 lg:grid-cols-[2fr_1fr] lg:items-start">
             <div className="flex flex-col gap-2">
               <InvoiceDiscountFields />
-              <InvoiceDeliveryField />
+              {/* Delivery date a third of the width, Payment method after it. */}
+              <div className="grid grid-cols-3 items-start gap-x-2">
+                <InvoiceDeliveryField />
+                <InvoicePaymentMethodField className="col-span-2" />
+              </div>
               {/* Invoice no is hidden: the form still sends one if set, else the server numbers the bill. */}
               <RemarksField />
             </div>

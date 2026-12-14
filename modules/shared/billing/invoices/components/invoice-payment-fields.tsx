@@ -44,11 +44,8 @@ export function InvoiceDeliveryField() {
       name="delivery_at"
       control={control}
       render={({ field, fieldState }) => (
-        // Label beside the picker, half the width of the bill's fields (two of the discount's four columns).
-        <Field
-          data-invalid={fieldState.invalid}
-          className={cn(inlineLayout.field, "w-[calc(50%-var(--spacing))]")}
-        >
+        // Label beside the picker; its width is the form's (a third of the bill's fields).
+        <Field data-invalid={fieldState.invalid} className={inlineLayout.field}>
           <FieldLabel htmlFor="delivery_at" className={inlineLayout.label}>
             Delivery date
           </FieldLabel>
@@ -92,13 +89,29 @@ const paymentMethodOptions = [
  * amount is what the payment link texted to the patient charges (the rest stays due), Given
  * follows it and Change is 0; the bill prints once that amount is paid.
  */
+/** New Bill Entry's Paid, Given and Change; its Payment method sits by Delivery date. */
 export function InvoicePaymentFields() {
   const { shown } = useInvoiceFormQuote()
+  const method = useWatch<InvoiceValues, "payment_method">({
+    name: "payment_method",
+  })
 
   return (
-    <PaymentFields
+    <PaymentAmountFields
+      isOnline={method === PaymentMethod.Online}
       payable={shown === undefined ? undefined : Math.floor(shown.amount / 100)}
     />
+  )
+}
+
+/** New Bill Entry's Payment method, its label beside the choices. */
+export function InvoicePaymentMethodField({
+  className,
+}: {
+  className?: string
+}) {
+  return (
+    <PaymentMethodField onlineDisabled={false} inline className={className} />
   )
 }
 
@@ -131,17 +144,42 @@ export function PaymentFields({
   )
 }
 
-function PaymentMethodField({ onlineDisabled }: { onlineDisabled: boolean }) {
+function PaymentMethodField({
+  onlineDisabled,
+  inline = false,
+  className,
+}: {
+  onlineDisabled: boolean
+  /** The label beside the choices, both at the right end, rather than the label above them. */
+  inline?: boolean
+  className?: string
+}) {
   const { control, setValue } = useFormContext<PaymentFormValues>()
+  // Inline: label and choices take their own width, pushed to the right end of the field.
+  const layout = inline
+    ? {
+        field:
+          "grid grid-cols-[auto_auto] items-center justify-end gap-x-1 gap-y-0.5",
+        label: inlineLayout.label,
+        body: "col-start-2",
+      }
+    : undefined
 
   return (
     <Controller
       name="payment_method"
       control={control}
       render={({ field, fieldState }) => (
-        <Field data-invalid={fieldState.invalid}>
-          <FieldTitle id="payment_method_label">Payment method</FieldTitle>
+        <Field
+          data-invalid={fieldState.invalid}
+          className={cn(layout?.field, className)}
+        >
+          <FieldTitle id="payment_method_label" className={layout?.label}>
+            Payment method
+          </FieldTitle>
           <ChoiceGroup
+            // Beside the label, on one line.
+            className={cn(layout?.body, inline && "flex-nowrap")}
             id="payment_method"
             ref={field.ref}
             value={field.value}
@@ -162,7 +200,7 @@ function PaymentMethodField({ onlineDisabled }: { onlineDisabled: boolean }) {
             invalid={fieldState.invalid}
             aria-labelledby="payment_method_label"
           />
-          <FieldError errors={[fieldState.error]} />
+          <FieldError errors={[fieldState.error]} className={layout?.body} />
         </Field>
       )}
     />
