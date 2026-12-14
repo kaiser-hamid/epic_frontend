@@ -13,7 +13,7 @@ const valid: InvoiceValues = {
   invoice_no: "",
   patient: { ...emptyNewPatient, name: "Rahim Uddin", age_years: 40 },
   items: [{ test_item_id: 12 }],
-  referral: { is_self_referral: false, doctor_id: 3, remark: "" },
+  referral: { is_self_referral: false, doctor_id: 3 },
   patient_type: "general",
   hn_card_no: "",
   remarks: "",
@@ -78,7 +78,7 @@ describe("invoiceSchema", () => {
   })
 
   it("requires a doctor unless the patient is self-referred", () => {
-    const referral = { is_self_referral: false, remark: "" }
+    const referral = { is_self_referral: false }
     expect(issuePaths({ ...valid, referral })).toEqual([
       ["referral", "doctor_id"],
     ])

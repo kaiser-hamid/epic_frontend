@@ -52,7 +52,7 @@ const values: InvoiceValues = {
   invoice_no: "",
   patient: { ...emptyNewPatient, name: "Rahim Uddin", age_years: 40 },
   items: [{ test_item_id: 12 }],
-  referral: { is_self_referral: false, doctor_id: 3, remark: "" },
+  referral: { is_self_referral: false, doctor_id: 3 },
   patient_type: "general",
   hn_card_no: "",
   remarks: "",
@@ -118,15 +118,19 @@ describe("toCreateInvoicePayload", () => {
     expect(body(values)).not.toHaveProperty("custom_discount_rate_bp")
   })
 
-  it("sends only patient_id for a found patient and drops the doctor on a self referral", () => {
+  it("sends only patient_id for a found patient and drops both doctors on a self referral", () => {
     const sent = body({
       ...values,
       patient_id: 9,
-      referral: { ...values.referral, is_self_referral: true },
+      referral: {
+        ...values.referral,
+        is_self_referral: true,
+        second_doctor_id: 7,
+      },
     })
     expect(sent.patient_id).toBe(9)
     expect(sent).not.toHaveProperty("patient")
-    expect(sent.referral).not.toHaveProperty("doctor_id")
+    expect(sent.referral).toEqual({ is_self_referral: true })
   })
 
   it("sends test type details (Care of) only when a Blood Bank item that opens a case is on the bill, without empty values", () => {

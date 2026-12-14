@@ -45,10 +45,91 @@ type Values = FieldValues
 
 type NumberPath = FieldPathByValue<Values, number | undefined>
 
+/**
+ * Where a control's label sits: above the input (`top`), or left of it (`start`). `start` is for
+ * a section laid out with `labelGridClass`: each control fills one label column and one input
+ * column of it (a subgrid), so the labels of a column line up, right-aligned. A control spans more
+ * with its `className` (`col-span-6`: the whole row, its input to the end). A label sits 4px from
+ * its input (the subgrid's gap), a field 8px from the next (the section's).
+ */
+export type LabelPosition = "top" | "start"
+
+/** A section of `labelPosition="start"` controls, three label + input pairs a row. */
+export const labelGridClass =
+  "grid grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1.5"
+
+/**
+ * A label beside its input: right-aligned at the end of its column, against the input, and
+ * level with a one-line (28px) control. For labels laid out outside `ControlField` too.
+ */
+export const sideLabelClass =
+  "h-7 justify-self-end justify-end text-right whitespace-nowrap"
+
+const startLayout = {
+  field: "col-span-2 grid grid-cols-subgrid items-center gap-x-1 gap-y-0.5",
+  label: sideLabelClass,
+  /** The input, its description and error: from the input column to the end of the span. */
+  body: "col-start-2 col-end-[-1] min-w-0 *:w-full",
+}
+
+/**
+ * A control's `Field`: the label (above or beside, see `LabelPosition`), the input (`children`),
+ * the description and the error.
+ */
+export function ControlField({
+  label,
+  htmlFor,
+  required,
+  hideLabel,
+  labelPosition = "top",
+  description,
+  error,
+  invalid,
+  className,
+  children,
+}: {
+  label: React.ReactNode
+  htmlFor: string
+  required?: boolean
+  hideLabel?: boolean
+  labelPosition?: LabelPosition
+  description?: string
+  error: { message?: string } | undefined
+  invalid: boolean
+  className?: string
+  children: React.ReactNode
+}) {
+  const start = labelPosition === "start"
+
+  return (
+    <Field
+      data-invalid={invalid}
+      className={cn(start && startLayout.field, className)}
+    >
+      <FieldLabel
+        htmlFor={htmlFor}
+        className={cn(start && startLayout.label, hideLabel && "sr-only")}
+      >
+        {label}
+        {required ? <RequiredMark /> : null}
+      </FieldLabel>
+      {start ? <div className={startLayout.body}>{children}</div> : children}
+      {description ? (
+        <FieldDescription className={cn(start && startLayout.body)}>
+          {description}
+        </FieldDescription>
+      ) : null}
+      <FieldError errors={[error]} className={cn(start && startLayout.body)} />
+    </Field>
+  )
+}
+
 type ControlProps = {
   label: string
   /** Keeps the label for screen readers only (repeated rows). */
   hideLabel?: boolean
+  /** Above the input (default) or beside it; see `LabelPosition`. */
+  labelPosition?: LabelPosition
   /** Adds the red asterisk; validation lives in the schema. */
   required?: boolean
   description?: string
@@ -62,6 +143,7 @@ export function TextControl({
   label,
   required,
   hideLabel,
+  labelPosition,
   description,
   placeholder,
   disabled,
@@ -78,11 +160,17 @@ export function TextControl({
       name={name}
       control={control}
       render={({ field, fieldState }) => (
-        <Field data-invalid={fieldState.invalid} className={className}>
-          <FieldLabel htmlFor={name} className={cn(hideLabel && "sr-only")}>
-            {label}
-            {required ? <RequiredMark /> : null}
-          </FieldLabel>
+        <ControlField
+          label={label}
+          htmlFor={name}
+          required={required}
+          hideLabel={hideLabel}
+          labelPosition={labelPosition}
+          description={description}
+          error={fieldState.error}
+          invalid={fieldState.invalid}
+          className={className}
+        >
           <Input
             id={name}
             type={type}
@@ -94,11 +182,7 @@ export function TextControl({
             disabled={disabled}
             aria-invalid={fieldState.invalid}
           />
-          {description ? (
-            <FieldDescription>{description}</FieldDescription>
-          ) : null}
-          <FieldError errors={[fieldState.error]} />
-        </Field>
+        </ControlField>
       )}
     />
   )
@@ -165,6 +249,7 @@ export function DateControl({
   name,
   label,
   required,
+  labelPosition,
   description,
   disabled,
   className,
@@ -195,11 +280,16 @@ export function DateControl({
       name={name}
       control={control}
       render={({ field, fieldState }) => (
-        <Field data-invalid={fieldState.invalid} className={className}>
-          <FieldLabel htmlFor={name}>
-            {label}
-            {required ? <RequiredMark /> : null}
-          </FieldLabel>
+        <ControlField
+          label={label}
+          htmlFor={name}
+          required={required}
+          labelPosition={labelPosition}
+          description={description}
+          error={fieldState.error}
+          invalid={fieldState.invalid}
+          className={className}
+        >
           <DateInput
             id={name}
             name={field.name}
@@ -213,11 +303,7 @@ export function DateControl({
             disabled={disabled}
             invalid={fieldState.invalid}
           />
-          {description ? (
-            <FieldDescription>{description}</FieldDescription>
-          ) : null}
-          <FieldError errors={[fieldState.error]} />
-        </Field>
+        </ControlField>
       )}
     />
   )
@@ -388,6 +474,7 @@ export function AgeControl({
   dobName,
   label = "Age",
   required,
+  labelPosition,
   disabled,
   className,
 }: {
@@ -395,6 +482,7 @@ export function AgeControl({
   dobName?: FieldPathByValue<Values, string>
   label?: string
   required?: boolean
+  labelPosition?: LabelPosition
   disabled?: boolean
   className?: string
 }) {
@@ -424,11 +512,15 @@ export function AgeControl({
   const errors = parts.map((part) => getFieldState(part.name, formState).error)
 
   return (
-    <Field data-invalid={errors.some(Boolean)} className={className}>
-      <FieldLabel htmlFor={names.years}>
-        {label}
-        {required ? <RequiredMark /> : null}
-      </FieldLabel>
+    <ControlField
+      label={label}
+      htmlFor={names.years}
+      required={required}
+      labelPosition={labelPosition}
+      error={errors.find(Boolean)}
+      invalid={errors.some(Boolean)}
+      className={className}
+    >
       <div className="flex gap-1.5">
         {parts.map((part) => (
           <Controller
@@ -474,8 +566,7 @@ export function AgeControl({
           />
         ))}
       </div>
-      <FieldError errors={[errors.find(Boolean)]} />
-    </Field>
+    </ControlField>
   )
 }
 
@@ -484,6 +575,7 @@ export function EnumControl<T extends string>({
   label,
   required,
   hideLabel,
+  labelPosition,
   description,
   placeholder,
   disabled,
@@ -506,11 +598,17 @@ export function EnumControl<T extends string>({
       name={name}
       control={control}
       render={({ field, fieldState }) => (
-        <Field data-invalid={fieldState.invalid} className={className}>
-          <FieldLabel htmlFor={name} className={cn(hideLabel && "sr-only")}>
-            {label}
-            {required ? <RequiredMark /> : null}
-          </FieldLabel>
+        <ControlField
+          label={label}
+          htmlFor={name}
+          required={required}
+          hideLabel={hideLabel}
+          labelPosition={labelPosition}
+          description={description}
+          error={fieldState.error}
+          invalid={fieldState.invalid}
+          className={className}
+        >
           <Select
             id={name}
             // `name` only admits `T | ""` paths; TS cannot resolve that through the generic.
@@ -523,11 +621,7 @@ export function EnumControl<T extends string>({
             disabled={disabled}
             invalid={fieldState.invalid}
           />
-          {description ? (
-            <FieldDescription>{description}</FieldDescription>
-          ) : null}
-          <FieldError errors={[fieldState.error]} />
-        </Field>
+        </ControlField>
       )}
     />
   )

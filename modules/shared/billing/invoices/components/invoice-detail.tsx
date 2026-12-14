@@ -191,7 +191,6 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
                   referral?.is_self_referral ? "Self" : referral?.doctor?.name
                 }
               />
-              <Detail label="Remark" value={referral?.remark} />
               <Detail
                 label="Delivery"
                 value={

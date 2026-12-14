@@ -286,8 +286,10 @@ export function toCreateInvoicePayload(
     referral: {
       is_self_referral: referral.is_self_referral,
       doctor_id: referral.is_self_referral ? undefined : referral.doctor_id,
-      second_doctor_id: referral.second_doctor_id,
-      remark: emptyToNull(referral.remark),
+      // No second doctor on a self referral either (the server refuses one).
+      second_doctor_id: referral.is_self_referral
+        ? undefined
+        : referral.second_doctor_id,
       referred_by_staff_id: referral.referred_by_staff_id,
     },
     patient_type: values.patient_type,

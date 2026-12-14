@@ -5,14 +5,17 @@ import { flushSync } from "react-dom"
 import { useFormContext, useFormState, useWatch } from "react-hook-form"
 
 import { focusNextField } from "@/components/form"
-import { FieldError } from "@/components/ui/field"
+import { FieldError, FieldLabel } from "@/components/ui/field"
 import {
   AgeControl,
   DateControl,
   EnumControl,
+  labelGridClass,
+  sideLabelClass,
   TextControl,
 } from "@/components/form-controls"
 import { LinkedRecord, PhoneLookupControl } from "@/components/phone-lookup"
+import { cn } from "@/lib/utils"
 import {
   emptyNewPatient,
   patientFormValues,
@@ -94,10 +97,17 @@ export function InvoicePatientFields() {
   }
 
   return (
-    <div className="grid gap-x-3 gap-y-2 sm:grid-cols-6">
+    // Labels beside the inputs, right-aligned in three label columns (the legacy desktop layout).
+    <div
+      className={cn(
+        labelGridClass,
+        // Room for the three age boxes, then the date, then the shorter selects.
+        "grid-cols-[auto_minmax(8rem,1.4fr)_auto_minmax(7rem,1.2fr)_auto_minmax(5rem,1fr)]"
+      )}
+    >
       <PhoneLookupControl
         name={PHONE}
-        className="sm:col-span-3"
+        labelPosition="start"
         // "Change" beside the linked patient frees the number again.
         disabled={isLinked}
         searchEnabled={canLookup}
@@ -111,7 +121,7 @@ export function InvoicePatientFields() {
         describe={describePatient}
         onPick={pick}
       />
-      <div className="flex flex-col justify-end gap-1 sm:col-span-3">
+      <div className="col-span-4 flex flex-col gap-1">
         {isLinked ? (
           <LinkedRecord
             recordNo={linked?.patient_no ?? `#${patientId}`}
@@ -122,77 +132,88 @@ export function InvoicePatientFields() {
         <FieldError errors={[patientIdError]} />
       </div>
 
-      <EnumControl
-        name="patient.title"
-        label="Title"
-        labels={patientTitleLabels}
-        optional
-        className="sm:col-span-2"
-        disabled={isLinked}
-      />
-      <TextControl
-        name="patient.name"
-        label="Name"
-        required
-        className="sm:col-span-4"
-        disabled={isLinked}
-      />
+      {/* "Patient": the title and the name on one line, as one labelled row. */}
+      <div className="col-span-6 grid grid-cols-subgrid items-start gap-x-1">
+        <FieldLabel htmlFor="patient.name" className={sideLabelClass}>
+          Patient
+        </FieldLabel>
+        <div className="col-start-2 col-end-[-1] flex min-w-0 gap-1">
+          <EnumControl
+            name="patient.title"
+            label="Title"
+            hideLabel
+            labels={patientTitleLabels}
+            optional
+            className="w-24 shrink-0"
+            disabled={isLinked}
+          />
+          <TextControl
+            name="patient.name"
+            label="Name"
+            hideLabel
+            className="min-w-0 flex-1"
+            disabled={isLinked}
+          />
+        </div>
+      </div>
       <TextControl
         name="patient.address"
         label="Address"
-        className="sm:col-span-6"
+        labelPosition="start"
+        className="col-span-6"
         disabled={isLinked}
       />
+
       <AgeControl
-        required
+        labelPosition="start"
         names={{
           years: "patient.age_years",
           months: "patient.age_months",
           days: "patient.age_days",
         }}
         dobName="patient.date_of_birth"
-        className="sm:col-span-3"
         disabled={isLinked}
       />
       <DateControl
         name="patient.date_of_birth"
-        label="Date of birth"
+        label="DOB"
+        labelPosition="start"
         ageNames={{
           years: "patient.age_years",
           months: "patient.age_months",
           days: "patient.age_days",
         }}
-        className="sm:col-span-3"
         disabled={isLinked}
       />
       <EnumControl
         name="patient.gender"
         label="Gender"
+        labelPosition="start"
         labels={genderLabels}
         optional
-        className="sm:col-span-2"
         disabled={isLinked}
       />
+
       <EnumControl
         name="patient.marital_status"
-        label="Marital status"
+        label="Marital st."
+        labelPosition="start"
         labels={maritalStatusLabels}
         optional
-        className="sm:col-span-2"
         disabled={isLinked}
       />
       <EnumControl
         name="patient.blood_group"
         label="Blood group"
+        labelPosition="start"
         labels={bloodGroupLabels}
         optional
-        className="sm:col-span-2"
         disabled={isLinked}
       />
       <TextControl
         name="patient.national_id"
         label="National ID"
-        className="sm:col-span-3"
+        labelPosition="start"
         disabled={isLinked}
       />
     </div>

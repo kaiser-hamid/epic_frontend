@@ -11,13 +11,7 @@ import { Form } from "@/components/form"
 import { RequiredMark } from "@/components/required-mark"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Empty,
   EmptyDescription,
@@ -44,7 +38,6 @@ import {
   referralUnchanged,
   type ReferralChangeValues,
 } from "@/modules/shared/billing/referral-change/schemas"
-import { AddDoctorButton } from "@/modules/shared/doctor/components/add-doctor-dialog"
 import { SharedPermission } from "@/modules/shared/rbac/permissions"
 import { useCanAny } from "@/modules/shared/rbac/use-can"
 
@@ -57,8 +50,8 @@ const referralFields = ["is_self_referral", "doctor_id", "second_doctor_id"]
 /**
  * Billing > Referral Change: scan or type an invoice no and press Enter; the bill opens with its
  * referring doctor (or self referral) and second doctor to change, using the bill form's doctor
- * search and Add Doctor, with a required reason. Nothing else on the bill changes (the referral
- * remark and marketing staff stay; staff: Order Update). A save that changes nothing saves
+ * search and New Doctor, with a required reason. Nothing else on the bill changes (the marketing
+ * staff stays; staff: Order Update). A save that changes nothing saves
  * nothing. The left 5/8 holds the form; the right 3/8 shows the bill's latest Customer Copy.
  */
 export function ReferralChangeScreen() {
@@ -220,16 +213,12 @@ function ReferralChangeForm({
         <Card>
           <CardHeader>
             <CardTitle>Referral</CardTitle>
-            {canAddDoctor ? (
-              <CardAction>
-                <AddDoctorButton />
-              </CardAction>
-            ) : null}
           </CardHeader>
           <CardContent>
             <InvoiceReferralFields
               initial={invoice.referral ?? null}
-              showRemarkAndStaff={false}
+              showStaff={false}
+              canAddDoctor={canAddDoctor}
             />
           </CardContent>
         </Card>

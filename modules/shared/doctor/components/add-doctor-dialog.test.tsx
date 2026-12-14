@@ -74,7 +74,7 @@ describe("Add doctor dialog", () => {
       </QueryClientProvider>
     )
 
-    await user.click(screen.getByRole("button", { name: "Add Doctor" }))
+    await user.click(screen.getByRole("button", { name: "New Doctor" }))
     const dialog = await screen.findByRole("dialog")
 
     await user.click(

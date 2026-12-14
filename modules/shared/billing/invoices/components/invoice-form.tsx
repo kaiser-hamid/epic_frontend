@@ -22,13 +22,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
 import { errorMessage, hasErrorCode, isApiError } from "@/lib/api-error"
 import { applyServerErrors } from "@/lib/form-errors"
@@ -68,7 +62,6 @@ import {
   type InvoiceValues,
 } from "@/modules/shared/billing/invoices/schemas"
 import { SharedPermission } from "@/modules/shared/rbac/permissions"
-import { AddDoctorButton } from "@/modules/shared/doctor/components/add-doctor-dialog"
 import { useCan, useCanAny } from "@/modules/shared/rbac/use-can"
 import {
   testTypeLabels,
@@ -313,27 +306,17 @@ function InvoiceEntryForm({
         className="flex density-compact flex-col gap-2 pb-24"
       >
         {/* DOM order is the Enter order: left column, then right, row by row. */}
-        <div className="grid gap-2 lg:grid-cols-2 lg:items-start">
+        {/* The patient's three label + input columns need the wider share. */}
+        <div className="grid gap-2 lg:grid-cols-[4fr_3fr] lg:items-start">
           <Card>
-            <CardHeader>
-              <CardTitle>Patient</CardTitle>
-            </CardHeader>
             <CardContent>
               <InvoicePatientFields />
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader>
-              <CardTitle>Referral</CardTitle>
-              {canAddDoctor ? (
-                <CardAction>
-                  <AddDoctorButton />
-                </CardAction>
-              ) : null}
-            </CardHeader>
             <CardContent>
-              <InvoiceReferralFields />
+              <InvoiceReferralFields canAddDoctor={canAddDoctor} />
             </CardContent>
           </Card>
         </div>

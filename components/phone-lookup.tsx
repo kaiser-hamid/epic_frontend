@@ -9,8 +9,8 @@ import {
 
 import { AutocompleteInput } from "@/components/autocomplete-input"
 import { focusNextField } from "@/components/form"
+import { ControlField, type LabelPosition } from "@/components/form-controls"
 import { Button } from "@/components/ui/button"
-import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { MOBILE_NUMBER } from "@/lib/form-schemas"
 
 /**
@@ -33,6 +33,7 @@ type MatchDescription = { title: string; detail: string }
 export function PhoneLookupControl<T extends { id: number }>({
   name,
   label = "Contact no",
+  labelPosition,
   className,
   disabled,
   searchEnabled = true,
@@ -47,6 +48,7 @@ export function PhoneLookupControl<T extends { id: number }>({
 }: {
   name: string
   label?: string
+  labelPosition?: LabelPosition
   className?: string
   /** A record is linked: the number is locked until it is unlinked. */
   disabled?: boolean
@@ -78,8 +80,14 @@ export function PhoneLookupControl<T extends { id: number }>({
     matches && matches.length > 0 ? [NEW, ...matches] : matches
 
   return (
-    <Field data-invalid={fieldState.invalid} className={className}>
-      <FieldLabel htmlFor={name}>{label}</FieldLabel>
+    <ControlField
+      label={label}
+      htmlFor={name}
+      labelPosition={labelPosition}
+      error={fieldState.error}
+      invalid={fieldState.invalid}
+      className={className}
+    >
       <AutocompleteInput
         id={name}
         ref={ref}
@@ -125,8 +133,7 @@ export function PhoneLookupControl<T extends { id: number }>({
         listClassName="w-96"
         aria-invalid={fieldState.invalid}
       />
-      <FieldError errors={[fieldState.error]} />
-    </Field>
+    </ControlField>
   )
 }
 

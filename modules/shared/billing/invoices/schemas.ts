@@ -167,7 +167,6 @@ export const invoiceSchema = z
       is_self_referral: z.boolean(),
       doctor_id: id("Select a doctor.").optional(),
       second_doctor_id: id("Select a doctor.").optional(),
-      remark: text(255),
       referred_by_staff_id: id("Select a staff member.").optional(),
     }),
     patient_type: z.enum(PatientType, { error: "Select the patient type." }),
@@ -275,7 +274,7 @@ export const invoiceSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["referral", "doctor_id"],
-        message: "Select the referring doctor, or mark as self referral.",
+        message: "Select the referring doctor, or press Self.",
       })
     }
     if (
@@ -305,7 +304,7 @@ export const emptyInvoiceValues: InvoiceValues = {
   invoice_no: "",
   patient: emptyNewPatient,
   items: [{}],
-  referral: { is_self_referral: false, remark: "" },
+  referral: { is_self_referral: false },
   patient_type: PatientType.General,
   hn_card_no: "",
   remarks: "",

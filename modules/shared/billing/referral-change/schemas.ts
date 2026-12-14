@@ -29,7 +29,7 @@ export const referralChangeSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["referral", "doctor_id"],
-        message: "Select the referring doctor, or mark as self referral.",
+        message: "Select the referring doctor, or press Self.",
       })
     }
     if (
@@ -70,6 +70,7 @@ export function referralUnchanged(
     saved.is_self_referral === next.is_self_referral &&
     (next.is_self_referral ? undefined : next.doctor_id) ===
       (saved.is_self_referral ? undefined : saved.doctor_id) &&
-    saved.second_doctor_id === next.second_doctor_id
+    (next.is_self_referral ? undefined : next.second_doctor_id) ===
+      (saved.is_self_referral ? undefined : saved.second_doctor_id)
   )
 }

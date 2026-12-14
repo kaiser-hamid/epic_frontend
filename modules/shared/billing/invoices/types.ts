@@ -119,7 +119,6 @@ export type InvoiceReferral = {
   is_self_referral: boolean
   doctor?: ReferralDoctor | null
   second_doctor?: ReferralDoctor | null
-  remark: string | null
   referred_by_staff?: Staff | null
 }
 

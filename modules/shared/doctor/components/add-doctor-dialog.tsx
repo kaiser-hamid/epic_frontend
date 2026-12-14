@@ -1,7 +1,6 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { PlusIcon } from "lucide-react"
 import { useMemo, useState, type FormEvent } from "react"
 import { FormProvider, useForm } from "react-hook-form"
 import { toast } from "sonner"
@@ -35,7 +34,7 @@ import {
 } from "@/modules/shared/doctor/schemas"
 
 /**
- * "Add Doctor" button and its form, for a referring doctor missing from the search. The doctor
+ * "New Doctor" button and its form, for a referring doctor missing from the search. The doctor
  * is saved before the dialog closes, so it can be searched for straight away; no field of the
  * surrounding form is filled. A backdrop click does not close it; Esc and Cancel do.
  */
@@ -44,14 +43,8 @@ export function AddDoctorButton() {
 
   return (
     <>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={() => setOpen(true)}
-      >
-        <PlusIcon data-icon="inline-start" />
-        Add Doctor
+      <Button type="button" variant="outline" onClick={() => setOpen(true)}>
+        New Doctor
       </Button>
       <AddDoctorDialog open={open} onOpenChange={setOpen} />
     </>

@@ -5,8 +5,9 @@ import type { Invoice } from "@/modules/shared/billing/invoices/types"
 export type ChangeInvoiceReferralInput = {
   invoiceId: number
   isSelfReferral: boolean
-  /** Null on a self referral. */
+  /** Null on a self referral (sent as null then, whatever is passed). */
   doctorId: number | null
+  /** Sent as null on a self referral, which has no second doctor. */
   secondDoctorId: number | null
   reason: string
 }
@@ -27,7 +28,7 @@ export async function changeInvoiceReferral({
     {
       is_self_referral: isSelfReferral,
       doctor_id: isSelfReferral ? null : doctorId,
-      second_doctor_id: secondDoctorId,
+      second_doctor_id: isSelfReferral ? null : secondDoctorId,
       reason: reason.trim(),
     }
   )
