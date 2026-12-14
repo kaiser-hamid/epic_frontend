@@ -6,6 +6,7 @@ import { Controller, useFormContext, useWatch } from "react-hook-form"
 
 import { ChoiceGroup, type ChoiceOption } from "@/components/choice-group"
 import { DateTimePicker } from "@/components/date-time-picker"
+import { inlineLayout } from "@/components/form-controls"
 import { Money } from "@/components/money"
 import { NumberInput } from "@/components/number-input"
 import { RequiredMark } from "@/components/required-mark"
@@ -43,23 +44,30 @@ export function InvoiceDeliveryField() {
       name="delivery_at"
       control={control}
       render={({ field, fieldState }) => (
-        <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor="delivery_at">
+        // Label beside the picker, half the width of the bill's fields (two of the discount's four columns).
+        <Field
+          data-invalid={fieldState.invalid}
+          className={cn(inlineLayout.field, "w-[calc(50%-var(--spacing))]")}
+        >
+          <FieldLabel htmlFor="delivery_at" className={inlineLayout.label}>
             Delivery date
-            <RequiredMark />
           </FieldLabel>
-          <DateTimePicker
-            id="delivery_at"
-            ref={field.ref}
-            value={field.value}
-            onChange={field.onChange}
-            onBlur={field.onBlur}
-            min={today}
-            max={lastDay}
-            invalid={fieldState.invalid}
-            className="sm:max-w-80"
+          <div className={inlineLayout.body}>
+            <DateTimePicker
+              id="delivery_at"
+              ref={field.ref}
+              value={field.value}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              min={today}
+              max={lastDay}
+              invalid={fieldState.invalid}
+            />
+          </div>
+          <FieldError
+            errors={[fieldState.error]}
+            className={inlineLayout.body}
           />
-          <FieldError errors={[fieldState.error]} />
         </Field>
       )}
     />
@@ -277,7 +285,7 @@ function ReadOnlyTaka({ id, taka }: { id: string; taka: number | undefined }) {
       id={id}
       aria-live="polite"
       className={cn(
-        "flex h-7 items-center rounded-control border bg-muted/50 px-2 text-sm",
+        "flex h-7 items-center rounded-control border bg-background px-2 text-sm",
         taka !== undefined && taka < 0 && "text-destructive"
       )}
     >

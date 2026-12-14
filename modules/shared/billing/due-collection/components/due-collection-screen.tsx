@@ -257,7 +257,7 @@ function CollectionForm({
                   id="change_amount"
                   aria-live="polite"
                   className={cn(
-                    "flex h-7 items-center rounded-control border bg-muted/50 px-2 text-sm",
+                    "flex h-7 items-center rounded-control border bg-background px-2 text-sm",
                     change !== undefined && change < 0 && "text-destructive"
                   )}
                 >

@@ -1,6 +1,6 @@
 "use client"
 
-import { PlusIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react"
+import { EraserIcon, PlusIcon, TriangleAlertIcon } from "lucide-react"
 import { useState } from "react"
 import { flushSync } from "react-dom"
 import {
@@ -18,7 +18,6 @@ import { ReadonlyInput } from "@/components/readonly-input"
 import { RequiredMark } from "@/components/required-mark"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import {
   Select,
   SelectContent,
@@ -103,25 +102,24 @@ function lineDiscount(
  * `quote`. `showNetAmount` adds an "Amt after discount" column (Exam Add).
  *
  * Rows fill in order: a row with a picked test, and the first row without one, take input; the
- * empty rows after that stay locked, so no row in the middle is skipped. Add row appends an empty row
- * and goes to the first open one. Removing a row keeps the table at `minRows` at least.
+ * empty rows after that stay locked (Item ID read-only), so no row in the middle is skipped.
+ * Add row appends an empty row and goes to the first open one. A row is cleared, never removed,
+ * so the table keeps its rows. Eight rows show; more scroll under a fixed header.
  */
 export function TestLinesFields({
   actions,
   quote,
   showNetAmount = false,
   billedItems = [],
-  minRows = 1,
 }: {
   actions?: React.ReactNode
   quote: LinesQuote | undefined
   showNetAmount?: boolean
   /** Items already on the bill (Exam Add): never offered again. */
   billedItems?: readonly BilledItem[]
-  /** Rows the table keeps at least (empty ones added back after a removal). */
-  minRows?: number
 }) {
-  const { control, formState } = useFormContext<LinesFormValues>()
+  const { control, formState, getValues, setFocus } =
+    useFormContext<LinesFormValues>()
   const items = useFieldArray({ control, name: "items" })
   const lines = useWatch({ control, name: "items" })
   const itemsError = formState.errors.items
@@ -150,71 +148,71 @@ export function TestLinesFields({
     items.append({}, { focusName: `items.${open}.test_item_id` })
   }
 
-  function removeRow(index: number) {
-    items.remove(index)
-    if (items.fields.length - 1 < minRows) {
-      items.append({}, { shouldFocus: false })
+  /** After a row is cleared: the focus goes to the first open row (the cleared one or before). */
+  function focusOpenRow() {
+    const open = getValues("items").findIndex((line) => line.item === undefined)
+    if (open !== -1) {
+      setFocus(`items.${open}.test_item_id`)
     }
   }
 
   return (
     <div className="flex flex-col gap-2">
-      <Table className="dense-controls">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-10">Sl</TableHead>
-            <TableHead>Department</TableHead>
-            <TableHead>
-              Item ID <RequiredMark />
-            </TableHead>
-            <TableHead>Item name</TableHead>
-            <TableHead className="text-right">Rate</TableHead>
-            <TableHead>Qty</TableHead>
-            <TableHead>Delivery status</TableHead>
-            <TableHead>Delivery time</TableHead>
-            <TableHead className="text-right">Disc(%)</TableHead>
-            <TableHead className="text-right">Disc(Amt)</TableHead>
-            <TableHead className="text-right">Amount</TableHead>
-            {showNetAmount ? (
-              <TableHead className="text-right">Amt after discount</TableHead>
-            ) : null}
-            <TableHead className="w-10">
-              <span className="sr-only">Actions</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {items.fields.map((line, index) => (
-            <TestLineRow
-              key={line.id}
-              index={index}
-              // Tests on the other rows are not offered again; this row's own may stay.
-              otherLines={lines.filter((_, other) => other !== index)}
-              billedItems={billedItems}
-              discount={lineDiscount(quotedLines, lines[index]?.test_item_id)}
-              deliveryAt={quotedLine(lines[index]?.test_item_id)?.delivery_at}
-              netAmount={
-                showNetAmount
-                  ? (quotedLine(lines[index]?.test_item_id)?.net_amount ?? null)
-                  : undefined
-              }
-              // At `minRows` an empty row would only come back: only a picked test is removed.
-              canRemove={
-                items.fields.length > minRows ||
-                lines[index]?.item !== undefined
-              }
-              locked={
-                nextIndex !== -1 &&
-                index > nextIndex &&
-                lines[index]?.item === undefined
-              }
-              isLast={index === items.fields.length - 1}
-              onAdd={addTest}
-              onRemove={() => removeRow(index)}
-            />
-          ))}
-        </TableBody>
-      </Table>
+      {/* Eight rows (28px and a 1px line each) under the header show; more scroll, the header stays. */}
+      <div className="[&>[data-slot=table-container]]:max-h-[calc(var(--spacing)*63+9px)] [&>[data-slot=table-container]]:overflow-y-auto">
+        <Table className="dense-controls">
+          <TableHeader className="sticky top-0 z-10 bg-background">
+            <TableRow>
+              <TableHead className="w-10">Sl</TableHead>
+              <TableHead>Department</TableHead>
+              <TableHead>
+                Item ID <RequiredMark />
+              </TableHead>
+              <TableHead>Item name</TableHead>
+              <TableHead className="text-right">Rate</TableHead>
+              <TableHead>Qty</TableHead>
+              <TableHead>Delivery status</TableHead>
+              <TableHead>Delivery time</TableHead>
+              <TableHead className="text-right">Disc(%)</TableHead>
+              <TableHead className="text-right">Disc(Amt)</TableHead>
+              <TableHead className="text-right">Amount</TableHead>
+              {showNetAmount ? (
+                <TableHead className="text-right">Amt after discount</TableHead>
+              ) : null}
+              <TableHead className="w-10">
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.fields.map((line, index) => (
+              <TestLineRow
+                key={line.id}
+                index={index}
+                // Tests on the other rows are not offered again; this row's own may stay.
+                otherLines={lines.filter((_, other) => other !== index)}
+                billedItems={billedItems}
+                discount={lineDiscount(quotedLines, lines[index]?.test_item_id)}
+                deliveryAt={quotedLine(lines[index]?.test_item_id)?.delivery_at}
+                netAmount={
+                  showNetAmount
+                    ? (quotedLine(lines[index]?.test_item_id)?.net_amount ??
+                      null)
+                    : undefined
+                }
+                locked={
+                  nextIndex !== -1 &&
+                  index > nextIndex &&
+                  lines[index]?.item === undefined
+                }
+                isLast={index === items.fields.length - 1}
+                onAdd={addTest}
+                onCleared={focusOpenRow}
+              />
+            ))}
+          </TableBody>
+        </Table>
+      </div>
       <FieldError errors={[itemsError?.root ?? itemsError]} />
       {(quote?.warnings ?? []).map((warning) => (
         <p
@@ -285,11 +283,10 @@ function TestLineRow({
   discount,
   deliveryAt,
   netAmount,
-  canRemove,
   locked,
   isLast,
   onAdd,
-  onRemove,
+  onCleared,
 }: {
   index: number
   otherLines: Partial<TestLine>[]
@@ -303,15 +300,15 @@ function TestLineRow({
   deliveryAt: string | null | undefined
   /** The line's amount after its discount, from the quote; the column is left out when undefined. */
   netAmount?: number | null
-  canRemove: boolean
-  /** After the row to fill next: its Item ID takes no input until the rows before are filled. */
+  /** After the row to fill next: its Item ID is read-only until the rows before are filled. */
   locked: boolean
   isLast: boolean
   /** Appends a row and focuses its Item ID. */
   onAdd: () => void
-  onRemove: () => void
+  /** After Clear row emptied this row. */
+  onCleared: () => void
 }) {
-  const { control, setValue } = useFormContext<LinesFormValues>()
+  const { control, setValue, clearErrors } = useFormContext<LinesFormValues>()
   const itemPath = `items.${index}.item` as const
   const {
     field: { ref: inputRef, name: fieldName, onChange, onBlur },
@@ -364,6 +361,17 @@ function TestLineRow({
     }
   }
 
+  /** Clear row: the row stays, empty (its test, typed text and delivery status gone). */
+  function clear() {
+    flushSync(() => {
+      setCode("")
+      setSearch("")
+      setValue(`items.${index}`, {}, { shouldDirty: true })
+      clearErrors(`items.${index}`)
+    })
+    onCleared()
+  }
+
   function pick(option: TestItem) {
     // Rendered at once, so the next row is open before the focus moves on to it.
     flushSync(() => {
@@ -410,7 +418,9 @@ function TestLineRow({
             ref={inputRef}
             aria-label={`${rowLabel} item ID`}
             aria-invalid={fieldState.invalid}
-            disabled={locked}
+            // Locked: white like any input, but takes no typing and is no Tab or Enter stop.
+            readOnly={locked}
+            tabIndex={locked ? -1 : undefined}
             value={code}
             onValueChange={edit}
             onBlur={onBlur}
@@ -433,12 +443,11 @@ function TestLineRow({
         />
       </TableCell>
       <TableCell className="w-20 min-w-20">
-        {/* A test is billed once (`billedLines` sends 1), a needle or tube as Add Vacuette gave it; `<Form>` skips the box. */}
-        <Input
-          disabled
+        {/* A test is billed once (`billedLines` sends 1), a needle or tube as Add Vacuette gave it. */}
+        <ReadonlyInput
           aria-label={`${rowLabel} quantity`}
           className="tabular-nums"
-          value={item ? String(line.quantity ?? 1) : ""}
+          value={item ? String(line.quantity ?? 1) : null}
         />
       </TableCell>
       <TableCell className="min-w-28">
@@ -454,6 +463,8 @@ function TestLineRow({
                 <SelectTrigger
                   ref={field.ref}
                   aria-label={`${rowLabel} delivery status`}
+                  // Enter goes from Item ID to the next row's; Tab and the mouse still reach it.
+                  data-enter-skip=""
                   onBlur={field.onBlur}
                   className="w-full"
                 >
@@ -517,11 +528,12 @@ function TestLineRow({
           type="button"
           variant="ghost"
           size="icon-xs"
-          aria-label={`Remove test ${index + 1}`}
-          disabled={!canRemove}
-          onClick={onRemove}
+          aria-label={`Clear test ${index + 1}`}
+          title="Clear row"
+          disabled={item === undefined && code === ""}
+          onClick={clear}
         >
-          <Trash2Icon />
+          <EraserIcon />
         </Button>
       </TableCell>
     </TableRow>

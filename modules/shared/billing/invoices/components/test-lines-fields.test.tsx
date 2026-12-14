@@ -55,7 +55,7 @@ function Harness({ items }: { items: Partial<TestLineValues>[] }) {
   return (
     <FormProvider {...form}>
       <Form onSubmit={(event) => event.preventDefault()}>
-        <TestLinesFields quote={undefined} minRows={ROWS} />
+        <TestLinesFields quote={undefined} />
       </Form>
     </FormProvider>
   )
@@ -78,14 +78,18 @@ const rowCount = () =>
   screen.getAllByRole("combobox", { name: /^Test \d+ item ID$/ }).length
 
 describe("test lines", () => {
-  it("starts with eight rows, only the first open", () => {
-    renderLines(emptyRows(ROWS))
+  it("starts with eight rows, only the first open", async () => {
+    const user = renderLines(emptyRows(ROWS))
 
     expect(rowCount()).toBe(ROWS)
-    expect(itemId(1)).toBeEnabled()
+    expect(itemId(1)).not.toHaveAttribute("readonly")
     for (let row = 2; row <= ROWS; row++) {
-      expect(itemId(row)).toBeDisabled()
+      expect(itemId(row)).toHaveAttribute("readonly")
     }
+    // Read-only, not disabled: it stays white, and typing changes nothing.
+    expect(itemId(2)).toBeEnabled()
+    await user.type(itemId(2), "CBC")
+    expect(itemId(2)).toHaveValue("")
   })
 
   it("opens the next row once a test is picked, and moves the focus to it", async () => {
@@ -96,8 +100,30 @@ describe("test lines", () => {
     await user.keyboard("{Enter}")
 
     await waitFor(() => expect(itemId(2)).toHaveFocus())
-    expect(itemId(1)).toBeEnabled()
-    expect(itemId(3)).toBeDisabled()
+    expect(itemId(1)).not.toHaveAttribute("readonly")
+    expect(itemId(3)).toHaveAttribute("readonly")
+  })
+
+  it("goes from an exam's Item ID to the next row's, past its Delivery status", async () => {
+    server.use(
+      http.get("/api/test-items/lookup", () =>
+        HttpResponse.json({ data: [{ ...cbc, kind: "exam" }] })
+      )
+    )
+    const user = renderLines(emptyRows(ROWS))
+
+    await user.type(itemId(1), "CBC{Enter}")
+    await screen.findByRole("option", { name: /Complete Blood Count/ })
+    await user.keyboard("{Enter}")
+    await waitFor(() => expect(itemId(2)).toHaveFocus())
+
+    // Enter on the picked Item ID again: the next row, not the Delivery status.
+    itemId(1).focus()
+    await user.keyboard("{Enter}")
+    expect(itemId(2)).toHaveFocus()
+    expect(
+      screen.getByRole("combobox", { name: "Test 1 delivery status" })
+    ).toBeInTheDocument()
   })
 
   it("never lets Enter on an empty row jump into a locked one", async () => {
@@ -107,7 +133,7 @@ describe("test lines", () => {
     await user.keyboard("{Enter}")
 
     expect(itemId(2)).not.toHaveFocus()
-    expect(itemId(2)).toBeDisabled()
+    expect(itemId(2)).toHaveAttribute("readonly")
   })
 
   it("Add row adds a row and goes to the first open one", async () => {
@@ -120,21 +146,26 @@ describe("test lines", () => {
 
     expect(rowCount()).toBe(ROWS + 1)
     await waitFor(() => expect(itemId(2)).toHaveFocus())
-    expect(itemId(ROWS + 1)).toBeDisabled()
+    expect(itemId(ROWS + 1)).toHaveAttribute("readonly")
   })
 
-  it("keeps eight rows when a picked test is removed, and opens its row again", async () => {
+  it("Clear row empties a row in place and keeps every row", async () => {
     const user = renderLines([
       { test_item_id: cbc.id, item: cbc },
-      ...emptyRows(ROWS - 1),
+      { test_item_id: 13, item: { ...cbc, id: 13, code: "HAEM-002" } },
+      ...emptyRows(ROWS - 2),
     ])
 
-    expect(screen.getByRole("button", { name: "Remove test 2" })).toBeDisabled()
-    await user.click(screen.getByRole("button", { name: "Remove test 1" }))
+    expect(screen.getByRole("button", { name: "Clear test 3" })).toBeDisabled()
+    await user.click(screen.getByRole("button", { name: "Clear test 1" }))
 
     expect(rowCount()).toBe(ROWS)
     expect(itemId(1)).toHaveValue("")
-    expect(itemId(1)).toBeEnabled()
-    expect(itemId(2)).toBeDisabled()
+    expect(itemId(1)).not.toHaveAttribute("readonly")
+    await waitFor(() => expect(itemId(1)).toHaveFocus())
+    // The test after it stays, and stays editable.
+    expect(itemId(2)).toHaveValue("HAEM-002")
+    expect(itemId(2)).not.toHaveAttribute("readonly")
+    expect(itemId(3)).toHaveAttribute("readonly")
   })
 })

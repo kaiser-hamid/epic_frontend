@@ -166,7 +166,7 @@ export function LinkedRecord({
   onUnlink: () => void
 }) {
   return (
-    <div className="flex h-7 items-center gap-2 rounded-control border bg-muted/50 pr-0.5 pl-2 text-sm">
+    <div className="flex h-7 items-center gap-2 rounded-control border bg-background pr-0.5 pl-2 text-sm">
       <BadgeCheckIcon className="size-4 shrink-0 text-muted-foreground" />
       <span className="font-medium">{recordNo}</span>
       <span className="truncate text-muted-foreground">{kind}</span>

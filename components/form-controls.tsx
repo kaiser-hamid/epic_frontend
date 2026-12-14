@@ -51,8 +51,11 @@ type NumberPath = FieldPathByValue<Values, number | undefined>
  * column of it (a subgrid), so the labels of a column line up, right-aligned. A control spans more
  * with its `className` (`col-span-6`: the whole row, its input to the end). A label sits 4px from
  * its input (the subgrid's gap), a field 8px from the next (the section's).
+ *
+ * `inline` puts the label left of the input within the control's own cell (any grid or width):
+ * for fields of equal width, each holding its label (see `inlineLayout`).
  */
-export type LabelPosition = "top" | "start"
+export type LabelPosition = "top" | "start" | "inline"
 
 /** A section of `labelPosition="start"` controls, three label + input pairs a row. */
 export const labelGridClass =
@@ -70,6 +73,17 @@ const startLayout = {
   label: sideLabelClass,
   /** The input, its description and error: from the input column to the end of the span. */
   body: "col-start-2 col-end-[-1] min-w-0 *:w-full",
+}
+
+/**
+ * A label and its input side by side in one cell, the input taking the rest of the width. For
+ * fields laid out outside `ControlField` too: `field` on the `Field`, `label` on its label, `body`
+ * on what follows (the input, its error).
+ */
+export const inlineLayout = {
+  field: "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-1 gap-y-0.5",
+  label: "h-7 whitespace-nowrap",
+  body: "col-start-2 min-w-0 *:w-full",
 }
 
 /**
@@ -99,27 +113,29 @@ export function ControlField({
   className?: string
   children: React.ReactNode
 }) {
-  const start = labelPosition === "start"
+  const layout =
+    labelPosition === "start"
+      ? startLayout
+      : labelPosition === "inline"
+        ? inlineLayout
+        : undefined
 
   return (
-    <Field
-      data-invalid={invalid}
-      className={cn(start && startLayout.field, className)}
-    >
+    <Field data-invalid={invalid} className={cn(layout?.field, className)}>
       <FieldLabel
         htmlFor={htmlFor}
-        className={cn(start && startLayout.label, hideLabel && "sr-only")}
+        className={cn(layout?.label, hideLabel && "sr-only")}
       >
         {label}
         {required ? <RequiredMark /> : null}
       </FieldLabel>
-      {start ? <div className={startLayout.body}>{children}</div> : children}
+      {layout ? <div className={layout.body}>{children}</div> : children}
       {description ? (
-        <FieldDescription className={cn(start && startLayout.body)}>
+        <FieldDescription className={layout?.body}>
           {description}
         </FieldDescription>
       ) : null}
-      <FieldError errors={[error]} className={cn(start && startLayout.body)} />
+      <FieldError errors={[error]} className={layout?.body} />
     </Field>
   )
 }

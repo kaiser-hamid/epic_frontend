@@ -10,9 +10,8 @@ import {
 
 import { AutocompleteInput } from "@/components/autocomplete-input"
 import { focusNextField } from "@/components/form"
-import { TextControl } from "@/components/form-controls"
+import { inlineLayout, TextControl } from "@/components/form-controls"
 import { DecimalInput } from "@/components/number-input"
-import { RequiredMark } from "@/components/required-mark"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import {
   Select,
@@ -114,17 +113,21 @@ export function InvoiceDiscountFields() {
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="grid gap-x-3 gap-y-2 sm:grid-cols-2">
-        <Controller
-          name="patient_type"
-          control={control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor={field.name}>
-                Patient type
-                <RequiredMark />
-              </FieldLabel>
+    // Four equal columns, each a label and its input: the type, the policy, then what the policy
+    // needs (card number, the reference's code and name, or the custom amount and percent).
+    <div className="grid grid-cols-4 items-start gap-x-2 gap-y-1.5">
+      <Controller
+        name="patient_type"
+        control={control}
+        render={({ field, fieldState }) => (
+          <Field
+            data-invalid={fieldState.invalid}
+            className={inlineLayout.field}
+          >
+            <FieldLabel htmlFor={field.name} className={inlineLayout.label}>
+              Patient type
+            </FieldLabel>
+            <div className={inlineLayout.body}>
               <Select
                 value={field.value}
                 onValueChange={(next) => changeType(next as PatientType)}
@@ -149,20 +152,27 @@ export function InvoiceDiscountFields() {
                   ))}
                 </SelectContent>
               </Select>
-              <FieldError errors={[fieldState.error]} />
-            </Field>
-          )}
-        />
+            </div>
+            <FieldError
+              errors={[fieldState.error]}
+              className={inlineLayout.body}
+            />
+          </Field>
+        )}
+      />
 
-        <Controller
-          name="discount_policy_id"
-          control={control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor={field.name}>
-                Discount
-                {policies.length > 0 ? <RequiredMark /> : null}
-              </FieldLabel>
+      <Controller
+        name="discount_policy_id"
+        control={control}
+        render={({ field, fieldState }) => (
+          <Field
+            data-invalid={fieldState.invalid}
+            className={inlineLayout.field}
+          >
+            <FieldLabel htmlFor={field.name} className={inlineLayout.label}>
+              Discount
+            </FieldLabel>
+            <div className={inlineLayout.body}>
               <Select
                 value={
                   field.value !== undefined
@@ -197,19 +207,22 @@ export function InvoiceDiscountFields() {
                   ))}
                 </SelectContent>
               </Select>
-              <FieldError errors={[fieldState.error]} />
-            </Field>
-          )}
-        />
+            </div>
+            <FieldError
+              errors={[fieldState.error]}
+              className={inlineLayout.body}
+            />
+          </Field>
+        )}
+      />
 
-        {labels.has(PatientTypeField.HnCardNo) ? (
-          <TextControl
-            name="hn_card_no"
-            label={labels.get(PatientTypeField.HnCardNo) ?? "Card Number"}
-            required
-          />
-        ) : null}
-      </div>
+      {labels.has(PatientTypeField.HnCardNo) ? (
+        <TextControl
+          name="hn_card_no"
+          label={labels.get(PatientTypeField.HnCardNo) ?? "Card Number"}
+          labelPosition="inline"
+        />
+      ) : null}
 
       {/* Remounting (key) drops a picked name when the policy changes. */}
       {policy?.reference ? (
@@ -281,41 +294,43 @@ function DiscountReferenceFields({ policy }: { policy: DiscountPolicy }) {
   }
 
   return (
-    <div className="grid gap-x-3 gap-y-2 rounded-lg border p-2 sm:grid-cols-6">
-      <Field data-invalid={fieldState.invalid} className="sm:col-span-2">
-        <FieldLabel htmlFor={REFERENCE}>
+    <>
+      <Field data-invalid={fieldState.invalid} className={inlineLayout.field}>
+        <FieldLabel htmlFor={REFERENCE} className={inlineLayout.label}>
           {labels?.code_label ?? "Code"}
-          <RequiredMark />
         </FieldLabel>
-        <AutocompleteInput
-          {...listProps}
-          id={REFERENCE}
-          ref={ref}
-          value={code}
-          onValueChange={(text) =>
-            edit({ code: text, name: picked ? "" : referenceName })
-          }
-          onBlur={onBlur}
-          aria-invalid={fieldState.invalid}
-        />
-        <FieldError errors={[fieldState.error]} />
+        <div className={inlineLayout.body}>
+          <AutocompleteInput
+            {...listProps}
+            id={REFERENCE}
+            ref={ref}
+            value={code}
+            onValueChange={(text) =>
+              edit({ code: text, name: picked ? "" : referenceName })
+            }
+            onBlur={onBlur}
+            aria-invalid={fieldState.invalid}
+          />
+        </div>
+        <FieldError errors={[fieldState.error]} className={inlineLayout.body} />
       </Field>
-      <Field className="sm:col-span-4">
-        <FieldLabel htmlFor={nameId}>
+      <Field className={inlineLayout.field}>
+        <FieldLabel htmlFor={nameId} className={inlineLayout.label}>
           {labels?.name_label ?? "Name"}
-          <RequiredMark />
         </FieldLabel>
-        <AutocompleteInput
-          {...listProps}
-          id={nameId}
-          value={referenceName}
-          onValueChange={(text) =>
-            edit({ code: picked ? "" : code, name: text })
-          }
-          aria-invalid={fieldState.invalid}
-        />
+        <div className={inlineLayout.body}>
+          <AutocompleteInput
+            {...listProps}
+            id={nameId}
+            value={referenceName}
+            onValueChange={(text) =>
+              edit({ code: picked ? "" : code, name: text })
+            }
+            aria-invalid={fieldState.invalid}
+          />
+        </div>
       </Field>
-    </div>
+    </>
   )
 }
 
@@ -361,29 +376,36 @@ function CustomDiscountFields() {
   }, [answer, by, amount, percent, setValue])
 
   return (
-    <div className="grid gap-x-3 gap-y-2 rounded-lg border p-2 sm:grid-cols-2">
+    <>
       <Controller
         name="custom_discount_amount"
         control={control}
         render={({ field, fieldState }) => (
-          <Field data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor={field.name}>
+          <Field
+            data-invalid={fieldState.invalid}
+            className={inlineLayout.field}
+          >
+            <FieldLabel htmlFor={field.name} className={inlineLayout.label}>
               Discount (Amt)
-              <RequiredMark />
             </FieldLabel>
-            <DecimalInput
-              id={field.name}
-              ref={field.ref}
-              value={field.value}
-              onChange={(next) => {
-                field.onChange(next)
-                setValue("custom_discount_by", "amount")
-              }}
-              onBlur={field.onBlur}
-              max={MAX_TAKA}
-              aria-invalid={fieldState.invalid}
+            <div className={inlineLayout.body}>
+              <DecimalInput
+                id={field.name}
+                ref={field.ref}
+                value={field.value}
+                onChange={(next) => {
+                  field.onChange(next)
+                  setValue("custom_discount_by", "amount")
+                }}
+                onBlur={field.onBlur}
+                max={MAX_TAKA}
+                aria-invalid={fieldState.invalid}
+              />
+            </div>
+            <FieldError
+              errors={[fieldState.error]}
+              className={inlineLayout.body}
             />
-            <FieldError errors={[fieldState.error]} />
           </Field>
         )}
       />
@@ -391,24 +413,34 @@ function CustomDiscountFields() {
         name="custom_discount_percent"
         control={control}
         render={({ field, fieldState }) => (
-          <Field data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor={field.name}>Discount (%)</FieldLabel>
-            <DecimalInput
-              id={field.name}
-              ref={field.ref}
-              value={field.value}
-              onChange={(next) => {
-                field.onChange(next)
-                setValue("custom_discount_by", "percent")
-              }}
-              onBlur={field.onBlur}
-              max={100}
-              aria-invalid={fieldState.invalid}
+          <Field
+            data-invalid={fieldState.invalid}
+            className={inlineLayout.field}
+          >
+            <FieldLabel htmlFor={field.name} className={inlineLayout.label}>
+              Discount (%)
+            </FieldLabel>
+            <div className={inlineLayout.body}>
+              <DecimalInput
+                id={field.name}
+                ref={field.ref}
+                value={field.value}
+                onChange={(next) => {
+                  field.onChange(next)
+                  setValue("custom_discount_by", "percent")
+                }}
+                onBlur={field.onBlur}
+                max={100}
+                aria-invalid={fieldState.invalid}
+              />
+            </div>
+            <FieldError
+              errors={[fieldState.error]}
+              className={inlineLayout.body}
             />
-            <FieldError errors={[fieldState.error]} />
           </Field>
         )}
       />
-    </div>
+    </>
   )
 }

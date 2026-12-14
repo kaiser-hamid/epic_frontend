@@ -13,6 +13,7 @@ import { toast } from "sonner"
 import { DateTimeInput } from "@/components/date-time-input"
 import { Form } from "@/components/form"
 import { NumberInput } from "@/components/number-input"
+import { ReadonlyInput } from "@/components/readonly-input"
 import { RequiredMark } from "@/components/required-mark"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -293,11 +294,9 @@ function UnitRow({
             {row.for_patient ? "Patient" : "Storage"}
           </Badge>
         </FieldLabel>
-        <Input
+        <ReadonlyInput
           id={id("component")}
           value={`${row.code} · ${row.name}`}
-          disabled
-          readOnly
         />
       </Field>
 
@@ -340,11 +339,9 @@ function UnitRow({
           <FieldLabel htmlFor={id("storage_location_id")}>
             Storage location
           </FieldLabel>
-          <Input
+          <ReadonlyInput
             id={id("storage_location_id")}
             value="Reserved for the patient"
-            disabled
-            readOnly
           />
         </Field>
       )}

@@ -17,7 +17,7 @@ function isFieldStop(element: Element): element is HTMLElement {
   return (
     element instanceof HTMLElement &&
     !element.matches(
-      ":disabled, [readonly], [aria-disabled=true], [tabindex='-1']"
+      ":disabled, [readonly], [aria-disabled=true], [tabindex='-1'], [data-enter-skip]"
     ) &&
     !element.closest("[inert], fieldset:disabled") &&
     (element.checkVisibility?.() ?? true)
@@ -56,7 +56,8 @@ export function focusNextField(from: Element): boolean {
 
 /**
  * Enter moves focus to the next field; on the last field it submits.
- * Disabled and read-only fields are skipped. Checkboxes, radios and switches are fields
+ * Disabled and read-only fields are skipped, and so are fields marked `data-enter-skip` (still
+ * Tab stops: Enter passes them by, the mouse and Tab still reach them). Checkboxes, radios and switches are fields
  * too (Space toggles them). Left to the browser/component: Enter in a textarea (new line), on a button,
  * inside a portal (open select, combobox list, popover), on an expanded
  * combobox, or under `data-enter-key="native"`.
