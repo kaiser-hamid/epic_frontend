@@ -55,14 +55,18 @@ export const SharedPermission = {
 export type SharedPermission =
   (typeof SharedPermission)[keyof typeof SharedPermission]
 
-/** Any one of these opens the cash in-charge's discount approvals (one per kind of approval). */
 /** The Refunded list opens for staff who may see either of its tabs. */
 export const refundListPermissions = [
   SharedPermission.BillingRefundDueView,
   SharedPermission.BillingRefundDoneView,
 ] as const
 
+/**
+ * Any one of these opens the cash in-charge's Discount approvals: one per kind of bill discount
+ * approval, and the Exam Add one.
+ */
 export const discountApprovalPermissions = [
+  SharedPermission.BillingItemAddApprove,
   SharedPermission.BillingDiscountApproveStaff,
   SharedPermission.BillingDiscountApproveSisterConcern,
   SharedPermission.BillingDiscountApproveVendor,

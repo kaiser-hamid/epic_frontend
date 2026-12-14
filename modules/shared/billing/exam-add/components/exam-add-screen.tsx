@@ -87,7 +87,8 @@ const awaitingOnline: readonly PaymentStatus[] = [
  * on the bill form (with Add Vacuette for their needles and tubes) and priced at the bill's
  * discount, each with its amount after discount; the bill's lines show on the right. Cash only:
  * the paid amount follows the new due, and what is not paid stays due where the patient type
- * allows it. A discount that needs approval waits for the cash in-charge (Exam Add approvals).
+ * allows it. On a bill whose discount needs approval, the new exams take General Patient's rates and
+ * that discount waits for the cash in-charge (Discount approvals, type Exam Add).
  * Save & Print saves, then prints the updated Customer Copy and the Lab / Non-Lab Copies of the
  * new exams.
  */

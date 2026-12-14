@@ -37,9 +37,22 @@ import {
 import type {
   DiscountReference,
   DiscountPolicy,
+  PatientTypeOption,
 } from "@/modules/shared/billing/invoices/types"
 
 const NO_DISCOUNT = "__none__"
+
+/** The General Patient policy's code: the discount a General bill starts with. */
+const GENERAL_POLICY_CODE = "GENERAL"
+
+/** The policy a patient type starts with: General Patient under General, none under the others. */
+function defaultPolicyId(
+  type: PatientTypeOption | undefined
+): number | undefined {
+  return type?.discount_policies.find(
+    (option) => option.code === GENERAL_POLICY_CODE
+  )?.id
+}
 
 /** The policy's fields, cleared whenever the patient type or the policy changes. */
 const POLICY_FIELDS = [
@@ -51,8 +64,10 @@ const POLICY_FIELDS = [
 
 /**
  * Patient type ("General Patient" until another is chosen; disabled types show greyed out), the
- * fields that type needs (HN Card: the card number), and at most one of the type's discount
- * policies. A policy with a reference asks who it is given for (a staff member, or an
+ * fields that type needs (HN Card: the card number), and one of the type's discount policies:
+ * required whenever the type offers any (the server answers on `discount_policy_id`), General
+ * Patient picked on a General bill (on load, after a reset, and when General is chosen again).
+ * A type offering none is billed with No discount. A policy with a reference asks who it is given for (a staff member, or an
  * entry of a Marketing > Discount Beneficiaries list), searched by code or name; a custom policy asks for Discount (Amt) or Discount (%). A policy that
  * needs approval saves the bill with the discount pending. Changing the type or the policy clears
  * their fields. The discount itself is calculated by the server.
@@ -79,9 +94,20 @@ export function InvoiceDiscountFields() {
     clearErrors([...POLICY_FIELDS])
   }
 
+  const startingPolicyId = defaultPolicyId(selected)
+
+  useEffect(() => {
+    if (policyId === undefined && startingPolicyId !== undefined) {
+      setValue("discount_policy_id", startingPolicyId)
+    }
+  }, [policyId, startingPolicyId, setValue])
+
   function changeType(next: PatientType) {
     setValue("patient_type", next)
-    setValue("discount_policy_id", undefined)
+    setValue(
+      "discount_policy_id",
+      defaultPolicyId(patientTypes.data?.find((type) => type.value === next))
+    )
     setValue("hn_card_no", "")
     clearErrors(["discount_policy_id", "hn_card_no"])
     clearPolicyFields()
@@ -133,10 +159,17 @@ export function InvoiceDiscountFields() {
           control={control}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor={field.name}>Discount</FieldLabel>
+              <FieldLabel htmlFor={field.name}>
+                Discount
+                {policies.length > 0 ? <RequiredMark /> : null}
+              </FieldLabel>
               <Select
                 value={
-                  field.value === undefined ? NO_DISCOUNT : String(field.value)
+                  field.value !== undefined
+                    ? String(field.value)
+                    : policies.length > 0
+                      ? ""
+                      : NO_DISCOUNT
                 }
                 onValueChange={(next) => {
                   field.onChange(
@@ -151,10 +184,12 @@ export function InvoiceDiscountFields() {
                   aria-invalid={fieldState.invalid}
                   onBlur={field.onBlur}
                 >
-                  <SelectValue />
+                  <SelectValue placeholder="Select" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NO_DISCOUNT}>No discount</SelectItem>
+                  {policies.length === 0 ? (
+                    <SelectItem value={NO_DISCOUNT}>No discount</SelectItem>
+                  ) : null}
                   {policies.map((option) => (
                     <SelectItem key={option.id} value={String(option.id)}>
                       {option.name}

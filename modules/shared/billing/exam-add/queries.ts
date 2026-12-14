@@ -12,19 +12,14 @@ import {
   addInvoiceItems,
   approveItemAddition,
   getAddedCollectionItems,
-  listItemAdditionApprovals,
   quoteItemAddition,
   rejectItemAddition,
-  type ItemAdditionApprovalListParams,
 } from "@/modules/shared/billing/exam-add/api"
 
 export const itemAdditionKeys = {
   all: [...invoiceKeys.all, "item-additions"] as const,
   quote: (invoiceId: number, items: BilledLine[]) =>
     [...itemAdditionKeys.all, "quote", invoiceId, items] as const,
-  approvals: () => [...itemAdditionKeys.all, "approvals"] as const,
-  approvalList: (params: ItemAdditionApprovalListParams) =>
-    [...itemAdditionKeys.approvals(), params] as const,
 }
 
 /** The quote for the exams on the form; off while no exam is picked. */
@@ -46,7 +41,7 @@ export function useAddedCollectionItems() {
   return useMutation({ mutationFn: getAddedCollectionItems })
 }
 
-/** The returned bill replaces the cached one; lists and approvals refetch. */
+/** The returned bill replaces the cached one; lists and Discount approvals refetch. */
 export function useAddInvoiceItems() {
   const queryClient = useQueryClient()
 
@@ -55,18 +50,10 @@ export function useAddInvoiceItems() {
     onSuccess: (record: Invoice) => {
       queryClient.setQueryData(invoiceKeys.detail(record.id), record)
       queryClient.invalidateQueries({ queryKey: invoiceKeys.lists() })
-      queryClient.invalidateQueries({ queryKey: itemAdditionKeys.approvals() })
+      queryClient.invalidateQueries({
+        queryKey: invoiceKeys.discountApprovals(),
+      })
     },
-  })
-}
-
-export function useItemAdditionApprovals(
-  params: ItemAdditionApprovalListParams
-) {
-  return useQuery({
-    queryKey: itemAdditionKeys.approvalList(params),
-    queryFn: () => listItemAdditionApprovals(params),
-    placeholderData: keepPreviousData,
   })
 }
 
@@ -85,7 +72,9 @@ function useItemAdditionDecision<TInput extends { invoiceId: number }>(
           queryKey: invoiceKeys.detail(input.invoiceId),
         })
       }
-      queryClient.invalidateQueries({ queryKey: itemAdditionKeys.approvals() })
+      queryClient.invalidateQueries({
+        queryKey: invoiceKeys.discountApprovals(),
+      })
       queryClient.invalidateQueries({ queryKey: invoiceKeys.lists() })
     },
   })

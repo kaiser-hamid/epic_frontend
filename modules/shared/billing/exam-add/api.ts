@@ -1,21 +1,13 @@
 import { apiClient } from "@/lib/api-client"
-import type {
-  ListParams,
-  PaginatedResponse,
-  ResourceResponse,
-} from "@/lib/api-types"
+import type { ResourceResponse } from "@/lib/api-types"
 import { emptyToNull } from "@/lib/utils"
-import type { DiscountApprovalFilter } from "@/modules/shared/billing/invoices/types"
 import type { DiscountApprovalBody } from "@/modules/shared/billing/invoices/components/invoice-discount-decision"
 import type {
   BilledLine,
   CollectionItem,
 } from "@/modules/shared/billing/invoices/api"
 import type { Invoice } from "@/modules/shared/billing/invoices/types"
-import type {
-  ItemAdditionApproval,
-  ItemAdditionQuote,
-} from "@/modules/shared/billing/exam-add/types"
+import type { ItemAdditionQuote } from "@/modules/shared/billing/exam-add/types"
 
 const basePath = "/api/billing"
 
@@ -99,24 +91,6 @@ export async function printInvoiceChange({
     `${basePath}/invoices/${invoiceId}/changes/${changeId}/print`,
     { reprint_reason: reprintReason?.trim() || null },
     { responseType: "blob" }
-  )
-  return response.data
-}
-
-export type ItemAdditionApprovalListParams = Omit<
-  ListParams,
-  "filter" | "include" | "sort"
-> & {
-  filter?: { status?: DiscountApprovalFilter }
-}
-
-/** This branch's Exam Adds whose discount needed approval, by status (pending by default). */
-export async function listItemAdditionApprovals(
-  params: ItemAdditionApprovalListParams
-): Promise<PaginatedResponse<ItemAdditionApproval>> {
-  const response = await apiClient.get<PaginatedResponse<ItemAdditionApproval>>(
-    `${basePath}/item-addition-approvals`,
-    { params }
   )
   return response.data
 }
