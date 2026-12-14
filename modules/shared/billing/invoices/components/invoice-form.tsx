@@ -322,9 +322,6 @@ function InvoiceEntryForm({
         </div>
 
         <Card>
-          <CardHeader>
-            <CardTitle>Tests</CardTitle>
-          </CardHeader>
           <CardContent>
             <InvoiceTestItemsFields
               actions={
@@ -361,9 +358,6 @@ function InvoiceEntryForm({
         ))}
 
         <Card>
-          <CardHeader>
-            <CardTitle>Bill</CardTitle>
-          </CardHeader>
           <CardContent className="grid gap-4 lg:grid-cols-[2fr_1fr] lg:items-start">
             <div className="flex flex-col gap-2">
               <InvoiceDiscountFields />
