@@ -4,7 +4,6 @@ import type {
   DeliveryStatus,
   DiscountApproval,
   DiscountApprovalStatus,
-  DiscountApprovalType,
   DiscountReferenceType,
   InvoiceAction,
   BillingPaymentKind,
@@ -14,7 +13,6 @@ import type {
   PaymentMethod,
   PaymentStatus,
 } from "@/modules/shared/billing/enums"
-import type { ItemAdditionApproval } from "@/modules/shared/billing/exam-add/types"
 import type { Patient } from "@/modules/shared/patient/types"
 import type { Staff } from "@/modules/shared/staff/types"
 import type {
@@ -362,26 +360,6 @@ export type DiscountApprovalFilter = Exclude<
   DiscountApprovalStatus,
   "not_required"
 >
-
-/**
- * `DiscountApprovalResource`: one row of the Discount approvals list, `key` unique across both
- * kinds. A bill discount carries the bill (`invoice`); an Exam Add carries the add (`exam_add`).
- */
-export type DiscountApprovalRow =
-  | {
-      key: string
-      type: typeof DiscountApprovalType.InvoiceDiscount
-      type_label: string
-      invoice: Invoice
-      exam_add: null
-    }
-  | {
-      key: string
-      type: typeof DiscountApprovalType.ExamAdd
-      type_label: string
-      invoice: null
-      exam_add: ItemAdditionApproval
-    }
 
 /** Sorts the backend allows. Column ids in the table use the same names. */
 export const invoiceSortableColumns = ["billed_at", "invoice_no"] as const

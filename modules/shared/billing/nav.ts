@@ -61,5 +61,10 @@ export const billingNav: NavItem = {
       href: "/billing/exam-add",
       permission: SharedPermission.BillingItemAdd,
     },
+    {
+      title: "Exam Add approvals",
+      href: "/billing/exam-add-approvals",
+      permission: SharedPermission.BillingItemAddApprove,
+    },
   ],
 }

@@ -19,7 +19,6 @@ import {
 } from "@/modules/shared/billing/invoices/schemas"
 import type {
   DiscountApprovalFilter,
-  DiscountApprovalRow,
   DiscountReference,
   Invoice,
   InvoiceFilters,
@@ -466,13 +465,13 @@ export type DiscountApprovalListParams = Omit<
 }
 
 /**
- * The cash in-charge's Discount approvals: this branch's bill discounts and Exam Adds the user may
- * decide, `pending` unless `filter[status]` says `approved` or `rejected`. Newest first.
+ * The cash in-charge's list: this branch's bills whose discount needs an approval the user may
+ * decide, `pending` unless `filter[status]` says `approved` or `rejected`. Newest bill first.
  */
 export async function listDiscountApprovals(
   params: DiscountApprovalListParams
-): Promise<PaginatedResponse<DiscountApprovalRow>> {
-  const response = await apiClient.get<PaginatedResponse<DiscountApprovalRow>>(
+): Promise<PaginatedResponse<Invoice>> {
+  const response = await apiClient.get<PaginatedResponse<Invoice>>(
     `${basePath}/discount-approvals`,
     { params }
   )

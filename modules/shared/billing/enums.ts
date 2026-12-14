@@ -141,17 +141,6 @@ export const discountApprovalStatusLabels: Record<
   approved: "Approved",
   rejected: "Rejected",
 }
-
-/**
- * Mirrors the backend `Modules\Shared\Billing\Enums\DiscountApprovalType`: what a Discount approvals
- * row asks to decide: a bill's own discount, or the discount on exams one Exam Add put on it.
- */
-export const DiscountApprovalType = {
-  InvoiceDiscount: "invoice_discount",
-  ExamAdd: "exam_add",
-} as const
-export type DiscountApprovalType =
-  (typeof DiscountApprovalType)[keyof typeof DiscountApprovalType]
 /**
  * Mirrors the backend `Modules\Shared\Billing\Enums\DiscountReferenceType`: who a discount is
  * given for, picked on the bill and linked to it: a staff account, or an entry of a Marketing > Discount Beneficiaries
