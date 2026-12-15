@@ -4,7 +4,7 @@ import { marketingLists } from "@/modules/shared/billing/discount-references/lis
 import type { NavItem } from "@/modules/shared/layout/nav"
 import { SharedPermission } from "@/modules/shared/rbac/permissions"
 
-/** Marketing: Discount Beneficiaries (one page per discount reference list), … */
+/** Marketing: Discount Beneficiaries (one page per discount reference list), Health Packages, … */
 export const marketingNav: NavItem = {
   title: "Marketing",
   icon: MegaphoneIcon,
@@ -16,6 +16,11 @@ export const marketingNav: NavItem = {
         href: `/marketing/discount-beneficiaries/${list.slug}`,
         permission: SharedPermission.DiscountReferenceView,
       })),
+    },
+    {
+      title: "Health Packages",
+      href: "/marketing/health-packages",
+      permission: SharedPermission.HealthPackageView,
     },
   ],
 }

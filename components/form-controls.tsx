@@ -335,16 +335,19 @@ const unitInputProps = {
 /** The input with its unit after it ("Tk", "%"), or the bare input when there is no unit. */
 function WithUnit({
   unit,
+  className,
   children,
 }: {
   unit: string | undefined
+  /** On the input group's box (with a unit); without one, pass it to the input yourself. */
+  className?: string
   children: (inputProps: Partial<typeof unitInputProps>) => React.ReactNode
 }) {
   if (!unit) {
     return children({})
   }
   return (
-    <InputGroup>
+    <InputGroup className={className}>
       {children(unitInputProps)}
       <InputGroupAddon align="inline-end">{unit}</InputGroupAddon>
     </InputGroup>
@@ -363,11 +366,14 @@ export function NumberControl({
   max,
   unit,
   dobName,
+  inputClassName,
 }: ControlProps & {
   name: NumberPath
   max?: number
   /** Shown after the input ("HH"). */
   unit?: string
+  /** On the input's box (its height, background), with or without a unit. */
+  inputClassName?: string
   /** Years-only age: also sets this date-of-birth field to match (see `age-dob.ts`). */
   dobName?: FieldPathByValue<Values, string>
 }) {
@@ -383,7 +389,7 @@ export function NumberControl({
             {label}
             {required ? <RequiredMark /> : null}
           </FieldLabel>
-          <WithUnit unit={unit}>
+          <WithUnit unit={unit} className={inputClassName}>
             {(inputProps) => (
               <NumberInput
                 {...inputProps}
@@ -405,6 +411,7 @@ export function NumberControl({
                 placeholder={placeholder}
                 disabled={disabled}
                 aria-invalid={fieldState.invalid}
+                className={cn(inputProps.className, !unit && inputClassName)}
               />
             )}
           </WithUnit>

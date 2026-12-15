@@ -50,6 +50,8 @@ export const SharedPermission = {
   SmsLogView: "sh.sms_log.view",
   DiscountReferenceView: "sh.discount_reference.view",
   DiscountReferenceManage: "sh.discount_reference.manage",
+  HealthPackageView: "sh.health_package.view",
+  HealthPackageManage: "sh.health_package.manage",
   TestItemView: "sh.test_item.view",
   TestItemCreate: "sh.test_item.create",
   TestItemUpdate: "sh.test_item.update",
