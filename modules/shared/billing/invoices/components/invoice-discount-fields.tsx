@@ -71,7 +71,7 @@ const POLICY_FIELDS = [
  * required whenever the type offers any (the server answers on `discount_policy_id`), General
  * Patient picked on a General bill (on load, after a reset, and when General is chosen again).
  * A type offering none is billed with No discount. A policy with a reference asks who it is given for (a staff member, or an
- * entry of a Marketing > Discount Beneficiaries list), searched by code or name; a custom policy asks for Discount (Amt) or Discount (%). A policy that
+ * entry of a Marketing > Discount Beneficiaries list), searched by code or name; a custom policy asks for Discount (Amt) or Discount (%). The reference's labels are short (Code, Name), the detail in the placeholder (Type employee code). A policy that
  * needs approval saves the bill with the discount pending. Changing the type or the policy clears
  * their fields. The discount itself is calculated by the server.
  */
@@ -232,6 +232,9 @@ export function InvoiceDiscountFields() {
           <TextControl
             name="hn_card_no"
             label={labels.get(PatientTypeField.HnCardNo) ?? "Card Number"}
+            placeholder={typeHint(
+              labels.get(PatientTypeField.HnCardNo) ?? "Card Number"
+            )}
             labelPosition="start"
           />
         ) : null}
@@ -247,6 +250,15 @@ export function InvoiceDiscountFields() {
 }
 
 const REFERENCE = "discount_reference_id"
+
+/**
+ * A discount field's short label ("Code", "Name") leaves the detail to its placeholder:
+ * "Employee Code" → "Type employee code". A lookup, which searches on Enter, says so:
+ * "Type employee code and press Enter".
+ */
+function typeHint(label: string, { lookup = false } = {}): string {
+  return `Type ${label.toLowerCase()}${lookup ? " and press Enter" : ""}`
+}
 
 /**
  * Who the picked policy's discount is given for (Employee Code / Name, Lab Code / Name, Doctor /
@@ -266,7 +278,9 @@ function DiscountReferenceFields({ policy }: { policy: DiscountPolicy }) {
   // Code and name share one search: Enter in either runs it for that field's text.
   const [search, setSearch] = useState("")
   const lookup = useDiscountReferenceLookup(policy.id, search)
-  const labels = policy.reference
+  // The full labels (Employee Code / Name) are the inputs' placeholders and accessible names.
+  const codeLabel = policy.reference?.code_label ?? "Code"
+  const nameLabel = policy.reference?.name_label ?? "Name"
   const nameId = `${REFERENCE}.name`
 
   const listProps = {
@@ -313,13 +327,15 @@ function DiscountReferenceFields({ policy }: { policy: DiscountPolicy }) {
         className={billOptionsLayout.field}
       >
         <FieldLabel htmlFor={REFERENCE} className={billOptionsLayout.label}>
-          {labels?.code_label ?? "Code"}
+          Code
         </FieldLabel>
         <div className={billOptionsLayout.body}>
           <AutocompleteInput
             {...listProps}
             id={REFERENCE}
             ref={ref}
+            aria-label={codeLabel}
+            placeholder={typeHint(codeLabel, { lookup: true })}
             value={code}
             onValueChange={(text) =>
               edit({ code: text, name: picked ? "" : referenceName })
@@ -335,12 +351,14 @@ function DiscountReferenceFields({ policy }: { policy: DiscountPolicy }) {
       </Field>
       <Field className={billOptionsLayout.field}>
         <FieldLabel htmlFor={nameId} className={billOptionsLayout.label}>
-          {labels?.name_label ?? "Name"}
+          Name
         </FieldLabel>
         <div className={billOptionsLayout.body}>
           <AutocompleteInput
             {...listProps}
             id={nameId}
+            aria-label={nameLabel}
+            placeholder={typeHint(nameLabel, { lookup: true })}
             value={referenceName}
             onValueChange={(text) =>
               edit({ code: picked ? "" : code, name: text })

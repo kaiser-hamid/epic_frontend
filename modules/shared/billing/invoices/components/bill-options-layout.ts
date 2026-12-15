@@ -1,15 +1,15 @@
 /**
  * New Bill Entry's patient type, discount (and what the discount needs), delivery date, payment
  * method and remarks: two label + input pairs a row, every column a fixed width, so a field that
- * appears or goes (Employee Code / Name, Discount (Amt) / (%)) moves nothing else. An input is
+ * appears or goes (the discount's Code / Name, Discount (Amt) / (%)) moves nothing else. An input is
  * wide enough for Delivery date's date and time side by side.
  */
 export const billOptionsGridClass =
   "grid grid-cols-[8rem_19rem_8rem_19rem] items-start gap-x-2 gap-y-1.5"
 
 /**
- * One field of that grid: its label right-aligned against its input. A long label (Director /
- * Shareholder Code) wraps to two lines within the 28px row rather than widening its column.
+ * One field of that grid: its label right-aligned against its input. A long label
+ * wraps to two lines within the 28px row rather than widening its column.
  * Add `col-span-4` to the field to run its input to the end of the row.
  */
 export const billOptionsLayout = {
