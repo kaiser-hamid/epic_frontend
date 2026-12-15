@@ -214,6 +214,86 @@ export const deliveryAt = z.string().superRefine((value, ctx) => {
   }
 })
 
+/** Who sent the patient (any bill form); checked by `checkReferral`. */
+export const referralSchema = z.object({
+  is_self_referral: z.boolean(),
+  doctor_id: id("Select a doctor.").optional(),
+  second_doctor_id: id("Select a doctor.").optional(),
+  /** The marketing staff member who brought the patient; optional. */
+  referred_by_staff_id: id("Select a staff member.").optional(),
+})
+
+export type ReferralValues = z.infer<typeof referralSchema>
+
+/** A referring doctor unless Self, and a second doctor other than the first. */
+export function checkReferral(ctx: z.RefinementCtx, referral: ReferralValues) {
+  if (!referral.is_self_referral && referral.doctor_id === undefined) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["referral", "doctor_id"],
+      message: "Select the referring doctor, or press Self.",
+    })
+  }
+  if (
+    referral.second_doctor_id !== undefined &&
+    !referral.is_self_referral &&
+    referral.second_doctor_id === referral.doctor_id
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["referral", "second_doctor_id"],
+      message: "Must differ from the referring doctor.",
+    })
+  }
+}
+
+/** A new patient (no `patient_id` found) needs a name, and an age or a date of birth. */
+export function checkNewPatient(
+  ctx: z.RefinementCtx,
+  values: { patient_id?: number; patient: NewPatientValues }
+) {
+  if (values.patient_id !== undefined) {
+    return
+  }
+  if (values.patient.name === "") {
+    ctx.addIssue({
+      code: "custom",
+      path: ["patient", "name"],
+      message: "Enter the patient's name.",
+    })
+  }
+  if (
+    values.patient.age_years === undefined &&
+    values.patient.date_of_birth === ""
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["patient", "age_years"],
+      message: "Enter the age or the date of birth.",
+    })
+  }
+}
+
+/**
+ * The prescription photos taken with Capture Prescription, in the order taken: at most
+ * `MAX_PRESCRIPTION_PHOTOS`, each a JPEG, PNG or WebP of at most 5 MB. The server checks them
+ * again and answers `VALIDATION_FAILED` on `documents` or `documents.{index}`.
+ */
+export const prescriptionPhotosSchema = z
+  .array(
+    z
+      .custom<File>((value) => value instanceof File, "Not a photo.")
+      .refine(
+        (file) => PRESCRIPTION_PHOTO_TYPES.includes(file.type),
+        "The photo must be a JPEG, PNG or WebP image."
+      )
+      .refine(
+        (file) => file.size <= MAX_PRESCRIPTION_PHOTO_BYTES,
+        "The photo must be at most 5 MB."
+      )
+  )
+  .max(MAX_PRESCRIPTION_PHOTOS, `At most ${MAX_PRESCRIPTION_PHOTOS} photos.`)
+
 export const invoiceSchema = z
   .object({
     /** A vendor invoice no typed by staff; "" lets the server number the bill. */
@@ -222,12 +302,7 @@ export const invoiceSchema = z
     patient_id: z.number().int().positive().optional(),
     patient: newPatientSchema,
     items: testLinesSchema,
-    referral: z.object({
-      is_self_referral: z.boolean(),
-      doctor_id: id("Select a doctor.").optional(),
-      second_doctor_id: id("Select a doctor.").optional(),
-      referred_by_staff_id: id("Select a staff member.").optional(),
-    }),
+    referral: referralSchema,
     patient_type: z.enum(PatientType, { error: "Select the patient type." }),
     /**
      * Shown only for the patient types that use them (from `GET /api/billing/patient-types`)
@@ -277,66 +352,12 @@ export const invoiceSchema = z
      * list passes here. The server checks them again and answers `VALIDATION_FAILED` on
      * `documents` or `documents.{index}`.
      */
-    documents: z
-      .array(
-        z
-          .custom<File>((value) => value instanceof File, "Not a photo.")
-          .refine(
-            (file) => PRESCRIPTION_PHOTO_TYPES.includes(file.type),
-            "The photo must be a JPEG, PNG or WebP image."
-          )
-          .refine(
-            (file) => file.size <= MAX_PRESCRIPTION_PHOTO_BYTES,
-            "The photo must be at most 5 MB."
-          )
-      )
-      .max(
-        MAX_PRESCRIPTION_PHOTOS,
-        `At most ${MAX_PRESCRIPTION_PHOTOS} photos.`
-      ),
+    documents: prescriptionPhotosSchema,
   })
   .superRefine((values, ctx) => {
-    if (values.patient_id === undefined) {
-      if (values.patient.name === "") {
-        ctx.addIssue({
-          code: "custom",
-          path: ["patient", "name"],
-          message: "Enter the patient's name.",
-        })
-      }
-      if (
-        values.patient.age_years === undefined &&
-        values.patient.date_of_birth === ""
-      ) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["patient", "age_years"],
-          message: "Enter the age or the date of birth.",
-        })
-      }
-    }
-
+    checkNewPatient(ctx, values)
     checkOtherPayment(ctx, values, values.paid_amount)
-
-    const { referral } = values
-    if (!referral.is_self_referral && referral.doctor_id === undefined) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["referral", "doctor_id"],
-        message: "Select the referring doctor, or press Self.",
-      })
-    }
-    if (
-      referral.second_doctor_id !== undefined &&
-      !referral.is_self_referral &&
-      referral.second_doctor_id === referral.doctor_id
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["referral", "second_doctor_id"],
-        message: "Must differ from the referring doctor.",
-      })
-    }
+    checkReferral(ctx, values.referral)
 
     flagDuplicates(
       ctx,

@@ -461,7 +461,7 @@ function InvoiceEntryForm({
 }
 
 /** A free-text note on the bill, always open (e.g. what the discount was asked for). */
-function RemarksField() {
+export function RemarksField() {
   return (
     <Controller
       name="remarks"

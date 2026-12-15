@@ -237,6 +237,11 @@ export type Invoice = {
   cancellation: InvoiceCancellation | null
   patient_type: { value: PatientType; label: string }
   hn_card_no: string | null
+  /**
+   * The package a Health Package Entry bill sold (its name as billed), else null. Such a bill's
+   * exams and price are fixed: Exam Add, Exam Cancel and Post Order Discount refuse it.
+   */
+  health_package?: { id: number; name: string } | null
   /** The cashier's free-text note. */
   remarks: string | null
   /** The prescription photos' URLs in the order taken (single bill only); empty on old bills. */

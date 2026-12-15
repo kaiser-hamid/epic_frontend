@@ -130,6 +130,12 @@ function blockedReason(
       text: "The whole order was cancelled (Order Cancel).",
     }
   }
+  if (invoice.health_package) {
+    return {
+      title: `This is a health package bill (${invoice.health_package.name})`,
+      text: "Its exams are fixed by the package, so none can be cancelled. Use Order Cancel to cancel the whole bill.",
+    }
+  }
   if (invoice.discount?.approval_status === DiscountApprovalStatus.Pending) {
     return {
       title: "The discount waits for approval",

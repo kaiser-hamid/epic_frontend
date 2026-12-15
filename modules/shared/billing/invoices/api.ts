@@ -17,6 +17,7 @@ import {
   type InvoiceValues,
   type PaymentMethodValues,
   type NewPatientValues,
+  type ReferralValues,
   type TestLineValues,
 } from "@/modules/shared/billing/invoices/schemas"
 import type {
@@ -141,7 +142,7 @@ export async function quoteInvoice(input: QuoteInput): Promise<InvoiceQuote> {
   return response.data.data
 }
 
-function newPatientPayload(patient: NewPatientValues) {
+export function newPatientPayload(patient: NewPatientValues) {
   return {
     title: patient.title || null,
     name: patient.name.trim(),
@@ -276,7 +277,6 @@ export function toCreateInvoicePayload(
   idempotencyKey: string,
   detailTestTypes: readonly TestType[]
 ) {
-  const { referral } = values
   const takesDetails = recordTestTypes(values.items).some((testType) =>
     detailTestTypes.includes(testType)
   )
@@ -288,15 +288,7 @@ export function toCreateInvoicePayload(
       ? { patient_id: values.patient_id }
       : { patient: newPatientPayload(values.patient) }),
     items: billedLines(values.items),
-    referral: {
-      is_self_referral: referral.is_self_referral,
-      doctor_id: referral.is_self_referral ? undefined : referral.doctor_id,
-      // No second doctor on a self referral either (the server refuses one).
-      second_doctor_id: referral.is_self_referral
-        ? undefined
-        : referral.second_doctor_id,
-      referred_by_staff_id: referral.referred_by_staff_id,
-    },
+    referral: referralPayload(values.referral),
     patient_type: values.patient_type,
     hn_card_no: values.hn_card_no.trim() || undefined,
     discount_policy_id: values.discount_policy_id,
@@ -314,6 +306,18 @@ export function toCreateInvoicePayload(
         )
       : undefined,
     documents: values.documents,
+  }
+}
+
+/** The referral as sent: no doctor, and no second doctor, on a self referral (the server refuses them). */
+export function referralPayload(referral: ReferralValues) {
+  return {
+    is_self_referral: referral.is_self_referral,
+    doctor_id: referral.is_self_referral ? undefined : referral.doctor_id,
+    second_doctor_id: referral.is_self_referral
+      ? undefined
+      : referral.second_doctor_id,
+    referred_by_staff_id: referral.referred_by_staff_id,
   }
 }
 

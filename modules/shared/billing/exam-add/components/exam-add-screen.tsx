@@ -141,6 +141,12 @@ export function ExamAddScreen() {
                 ) : null
               }
             />
+          ) : invoice.health_package ? (
+            <BlockedAlert
+              title={`This is a health package bill (${invoice.health_package.name}), so no exam can be added`}
+              invoice={invoice}
+              description="Its exams and price are fixed by the package. Bill extra exams on a new invoice."
+            />
           ) : (
             <ExamAddForm
               key={formKey}

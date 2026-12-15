@@ -49,6 +49,12 @@ export function InvoiceSummary({ invoice }: { invoice: Invoice }) {
           />
           <Detail label="Phone" value={patient?.phone} />
           <Detail label="Patient type" value={invoice.patient_type.label} />
+          {invoice.health_package ? (
+            <Detail
+              label="Health package"
+              value={invoice.health_package.name}
+            />
+          ) : null}
           <Detail
             label="Referred by"
             value={referral?.is_self_referral ? "Self" : referral?.doctor?.name}

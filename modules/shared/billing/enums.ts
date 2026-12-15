@@ -105,6 +105,8 @@ export const PatientType = {
   LabToLab: "lab_to_lab",
   SpecialDoctor: "special_doctor",
   HospitalStaff: "hospital_staff",
+  /** Internal: set only by Health Package Entry, never offered on New Invoice Entry. */
+  HealthPackage: "health_package",
 } as const
 export type PatientType = (typeof PatientType)[keyof typeof PatientType]
 

@@ -28,6 +28,7 @@ import {
   type HealthPackage,
   type HealthPackageLine,
 } from "@/modules/shared/billing/health-packages/types"
+import { cn } from "@/lib/utils"
 import { TestItemKind } from "@/modules/shared/test-catalog/enums"
 
 /** A figure of the summary strip: its label over its amount. */
@@ -59,6 +60,44 @@ function Figure({
           </>
         )}
       </span>
+    </div>
+  )
+}
+
+/**
+ * A package's exams and its needles and tubes side by side (stacked on small screens), each with
+ * its count and subtotal at today's rates. Read-only: the view popup and Health Package Entry.
+ */
+export function HealthPackageLines({
+  record,
+  className,
+}: {
+  record: Pick<HealthPackage, "items" | "totals">
+  className?: string
+}) {
+  const exams = record.items.filter(
+    (line) => line.kind !== TestItemKind.Consumable
+  )
+  const vacuette = record.items.filter(
+    (line) => line.kind === TestItemKind.Consumable
+  )
+
+  return (
+    <div className={cn("grid gap-4 md:grid-cols-2", className)}>
+      <LinesTable
+        title="Exams"
+        subtotal={record.totals.exam_amount}
+        lines={exams}
+        emptyText="No exam."
+        showDepartment
+      />
+      <LinesTable
+        title="Needles & tubes"
+        subtotal={record.totals.consumable_amount}
+        lines={vacuette}
+        emptyText="No needle or tube."
+        showDepartment={false}
+      />
     </div>
   )
 }
@@ -163,12 +202,6 @@ export function HealthPackageViewDialog({
   /** Shown as an Edit button when set (the user may manage packages). */
   editHref?: string
 }) {
-  const exams = record.items.filter(
-    (line) => line.kind !== TestItemKind.Consumable
-  )
-  const vacuette = record.items.filter(
-    (line) => line.kind === TestItemKind.Consumable
-  )
   const { totals } = record
 
   return (
@@ -197,22 +230,10 @@ export function HealthPackageViewDialog({
           <Figure label="Patient pays" paisa={record.package_price} strong />
         </div>
 
-        <div className="grid max-h-[60vh] gap-4 overflow-y-auto md:grid-cols-2">
-          <LinesTable
-            title="Exams"
-            subtotal={totals.exam_amount}
-            lines={exams}
-            emptyText="No exam."
-            showDepartment
-          />
-          <LinesTable
-            title="Needles & tubes"
-            subtotal={totals.consumable_amount}
-            lines={vacuette}
-            emptyText="No needle or tube."
-            showDepartment={false}
-          />
-        </div>
+        <HealthPackageLines
+          record={record}
+          className="max-h-[60vh] overflow-y-auto"
+        />
 
         <DialogFooter>
           <DialogClose asChild>

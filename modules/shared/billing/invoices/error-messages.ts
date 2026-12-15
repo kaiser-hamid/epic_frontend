@@ -27,6 +27,8 @@ export const InvoiceErrorCode = {
   NothingToRefund: "NOTHING_TO_REFUND",
   ApprovalPending: "APPROVAL_PENDING",
   UseOrderCancel: "USE_ORDER_CANCEL",
+  HealthPackageBillLocked: "HEALTH_PACKAGE_BILL_LOCKED",
+  HealthPackageNotBillable: "HEALTH_PACKAGE_NOT_BILLABLE",
 } as const
 
 /**
@@ -107,6 +109,11 @@ export const invoiceErrorMessages: Partial<Record<string, string>> = {
     "The discount on this invoice waits for approval; approve or reject it first.",
   [InvoiceErrorCode.UseOrderCancel]:
     "This would cancel every test on the invoice; use Order Cancel instead.",
+  [InvoiceErrorCode.HealthPackageBillLocked]:
+    "This is a health package bill: its exams and price can't change. Only Order Cancel is allowed.",
+  // The server's message says why (an item deactivated, the price above today's total).
+  [InvoiceErrorCode.HealthPackageNotBillable]:
+    "This package can't be billed today. Ask Marketing to check it.",
   INVALID_QUERY: "This list filter is not supported.",
   [ErrorCode.Forbidden]: "You don't have access to this bill.",
 }

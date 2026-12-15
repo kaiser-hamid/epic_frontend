@@ -301,7 +301,7 @@ export function PaymentMethodField({
  * the counter count the cash. By Other Payment, Given always equals Paid (nothing is handed over
  * at the counter), so Change is 0. The due shows with the totals.
  */
-function PaymentAmountFields({
+export function PaymentAmountFields({
   isOther,
   payable,
 }: {
