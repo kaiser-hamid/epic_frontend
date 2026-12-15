@@ -18,9 +18,12 @@ export const billOptionsLayout = {
   body: "col-start-2 col-end-[-1] min-w-0 *:w-full",
 }
 
+/** A full row of that grid, starting on a new line, for fields that belong together. */
+export const billOptionsRowClass =
+  "col-span-4 grid grid-cols-subgrid items-start gap-y-1.5"
+
 /**
  * The row under the patient type and discount, for what they need: kept even when empty, so
  * choosing a discount that needs more fields does not push the form down.
  */
-export const billOptionsDependentRowClass =
-  "col-span-4 grid min-h-7 grid-cols-subgrid items-start gap-y-1.5"
+export const billOptionsDependentRowClass = `${billOptionsRowClass} min-h-7`

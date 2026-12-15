@@ -24,7 +24,10 @@ import {
   paymentMethodLabels,
   paymentProviderLabels,
 } from "@/modules/shared/billing/enums"
-import { billOptionsLayout } from "@/modules/shared/billing/invoices/components/bill-options-layout"
+import {
+  billOptionsLayout,
+  billOptionsRowClass,
+} from "@/modules/shared/billing/invoices/components/bill-options-layout"
 import { useInvoiceFormQuote } from "@/modules/shared/billing/invoices/components/invoice-totals"
 import {
   MAX_TAKA,
@@ -111,7 +114,7 @@ export function InvoicePaymentFields() {
 
 /**
  * New Bill Entry's Payment method, a field of its `billOptionsGridClass` grid, followed by the
- * Provider and Trx ID an Other Payment requires.
+ * Provider and Trx ID an Other Payment requires, together on the row under it.
  */
 export function InvoicePaymentMethodField() {
   const method = useWatch<InvoiceValues, "payment_method">({
@@ -121,18 +124,30 @@ export function InvoicePaymentMethodField() {
   return (
     <>
       <PaymentMethodField inline />
-      {method === PaymentMethod.Other ? <OtherPaymentFields inline /> : null}
+      {method === PaymentMethod.Other ? (
+        <div className={billOptionsRowClass}>
+          <OtherPaymentFields inline />
+        </div>
+      ) : null}
     </>
   )
 }
 
 /**
  * Who took an Other Payment and its transaction id, both required. `inline`: fields of New Bill
- * Entry's grid, each label beside its input; otherwise side by side, labels above.
+ * Entry's grid, each label beside its input. Otherwise labels above, on the three columns of the
+ * amounts below (Paid, Given, Change): Provider as wide as Paid, Trx ID across the other two.
+ * `className` sets the gap to match those amounts.
  */
-export function OtherPaymentFields({ inline = false }: { inline?: boolean }) {
+export function OtherPaymentFields({
+  inline = false,
+  className,
+}: {
+  inline?: boolean
+  className?: string
+}) {
   const { control } = useFormContext<PaymentMethodValues>()
-  const layout = inline ? billOptionsLayout : undefined
+  const layout = inline ? billOptionsLayout : stackedLayout
 
   const fields = (
     <>
@@ -166,7 +181,10 @@ export function OtherPaymentFields({ inline = false }: { inline?: boolean }) {
         name="transaction_id"
         control={control}
         render={({ field, fieldState }) => (
-          <Field data-invalid={fieldState.invalid} className={layout?.field}>
+          <Field
+            data-invalid={fieldState.invalid}
+            className={cn(layout?.field, !inline && "sm:col-span-2")}
+          >
             <FieldLabel htmlFor={field.name} className={layout?.label}>
               Trx ID
               <RequiredMark />
@@ -193,8 +211,15 @@ export function OtherPaymentFields({ inline = false }: { inline?: boolean }) {
   return inline ? (
     fields
   ) : (
-    <div className="grid gap-2 sm:grid-cols-2">{fields}</div>
+    <div className={cn("grid gap-2 sm:grid-cols-3", className)}>{fields}</div>
   )
+}
+
+/** Outside the bill's grid: the input fills its column (a select is only as wide as its text). */
+const stackedLayout = {
+  field: undefined,
+  label: undefined,
+  body: "min-w-0 *:w-full",
 }
 
 /** Any form taking a payment: Payment method, Paid amount and Given (New Bill Entry, Exam Add). */

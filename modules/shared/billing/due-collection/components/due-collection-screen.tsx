@@ -212,7 +212,7 @@ function CollectionForm({
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <PaymentMethodField />
-            {isOther ? <OtherPaymentFields /> : null}
+            {isOther ? <OtherPaymentFields className="gap-3" /> : null}
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="flex flex-col gap-1">
                 <NumberControl

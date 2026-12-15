@@ -44,10 +44,10 @@ export const paymentMethodLabels: Record<PaymentMethod, string> = {
 export const PaymentProvider = {
   Bkash: "bkash",
   Nagad: "nagad",
-  Rocket: "rocket",
-  Upay: "upay",
-  Card: "card",
-  BankTransfer: "bank_transfer",
+  UcbCard: "ucb_card",
+  PubaliCard: "pubali_card",
+  CityCard: "city_card",
+  PubaliBanglaQr: "pubali_bangla_qr",
 } as const
 export type PaymentProvider =
   (typeof PaymentProvider)[keyof typeof PaymentProvider]
@@ -55,10 +55,10 @@ export type PaymentProvider =
 export const paymentProviderLabels: Record<PaymentProvider, string> = {
   bkash: "bKash",
   nagad: "Nagad",
-  rocket: "Rocket",
-  upay: "Upay",
-  card: "Card",
-  bank_transfer: "Bank Transfer",
+  ucb_card: "UCB (CARD)",
+  pubali_card: "Pubali Bank (CARD)",
+  city_card: "City Bank (CARD)",
+  pubali_bangla_qr: "Pubali Bank (Bangla QR)",
 }
 
 /**
