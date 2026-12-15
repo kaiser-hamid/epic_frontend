@@ -158,8 +158,8 @@ export function TestLinesFields({
 
   return (
     <div className="flex flex-col gap-2">
-      {/* Eight rows (28px and a 1px line each) under the header show; more scroll, the header stays. */}
-      <div className="[&>[data-slot=table-container]]:max-h-[calc(var(--spacing)*63+9px)] [&>[data-slot=table-container]]:overflow-y-auto">
+      {/* The header (28px, its 1px line) and eight 32px rows (the first 4px more) show; more scroll, the header stays. */}
+      <div className="[&>[data-slot=table-container]]:max-h-[calc(var(--spacing)*72+1px)] [&>[data-slot=table-container]]:overflow-y-auto">
         <Table className="dense-controls">
           <TableHeader className="sticky top-0 z-10 bg-background">
             <TableRow>

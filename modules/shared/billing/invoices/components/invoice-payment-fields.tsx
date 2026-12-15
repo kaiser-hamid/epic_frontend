@@ -6,7 +6,6 @@ import { Controller, useFormContext, useWatch } from "react-hook-form"
 
 import { ChoiceGroup, type ChoiceOption } from "@/components/choice-group"
 import { DateTimePicker } from "@/components/date-time-picker"
-import { inlineLayout } from "@/components/form-controls"
 import { Money } from "@/components/money"
 import { NumberInput } from "@/components/number-input"
 import { RequiredMark } from "@/components/required-mark"
@@ -22,6 +21,7 @@ import {
   PaymentMethod,
   paymentMethodLabels,
 } from "@/modules/shared/billing/enums"
+import { billOptionsLayout } from "@/modules/shared/billing/invoices/components/bill-options-layout"
 import { useInvoiceFormQuote } from "@/modules/shared/billing/invoices/components/invoice-totals"
 import {
   MAX_TAKA,
@@ -44,12 +44,15 @@ export function InvoiceDeliveryField() {
       name="delivery_at"
       control={control}
       render={({ field, fieldState }) => (
-        // Label beside the picker; its width is the form's (a third of the bill's fields).
-        <Field data-invalid={fieldState.invalid} className={inlineLayout.field}>
-          <FieldLabel htmlFor="delivery_at" className={inlineLayout.label}>
+        // A field of the bill's `billOptionsGridClass` grid: label beside the picker.
+        <Field
+          data-invalid={fieldState.invalid}
+          className={billOptionsLayout.field}
+        >
+          <FieldLabel htmlFor="delivery_at" className={billOptionsLayout.label}>
             Delivery date
           </FieldLabel>
-          <div className={inlineLayout.body}>
+          <div className={billOptionsLayout.body}>
             <DateTimePicker
               id="delivery_at"
               ref={field.ref}
@@ -63,7 +66,7 @@ export function InvoiceDeliveryField() {
           </div>
           <FieldError
             errors={[fieldState.error]}
-            className={inlineLayout.body}
+            className={billOptionsLayout.body}
           />
         </Field>
       )}
@@ -104,15 +107,9 @@ export function InvoicePaymentFields() {
   )
 }
 
-/** New Bill Entry's Payment method, its label beside the choices. */
-export function InvoicePaymentMethodField({
-  className,
-}: {
-  className?: string
-}) {
-  return (
-    <PaymentMethodField onlineDisabled={false} inline className={className} />
-  )
+/** New Bill Entry's Payment method, a field of its `billOptionsGridClass` grid. */
+export function InvoicePaymentMethodField() {
+  return <PaymentMethodField onlineDisabled={false} inline />
 }
 
 /** Any form taking a payment: Payment method, Paid amount and Given (New Bill Entry, Exam Add). */
@@ -147,22 +144,15 @@ export function PaymentFields({
 function PaymentMethodField({
   onlineDisabled,
   inline = false,
-  className,
 }: {
   onlineDisabled: boolean
-  /** The label beside the choices, both at the right end, rather than the label above them. */
+  /** The label beside the choices (New Bill Entry's grid) rather than above them. */
   inline?: boolean
-  className?: string
 }) {
   const { control, setValue } = useFormContext<PaymentFormValues>()
-  // Inline: label and choices take their own width, pushed to the right end of the field.
+  // Inline: a field of the bill's grid, the choices at the start of the input column.
   const layout = inline
-    ? {
-        field:
-          "grid grid-cols-[auto_auto] items-center justify-end gap-x-1 gap-y-0.5",
-        label: inlineLayout.label,
-        body: "col-start-2",
-      }
+    ? { ...billOptionsLayout, body: "col-start-2" }
     : undefined
 
   return (
@@ -170,10 +160,7 @@ function PaymentMethodField({
       name="payment_method"
       control={control}
       render={({ field, fieldState }) => (
-        <Field
-          data-invalid={fieldState.invalid}
-          className={cn(layout?.field, className)}
-        >
+        <Field data-invalid={fieldState.invalid} className={layout?.field}>
           <FieldTitle id="payment_method_label" className={layout?.label}>
             Payment method
           </FieldTitle>

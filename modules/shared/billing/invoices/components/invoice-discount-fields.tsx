@@ -10,7 +10,7 @@ import {
 
 import { AutocompleteInput } from "@/components/autocomplete-input"
 import { focusNextField } from "@/components/form"
-import { inlineLayout, TextControl } from "@/components/form-controls"
+import { TextControl } from "@/components/form-controls"
 import { DecimalInput } from "@/components/number-input"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import {
@@ -24,6 +24,10 @@ import {
   PatientTypeField,
   type PatientType,
 } from "@/modules/shared/billing/enums"
+import {
+  billOptionsDependentRowClass,
+  billOptionsLayout,
+} from "@/modules/shared/billing/invoices/components/bill-options-layout"
 import { useInvoiceFormQuote } from "@/modules/shared/billing/invoices/components/invoice-totals"
 import {
   useDiscountReferenceLookup,
@@ -113,21 +117,25 @@ export function InvoiceDiscountFields() {
   }
 
   return (
-    // Four equal columns, each a label and its input: the type, the policy, then what the policy
-    // needs (card number, the reference's code and name, or the custom amount and percent).
-    <div className="grid grid-cols-4 items-start gap-x-2 gap-y-1.5">
+    // Fields of the section's `billOptionsGridClass` grid: the type and the policy on the first
+    // line, what they need (card number, the reference's code and name, or the custom amount and
+    // percent) on the next, a line kept even when empty.
+    <>
       <Controller
         name="patient_type"
         control={control}
         render={({ field, fieldState }) => (
           <Field
             data-invalid={fieldState.invalid}
-            className={inlineLayout.field}
+            className={billOptionsLayout.field}
           >
-            <FieldLabel htmlFor={field.name} className={inlineLayout.label}>
+            <FieldLabel
+              htmlFor={field.name}
+              className={billOptionsLayout.label}
+            >
               Patient type
             </FieldLabel>
-            <div className={inlineLayout.body}>
+            <div className={billOptionsLayout.body}>
               <Select
                 value={field.value}
                 onValueChange={(next) => changeType(next as PatientType)}
@@ -155,7 +163,7 @@ export function InvoiceDiscountFields() {
             </div>
             <FieldError
               errors={[fieldState.error]}
-              className={inlineLayout.body}
+              className={billOptionsLayout.body}
             />
           </Field>
         )}
@@ -167,12 +175,15 @@ export function InvoiceDiscountFields() {
         render={({ field, fieldState }) => (
           <Field
             data-invalid={fieldState.invalid}
-            className={inlineLayout.field}
+            className={billOptionsLayout.field}
           >
-            <FieldLabel htmlFor={field.name} className={inlineLayout.label}>
+            <FieldLabel
+              htmlFor={field.name}
+              className={billOptionsLayout.label}
+            >
               Discount
             </FieldLabel>
-            <div className={inlineLayout.body}>
+            <div className={billOptionsLayout.body}>
               <Select
                 value={
                   field.value !== undefined
@@ -210,26 +221,28 @@ export function InvoiceDiscountFields() {
             </div>
             <FieldError
               errors={[fieldState.error]}
-              className={inlineLayout.body}
+              className={billOptionsLayout.body}
             />
           </Field>
         )}
       />
 
-      {labels.has(PatientTypeField.HnCardNo) ? (
-        <TextControl
-          name="hn_card_no"
-          label={labels.get(PatientTypeField.HnCardNo) ?? "Card Number"}
-          labelPosition="inline"
-        />
-      ) : null}
+      <div className={billOptionsDependentRowClass}>
+        {labels.has(PatientTypeField.HnCardNo) ? (
+          <TextControl
+            name="hn_card_no"
+            label={labels.get(PatientTypeField.HnCardNo) ?? "Card Number"}
+            labelPosition="start"
+          />
+        ) : null}
 
-      {/* Remounting (key) drops a picked name when the policy changes. */}
-      {policy?.reference ? (
-        <DiscountReferenceFields key={policy.id} policy={policy} />
-      ) : null}
-      {policy?.is_custom ? <CustomDiscountFields key={policy.id} /> : null}
-    </div>
+        {/* Remounting (key) drops a picked name when the policy changes. */}
+        {policy?.reference ? (
+          <DiscountReferenceFields key={policy.id} policy={policy} />
+        ) : null}
+        {policy?.is_custom ? <CustomDiscountFields key={policy.id} /> : null}
+      </div>
+    </>
   )
 }
 
@@ -295,11 +308,14 @@ function DiscountReferenceFields({ policy }: { policy: DiscountPolicy }) {
 
   return (
     <>
-      <Field data-invalid={fieldState.invalid} className={inlineLayout.field}>
-        <FieldLabel htmlFor={REFERENCE} className={inlineLayout.label}>
+      <Field
+        data-invalid={fieldState.invalid}
+        className={billOptionsLayout.field}
+      >
+        <FieldLabel htmlFor={REFERENCE} className={billOptionsLayout.label}>
           {labels?.code_label ?? "Code"}
         </FieldLabel>
-        <div className={inlineLayout.body}>
+        <div className={billOptionsLayout.body}>
           <AutocompleteInput
             {...listProps}
             id={REFERENCE}
@@ -312,13 +328,16 @@ function DiscountReferenceFields({ policy }: { policy: DiscountPolicy }) {
             aria-invalid={fieldState.invalid}
           />
         </div>
-        <FieldError errors={[fieldState.error]} className={inlineLayout.body} />
+        <FieldError
+          errors={[fieldState.error]}
+          className={billOptionsLayout.body}
+        />
       </Field>
-      <Field className={inlineLayout.field}>
-        <FieldLabel htmlFor={nameId} className={inlineLayout.label}>
+      <Field className={billOptionsLayout.field}>
+        <FieldLabel htmlFor={nameId} className={billOptionsLayout.label}>
           {labels?.name_label ?? "Name"}
         </FieldLabel>
-        <div className={inlineLayout.body}>
+        <div className={billOptionsLayout.body}>
           <AutocompleteInput
             {...listProps}
             id={nameId}
@@ -383,12 +402,15 @@ function CustomDiscountFields() {
         render={({ field, fieldState }) => (
           <Field
             data-invalid={fieldState.invalid}
-            className={inlineLayout.field}
+            className={billOptionsLayout.field}
           >
-            <FieldLabel htmlFor={field.name} className={inlineLayout.label}>
+            <FieldLabel
+              htmlFor={field.name}
+              className={billOptionsLayout.label}
+            >
               Discount (Amt)
             </FieldLabel>
-            <div className={inlineLayout.body}>
+            <div className={billOptionsLayout.body}>
               <DecimalInput
                 id={field.name}
                 ref={field.ref}
@@ -404,7 +426,7 @@ function CustomDiscountFields() {
             </div>
             <FieldError
               errors={[fieldState.error]}
-              className={inlineLayout.body}
+              className={billOptionsLayout.body}
             />
           </Field>
         )}
@@ -415,12 +437,15 @@ function CustomDiscountFields() {
         render={({ field, fieldState }) => (
           <Field
             data-invalid={fieldState.invalid}
-            className={inlineLayout.field}
+            className={billOptionsLayout.field}
           >
-            <FieldLabel htmlFor={field.name} className={inlineLayout.label}>
+            <FieldLabel
+              htmlFor={field.name}
+              className={billOptionsLayout.label}
+            >
               Discount (%)
             </FieldLabel>
-            <div className={inlineLayout.body}>
+            <div className={billOptionsLayout.body}>
               <DecimalInput
                 id={field.name}
                 ref={field.ref}
@@ -436,7 +461,7 @@ function CustomDiscountFields() {
             </div>
             <FieldError
               errors={[fieldState.error]}
-              className={inlineLayout.body}
+              className={billOptionsLayout.body}
             />
           </Field>
         )}

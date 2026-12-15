@@ -269,21 +269,26 @@
 }
 
 /*
- * Rows of controls in a table (the bill's test lines): inputs, lookups and selects 24px tall with
- * 4px side padding. Put `dense-controls` on the table (the row's icon buttons size themselves).
+ * Rows of controls in a table (the bill's test lines): inputs, lookups and selects at their usual
+ * 28px with 4px side padding, no line between body rows. Put `dense-controls` on the table (the
+ * row's icon buttons size themselves).
  */
 @utility dense-controls {
-  /* Rows 28px tall (a 24px control, 2px above and below), and the header the same. */
+  /* Header 28px; body rows 32px (a 28px control, 2px above and below), the first 6px above. */
   & [data-slot="table-head"] {
     height: calc(var(--spacing) * 7);
   }
   & [data-slot="table-cell"] {
     padding-block: calc(var(--spacing) * 0.5);
   }
-  & [data-slot="input"],
-  & [data-slot="input-group"],
-  & [data-slot="select-trigger"][data-size] {
-    height: calc(var(--spacing) * 6);
+  & [data-slot="table-body"] [data-slot="table-row"] {
+    border-bottom-width: 0;
+  }
+  &
+    [data-slot="table-body"]
+    > [data-slot="table-row"]:first-child
+    > [data-slot="table-cell"] {
+    padding-top: calc(var(--spacing) * 1.5);
   }
   & [data-slot="input"],
   & [data-slot="input-group-control"],

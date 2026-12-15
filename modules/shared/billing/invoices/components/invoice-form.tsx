@@ -31,6 +31,10 @@ import {
   collectionItemsInput,
   withVacuetteLines,
 } from "@/modules/shared/billing/invoices/api"
+import {
+  billOptionsGridClass,
+  billOptionsLayout,
+} from "@/modules/shared/billing/invoices/components/bill-options-layout"
 import { InvoiceDiscountFields } from "@/modules/shared/billing/invoices/components/invoice-discount-fields"
 import { InvoiceDocumentField } from "@/modules/shared/billing/invoices/components/invoice-document-field"
 import { InvoicePatientFields } from "@/modules/shared/billing/invoices/components/invoice-patient-fields"
@@ -363,16 +367,14 @@ function InvoiceEntryForm({
         ))}
 
         <Card>
-          <CardContent className="grid gap-4 lg:grid-cols-[2fr_1fr] lg:items-start">
-            <div className="flex flex-col gap-2">
+          {/* The fields take their fixed width; the totals and payment, at most 22rem, sit at the right end. */}
+          <CardContent className="grid gap-4 lg:grid-cols-[auto_minmax(0,22rem)] lg:items-start lg:justify-between">
+            <div className={billOptionsGridClass}>
               <InvoiceDiscountFields />
-              {/* Delivery date a third of the width, Payment method after it. */}
-              <div className="grid grid-cols-3 items-start gap-x-2">
-                <InvoiceDeliveryField />
-                <InvoicePaymentMethodField className="col-span-2" />
-              </div>
+              <InvoiceDeliveryField />
               {/* Invoice no is hidden: the form still sends one if set, else the server numbers the bill. */}
               <RemarksField />
+              <InvoicePaymentMethodField />
             </div>
             <div className="flex flex-col gap-3">
               <InvoiceTotals />
@@ -478,18 +480,28 @@ function RemarksField() {
     <Controller
       name="remarks"
       render={({ field, fieldState }) => (
-        <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor="remarks">Remarks</FieldLabel>
-          <Input
-            id="remarks"
-            ref={field.ref}
-            value={field.value}
-            onChange={field.onChange}
-            onBlur={field.onBlur}
-            maxLength={1000}
-            aria-invalid={fieldState.invalid}
+        <Field
+          data-invalid={fieldState.invalid}
+          className={billOptionsLayout.field}
+        >
+          <FieldLabel htmlFor="remarks" className={billOptionsLayout.label}>
+            Remarks
+          </FieldLabel>
+          <div className={billOptionsLayout.body}>
+            <Input
+              id="remarks"
+              ref={field.ref}
+              value={field.value}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              maxLength={1000}
+              aria-invalid={fieldState.invalid}
+            />
+          </div>
+          <FieldError
+            errors={[fieldState.error]}
+            className={billOptionsLayout.body}
           />
-          <FieldError errors={[fieldState.error]} />
         </Field>
       )}
     />
