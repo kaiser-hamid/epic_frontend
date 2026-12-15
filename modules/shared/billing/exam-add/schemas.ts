@@ -1,21 +1,24 @@
 import { z } from "zod"
 
 import { flagDuplicates, text, wholeNumber } from "@/lib/form-schemas"
-import { PaymentMethod } from "@/modules/shared/billing/enums"
 import {
+  checkOtherPayment,
+  emptyPaymentMethod,
   MAX_TAKA,
+  paymentMethodShape,
   testLinesSchema,
 } from "@/modules/shared/billing/invoices/schemas"
 
 /**
  * Exam Add form for `POST /api/billing/invoices/{id}/items`. The test lines work as on the bill
  * form (picking a test on the last row adds the next; Add Vacuette puts the needles and tubes on).
- * Payment is cash only; the paid taka go as paisa; an empty reason is not sent.
+ * Payment is in cash or by Other Payment (with its provider and Trx ID, and something paid); the
+ * paid taka go as paisa; an empty reason is not sent.
  */
 export const examAddSchema = z
   .object({
     items: testLinesSchema,
-    payment_method: z.enum(PaymentMethod),
+    ...paymentMethodShape,
     paid_amount: wholeNumber(0, MAX_TAKA),
     /** Taka handed over, only to show the change; never sent. */
     given_amount: wholeNumber(0, MAX_TAKA).optional(),
@@ -29,13 +32,14 @@ export const examAddSchema = z
       "test_item_id",
       "This test is already listed."
     )
+    checkOtherPayment(ctx, values, values.paid_amount)
   })
 
 export type ExamAddValues = z.infer<typeof examAddSchema>
 
 export const emptyExamAddValues: ExamAddValues = {
   items: [{}],
-  payment_method: PaymentMethod.Cash,
+  ...emptyPaymentMethod,
   paid_amount: undefined as unknown as number,
   reason: "",
 }

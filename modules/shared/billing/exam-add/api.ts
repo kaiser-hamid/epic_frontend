@@ -5,11 +5,13 @@ import type {
   ResourceResponse,
 } from "@/lib/api-types"
 import { emptyToNull } from "@/lib/utils"
+import type { PaymentMethodValues } from "@/modules/shared/billing/invoices/schemas"
 import type { DiscountApprovalFilter } from "@/modules/shared/billing/invoices/types"
 import type { DiscountApprovalBody } from "@/modules/shared/billing/invoices/components/invoice-discount-decision"
-import type {
-  BilledLine,
-  CollectionItem,
+import {
+  paymentMethodBody,
+  type BilledLine,
+  type CollectionItem,
 } from "@/modules/shared/billing/invoices/api"
 import type { Invoice } from "@/modules/shared/billing/invoices/types"
 import type {
@@ -54,20 +56,22 @@ export type AddInvoiceItemsInput = {
   /** One per form session: a resubmit returns the bill without adding the exams again. */
   idempotencyKey: string
   items: BilledLine[]
-  /** Cash taken now, in paisa. */
+  /** Taken now, in paisa. */
   paidAmount: number
+  payment: PaymentMethodValues
   reason: string
 }
 
 /**
- * Post Order Exam Add: puts the exams on the bill at its discount and takes the cash paid for
- * them. Answers with the bill, its history and payments, and `added_change_id` to print.
+ * Post Order Exam Add: puts the exams on the bill at its discount and takes what is paid for
+ * them, in cash or by Other Payment. Answers with the bill, its history and payments, and `added_change_id` to print.
  */
 export async function addInvoiceItems({
   invoiceId,
   idempotencyKey,
   items,
   paidAmount,
+  payment,
   reason,
 }: AddInvoiceItemsInput): Promise<Invoice> {
   const response = await apiClient.post<ResourceResponse<Invoice>>(
@@ -76,6 +80,7 @@ export async function addInvoiceItems({
       idempotency_key: idempotencyKey,
       items,
       paid_amount: paidAmount,
+      ...paymentMethodBody(payment),
       reason: emptyToNull(reason.trim()),
     }
   )

@@ -37,7 +37,6 @@ import {
   BillingItemStatus,
   BillingPaymentKind,
   BillingStatus,
-  PaymentStatus,
 } from "@/modules/shared/billing/enums"
 import { printInvoiceChange } from "@/modules/shared/billing/exam-add/api"
 import {
@@ -73,18 +72,11 @@ import type {
   InvoiceItem,
 } from "@/modules/shared/billing/invoices/types"
 
-/** An online bill still waiting for its link payment takes no exam until it is paid or expired. */
-const awaitingOnline: readonly PaymentStatus[] = [
-  PaymentStatus.AwaitingPayment,
-  PaymentStatus.PartiallyPaid,
-  PaymentStatus.LinkExpired,
-]
-
 /**
  * Billing > Exam Add: scan or type an invoice no and press Enter. The new exams are entered like
  * on the bill form (with Add Vacuette for their needles and tubes) and priced at the bill's
- * discount, each with its amount after discount; the bill's lines show on the right. Cash only:
- * the paid amount follows the new due, and what is not paid stays due where the patient type
+ * discount, each with its amount after discount; the bill's lines show on the right. In cash or
+ * by Other Payment (with its Provider and Trx ID): the paid amount follows the new due, and what is not paid stays due where the patient type
  * allows it. On a bill whose discount needs approval, the new exams take General Patient's rates and
  * that discount waits for the cash in-charge (Exam Add approvals).
  * Save & Print saves, then prints the updated Customer Copy and the Lab / Non-Lab Copies of the
@@ -148,12 +140,6 @@ export function ExamAddScreen() {
                   </>
                 ) : null
               }
-            />
-          ) : awaitingOnline.includes(invoice.payment_status) ? (
-            <BlockedAlert
-              title="This invoice is waiting for its online payment"
-              invoice={invoice}
-              description="Add exams once the payment link is paid or has expired."
             />
           ) : (
             <ExamAddForm
@@ -339,6 +325,7 @@ function ExamAddForm({
         idempotencyKey,
         items: billedLines(values.items),
         paidAmount: values.paid_amount * 100,
+        payment: values,
         reason: values.reason,
       },
       {
@@ -406,7 +393,6 @@ function ExamAddForm({
                       ? undefined
                       : Math.floor(shown.bill.due_amount / 100)
                   }
-                  onlineDisabled
                 />
                 <TextControl name="reason" label="Reason (optional)" />
               </div>

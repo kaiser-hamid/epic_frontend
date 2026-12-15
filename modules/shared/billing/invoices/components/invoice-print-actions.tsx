@@ -29,10 +29,7 @@ import {
 import { useCan } from "@/modules/shared/rbac/use-can"
 import { SharedPermission } from "@/modules/shared/rbac/permissions"
 
-/**
- * `printable`: the backend offers Print for the bill now (`allowed_actions`); an online bill not
- * yet fully paid only previews.
- */
+/** `printable`: the backend offers Print for the bill now (`allowed_actions`). */
 type PrintableInvoiceRef = InvoiceRef & { printable: boolean }
 
 /**

@@ -20,12 +20,12 @@ export const smsStatusLabels: Record<SmsStatus, string> = {
  * (`Modules\Shared\Billing\Enums\BillingSmsPurpose`, …). Values must match exactly.
  */
 export const SmsPurpose = {
-  BillingPaymentLink: "sh.billing.payment_link",
+  BillingInvoiceConfirmation: "sh.billing.invoice_confirmation",
 } as const
 export type SmsPurpose = (typeof SmsPurpose)[keyof typeof SmsPurpose]
 
 export const smsPurposeLabels: Record<SmsPurpose, string> = {
-  "sh.billing.payment_link": "Payment link",
+  "sh.billing.invoice_confirmation": "Bill confirmation",
 }
 
 /** A purpose this UI does not know yet (a newer backend) shows as its raw value. */

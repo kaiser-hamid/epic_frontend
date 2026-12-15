@@ -8,7 +8,7 @@ import { Money } from "@/components/money"
 import { ReasonDialog } from "@/components/reason-dialog"
 import { Button } from "@/components/ui/button"
 import { ErrorCode, hasErrorCode } from "@/lib/api-error"
-import { InvoiceAction, PaymentMethod } from "@/modules/shared/billing/enums"
+import { InvoiceAction } from "@/modules/shared/billing/enums"
 import { invoiceErrorText } from "@/modules/shared/billing/invoices/error-messages"
 import { useCancelInvoice } from "@/modules/shared/billing/invoices/queries"
 import type { Invoice } from "@/modules/shared/billing/invoices/types"
@@ -18,8 +18,7 @@ import { useCan } from "@/modules/shared/rbac/use-can"
 /**
  * Cancel Invoice (Order Cancel), with a required reason, for staff granted `sh.billing.cancel`
  * when the backend offers it (`allowed_actions`: an active bill with no test taken yet).
- * Whatever was paid becomes refund due; an online bill's payment link is closed at the gateway as
- * part of the cancel. `onCancelled` gets the cancelled bill (with its history).
+ * Whatever was paid becomes refund due. `onCancelled` gets the cancelled bill (with its history).
  */
 export function InvoiceCancelButton({
   invoice,
@@ -82,9 +81,6 @@ export function InvoiceCancelButton({
                 due.{" "}
               </>
             ) : null}
-            {invoice.payment_method === PaymentMethod.Online
-              ? "The patient's payment link will stop working. "
-              : null}
             This cannot be undone.
           </>
         }

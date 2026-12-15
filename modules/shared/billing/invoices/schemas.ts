@@ -28,6 +28,7 @@ import {
   DeliveryStatus,
   PatientType,
   PaymentMethod,
+  PaymentProvider,
 } from "@/modules/shared/billing/enums"
 import type { Patient } from "@/modules/shared/patient/types"
 import { TestType } from "@/modules/shared/test-catalog/enums"
@@ -39,6 +40,64 @@ import type { TestItem } from "@/modules/shared/test-catalog/types"
  * errors land on the right field. A returning patient is found by phone: its id is set and its
  * fields are filled read-only; `api.ts` then sends only the id.
  */
+
+/**
+ * The payment method of every form that takes money (New Bill Entry, Exam Add, Due Collection),
+ * with the provider and transaction id an Other Payment requires (`checkOtherPayment`).
+ */
+export const paymentMethodShape = {
+  /** Cash (default) or Other Payment. */
+  payment_method: z.enum(PaymentMethod),
+  /** Other Payment only, required there: who took it ("" until picked). */
+  payment_provider: optionalEnum(PaymentProvider),
+  /** Other Payment only, required there: the provider's transaction id (Trx ID). */
+  transaction_id: text(100),
+}
+
+export type PaymentMethodValues = z.infer<
+  z.ZodObject<typeof paymentMethodShape>
+>
+
+export const emptyPaymentMethod: PaymentMethodValues = {
+  payment_method: PaymentMethod.Cash,
+  payment_provider: "",
+  transaction_id: "",
+}
+
+/**
+ * An Other Payment needs its provider and Trx ID, and `paid` (the taka taken, on `paid_amount`)
+ * more than 0. Leave `paid` out where the amount is at least 1 anyway.
+ */
+export function checkOtherPayment(
+  ctx: z.RefinementCtx,
+  values: PaymentMethodValues,
+  paid?: number
+) {
+  if (values.payment_method !== PaymentMethod.Other) {
+    return
+  }
+  if (values.payment_provider === "") {
+    ctx.addIssue({
+      code: "custom",
+      path: ["payment_provider"],
+      message: "Select the provider.",
+    })
+  }
+  if (values.transaction_id.trim() === "") {
+    ctx.addIssue({
+      code: "custom",
+      path: ["transaction_id"],
+      message: "Enter the transaction id.",
+    })
+  }
+  if (paid === 0) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["paid_amount"],
+      message: "Enter the amount paid by Other Payment.",
+    })
+  }
+}
 
 /** Name and age are required only for a new patient; checked in `invoiceSchema`. */
 export const newPatientSchema = z.object({
@@ -197,11 +256,10 @@ export const invoiceSchema = z
     /** A free-text note on the bill. */
     remarks: text(1000),
     delivery_at: deliveryAt,
-    /** Cash (default) or Online Payment. */
-    payment_method: z.enum(PaymentMethod),
+    ...paymentMethodShape,
     /**
-     * Taka the patient pays now; follows the payable until edited. Sent in paisa. For an online
-     * bill it is what the payment link charges (the rest stays due), so it must be more than 0.
+     * Taka the patient pays now; follows the payable until edited. Sent in paisa; the rest stays
+     * due. An Other Payment must pay something.
      */
     paid_amount: wholeNumber(0, MAX_TAKA),
     /** Taka handed over, only to show the change; never sent. */
@@ -258,16 +316,7 @@ export const invoiceSchema = z
       }
     }
 
-    if (
-      values.payment_method === PaymentMethod.Online &&
-      values.paid_amount === 0
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["paid_amount"],
-        message: "Enter the amount the patient pays through the payment link.",
-      })
-    }
+    checkOtherPayment(ctx, values, values.paid_amount)
 
     const { referral } = values
     if (!referral.is_self_referral && referral.doctor_id === undefined) {
@@ -312,7 +361,7 @@ export const emptyInvoiceValues: InvoiceValues = {
   hn_card_no: "",
   remarks: "",
   delivery_at: "",
-  payment_method: PaymentMethod.Cash,
+  ...emptyPaymentMethod,
   paid_amount: undefined as unknown as number,
   test_type_details: {},
   documents: [],

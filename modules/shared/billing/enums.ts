@@ -22,40 +22,58 @@ export const billingStatusLabels: Record<BillingStatus, string> = {
 }
 
 /**
- * Mirrors the backend `Modules\Shared\Billing\Enums\PaymentMethod`. Cash is taken at the counter
- * (a due is allowed); Online is paid through a link texted to the patient and prints only once
- * fully paid.
+ * Mirrors the backend `Modules\Shared\Billing\Enums\PaymentMethod`: how a bill was paid when
+ * saved. Cash is taken at the counter; Other Payment (bKash, card, …) names its provider and
+ * transaction id. Either may leave a due.
  */
 export const PaymentMethod = {
   Cash: "cash",
-  Online: "online",
+  Other: "other",
 } as const
 export type PaymentMethod = (typeof PaymentMethod)[keyof typeof PaymentMethod]
 
 export const paymentMethodLabels: Record<PaymentMethod, string> = {
   cash: "Cash",
-  online: "Online Payment",
+  other: "Other Payment",
 }
 
 /**
- * Mirrors the backend `Modules\Shared\Billing\Enums\PaymentStatus`. Cash bills are `paid` or
- * `due`; online bills go `awaiting_payment` → `partially_paid` / `paid`, or `link_expired`.
+ * Mirrors the backend `Modules\Shared\Billing\Enums\PaymentProvider`: who took an Other
+ * Payment. Values must match exactly.
+ */
+export const PaymentProvider = {
+  Bkash: "bkash",
+  Nagad: "nagad",
+  Rocket: "rocket",
+  Upay: "upay",
+  Card: "card",
+  BankTransfer: "bank_transfer",
+} as const
+export type PaymentProvider =
+  (typeof PaymentProvider)[keyof typeof PaymentProvider]
+
+export const paymentProviderLabels: Record<PaymentProvider, string> = {
+  bkash: "bKash",
+  nagad: "Nagad",
+  rocket: "Rocket",
+  upay: "Upay",
+  card: "Card",
+  bank_transfer: "Bank Transfer",
+}
+
+/**
+ * Mirrors the backend `Modules\Shared\Billing\Enums\PaymentStatus`: `paid` when nothing is
+ * owed, else `due`.
  */
 export const PaymentStatus = {
   Paid: "paid",
   Due: "due",
-  AwaitingPayment: "awaiting_payment",
-  PartiallyPaid: "partially_paid",
-  LinkExpired: "link_expired",
 } as const
 export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus]
 
 export const paymentStatusLabels: Record<PaymentStatus, string> = {
   paid: "Paid",
   due: "Due",
-  awaiting_payment: "Awaiting payment",
-  partially_paid: "Partially paid",
-  link_expired: "Link expired",
 }
 
 /**
@@ -64,8 +82,6 @@ export const paymentStatusLabels: Record<PaymentStatus, string> = {
  */
 export const InvoiceAction = {
   Print: "print",
-  Refresh: "refresh",
-  ResendLink: "resend_link",
   Cancel: "cancel",
   /** The pending discount, for staff who may decide it (cash in-charge). */
   ApproveDiscount: "approve_discount",

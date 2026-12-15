@@ -244,7 +244,6 @@ export function InvoiceTable() {
             ))}
           </SelectContent>
         </Select>
-        {/* "Awaiting payment" finds the online bills not paid yet. */}
         <Select
           value={filters.payment_status ?? ALL}
           onValueChange={(value) => {

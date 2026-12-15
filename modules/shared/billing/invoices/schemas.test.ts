@@ -19,6 +19,8 @@ const valid: InvoiceValues = {
   remarks: "",
   delivery_at: `${todayIsoDate()}T19:00`,
   payment_method: "cash",
+  payment_provider: "",
+  transaction_id: "",
   paid_amount: 500,
   test_type_details: {},
   documents: [],
@@ -126,11 +128,18 @@ describe("invoiceSchema", () => {
     ])
   })
 
-  it("asks an online bill for something to pay through the link, while cash may pay nothing", () => {
+  it("asks an Other Payment for its provider, transaction id and something paid, while cash may pay nothing", () => {
     expect(
-      issuePaths({ ...valid, payment_method: "online", paid_amount: 0 })
-    ).toEqual([["paid_amount"]])
-    expect(issuePaths({ ...valid, payment_method: "online" })).toEqual([])
+      issuePaths({ ...valid, payment_method: "other", paid_amount: 0 })
+    ).toEqual([["payment_provider"], ["transaction_id"], ["paid_amount"]])
+    expect(
+      issuePaths({
+        ...valid,
+        payment_method: "other",
+        payment_provider: "nagad",
+        transaction_id: "NG123",
+      })
+    ).toEqual([])
     expect(issuePaths({ ...valid, paid_amount: 0 })).toEqual([])
   })
 

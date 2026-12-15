@@ -63,6 +63,8 @@ const values: InvoiceValues = {
   remarks: "",
   delivery_at: "2026-11-09T19:00",
   payment_method: "cash",
+  payment_provider: "",
+  transaction_id: "",
   paid_amount: 400,
   test_type_details: {},
   documents: [],

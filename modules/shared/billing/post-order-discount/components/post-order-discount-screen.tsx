@@ -30,7 +30,6 @@ import {
   BillingStatus,
   DiscountApprovalStatus,
   InvoiceChangeKind,
-  PaymentStatus,
 } from "@/modules/shared/billing/enums"
 import { printInvoiceChange } from "@/modules/shared/billing/exam-add/api"
 import { CustomerCopyPreview } from "@/modules/shared/billing/invoices/components/customer-copy-preview"
@@ -51,13 +50,6 @@ import type { ExtraDiscountInput } from "@/modules/shared/billing/post-order-dis
 
 /** The longest reason the backend takes. */
 const REASON_MAX = 500
-
-/** Online statuses of a bill still waiting for its payment link to be paid. */
-const awaitingLinkStatuses: readonly PaymentStatus[] = [
-  PaymentStatus.AwaitingPayment,
-  PaymentStatus.PartiallyPaid,
-  PaymentStatus.LinkExpired,
-]
 
 const discountSchema = z
   .object({
@@ -213,12 +205,6 @@ function blockedReason(
     return {
       title: "The discount waits for approval",
       text: "Approve or reject the bill's discount in Discount approvals first.",
-    }
-  }
-  if (awaitingLinkStatuses.includes(invoice.payment_status)) {
-    return {
-      title: "Waiting for the online payment",
-      text: "This online invoice still waits for its link payment, so it can't be changed yet.",
     }
   }
   // With nothing due, a save only closes pending Exam Adds; without any there is nothing to do.

@@ -135,9 +135,12 @@ function PaymentRow({
       <TableCell>
         <PaymentMethodBadge method={payment.method} />
       </TableCell>
-      <TableCell>{payment.received_by?.name ?? "Online"}</TableCell>
+      <TableCell>{payment.received_by?.name ?? "—"}</TableCell>
       <TableCell className="max-w-64 truncate">
-        {payment.remarks ?? payment.gateway_transaction_no ?? "—"}
+        {payment.remarks ??
+          (payment.transaction_id
+            ? `${payment.provider_label ?? ""} ${payment.transaction_id}`.trim()
+            : "—")}
       </TableCell>
       <TableCell className={cn("text-right", isRefund && "text-destructive")}>
         <Money paisa={isRefund ? -payment.amount : payment.amount} />

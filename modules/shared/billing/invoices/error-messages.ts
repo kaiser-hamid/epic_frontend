@@ -10,11 +10,6 @@ export const InvoiceErrorCode = {
   PaidAmountExceedsPayable: "PAID_AMOUNT_EXCEEDS_PAYABLE",
   ModuleNotEnabledForBranch: "MODULE_NOT_ENABLED_FOR_BRANCH",
   ServicesNotCombinable: "SERVICES_NOT_COMBINABLE",
-  OnlinePaymentIncomplete: "ONLINE_PAYMENT_INCOMPLETE",
-  PaymentLinkNotAllowed: "PAYMENT_LINK_NOT_ALLOWED",
-  PaymentGatewayUnavailable: "PAYMENT_GATEWAY_UNAVAILABLE",
-  PaymentGatewayRejected: "PAYMENT_GATEWAY_REJECTED",
-  OnlinePaymentInProgress: "ONLINE_PAYMENT_IN_PROGRESS",
   InvoiceTestTaken: "INVOICE_TEST_TAKEN",
   PatientTypeInactive: "PATIENT_TYPE_INACTIVE",
   DiscountReferenceNotFound: "DISCOUNT_REFERENCE_NOT_FOUND",
@@ -31,25 +26,14 @@ export const InvoiceErrorCode = {
   RefundAmountMismatch: "REFUND_AMOUNT_MISMATCH",
   NothingToRefund: "NOTHING_TO_REFUND",
   ApprovalPending: "APPROVAL_PENDING",
-  OnlinePaymentPending: "ONLINE_PAYMENT_PENDING",
   UseOrderCancel: "USE_ORDER_CANCEL",
 } as const
 
 /**
- * `ONLINE_PAYMENT_INCOMPLETE` names both amounts and `DISCOUNT_EXCEEDS_DUE` the largest discount
- * allowed, taken from the error's context (paisa); other errors use `invoiceErrorMessages`.
+ * `DISCOUNT_EXCEEDS_DUE` names the largest discount allowed, taken from the error's context
+ * (paisa); other errors use `invoiceErrorMessages`.
  */
 export function invoiceErrorText(error: unknown): string {
-  if (
-    hasErrorCode(error, InvoiceErrorCode.OnlinePaymentIncomplete) &&
-    typeof error.context.paid_amount === "number" &&
-    typeof error.context.due_amount === "number"
-  ) {
-    return onlinePaymentIncompleteText(
-      error.context.paid_amount,
-      error.context.due_amount
-    )
-  }
   if (
     hasErrorCode(error, InvoiceErrorCode.DiscountExceedsDue) &&
     typeof error.context.max_amount === "number"
@@ -73,16 +57,8 @@ export function invoiceErrorText(error: unknown): string {
   return errorMessage(error, invoiceErrorMessages)
 }
 
-/** `toPay`: what the payment link still charges. */
-export function onlinePaymentIncompleteText(
-  paid: number,
-  toPay: number
-): string {
-  return `${formatTaka(paid)} paid, ${formatTaka(toPay)} still to pay online. Online invoices print once the online payment is complete.`
-}
-
 export function discountExceedsDueText(maxAmount: number): string {
-  return `The discount can be at most ${formatTaka(maxAmount)}: the payable can't drop below what is already paid or charged online.`
+  return `The discount can be at most ${formatTaka(maxAmount)}: the payable can't drop below what is already paid.`
 }
 
 export const invoiceErrorMessages: Partial<Record<string, string>> = {
@@ -99,16 +75,6 @@ export const invoiceErrorMessages: Partial<Record<string, string>> = {
     "This branch does not run a blood bank, so Blood Bank tests cannot be billed here.",
   [InvoiceErrorCode.ServicesNotCombinable]:
     "One bill, one Blood Bank service: Autologous PRP or Therapeutic Phlebotomy is billed on its own, without components or another procedure.",
-  [InvoiceErrorCode.OnlinePaymentIncomplete]:
-    "The online payment of this invoice is not complete yet, so it can't be printed.",
-  [InvoiceErrorCode.PaymentLinkNotAllowed]:
-    "This invoice is already paid; no payment link is needed.",
-  [InvoiceErrorCode.PaymentGatewayUnavailable]:
-    "The payment gateway is not reachable right now. Try again in a moment.",
-  [InvoiceErrorCode.PaymentGatewayRejected]:
-    "The payment gateway refused this invoice. Please report it to IT.",
-  [InvoiceErrorCode.OnlinePaymentInProgress]:
-    "The patient is paying this invoice right now. Try again in a moment.",
   [InvoiceErrorCode.InvoiceTestTaken]:
     "A test on this invoice has already been taken, so it can't be cancelled.",
   [InvoiceErrorCode.PatientTypeInactive]:
@@ -139,8 +105,6 @@ export const invoiceErrorMessages: Partial<Record<string, string>> = {
     "Nothing is to be refunded on this invoice.",
   [InvoiceErrorCode.ApprovalPending]:
     "The discount on this invoice waits for approval; approve or reject it first.",
-  [InvoiceErrorCode.OnlinePaymentPending]:
-    "This online invoice still waits for its link payment, so it can't be changed yet.",
   [InvoiceErrorCode.UseOrderCancel]:
     "This would cancel every test on the invoice; use Order Cancel instead.",
   INVALID_QUERY: "This list filter is not supported.",

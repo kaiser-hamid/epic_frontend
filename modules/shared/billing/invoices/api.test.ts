@@ -58,6 +58,8 @@ const values: InvoiceValues = {
   remarks: "",
   delivery_at: "2026-11-09T19:00",
   payment_method: "cash",
+  payment_provider: "",
+  transaction_id: "",
   paid_amount: 7120,
   given_amount: 7500,
   test_type_details: { care_type: "daycare" },
@@ -92,11 +94,21 @@ describe("toCreateInvoicePayload", () => {
     expect(sent).not.toHaveProperty("given_amount")
   })
 
-  it("sends the paid amount for an online bill too: what its payment link charges", () => {
-    expect(body({ ...values, payment_method: "online" })).toMatchObject({
-      payment_method: "online",
+  it("sends the provider and transaction id of an Other Payment only", () => {
+    const other = {
+      ...values,
+      payment_provider: "bkash",
+      transaction_id: "BK9X4T2Q",
+    } as const
+    expect(body({ ...other, payment_method: "other" })).toMatchObject({
+      payment_method: "other",
+      payment_provider: "bkash",
+      transaction_id: "BK9X4T2Q",
       paid_amount: 712000,
     })
+    const cash = body(other)
+    expect(cash).not.toHaveProperty("payment_provider")
+    expect(cash).not.toHaveProperty("transaction_id")
   })
 
   it("sends only the custom discount field typed last, in paisa or basis points", () => {

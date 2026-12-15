@@ -9,11 +9,13 @@ import { localDateTimeToIso } from "@/lib/format"
 import { emptyToNull } from "@/lib/utils"
 import {
   DeliveryStatus,
+  PaymentMethod,
   type PatientType,
 } from "@/modules/shared/billing/enums"
 import {
   recordTestTypes,
   type InvoiceValues,
+  type PaymentMethodValues,
   type NewPatientValues,
   type TestLineValues,
 } from "@/modules/shared/billing/invoices/schemas"
@@ -302,8 +304,7 @@ export function toCreateInvoicePayload(
     ...customDiscountInput(values),
     remarks: emptyToNull(values.remarks),
     delivery_at: localDateTimeToIso(values.delivery_at),
-    payment_method: values.payment_method,
-    // Online: what the payment link charges; the rest stays due.
+    ...paymentMethodBody(values),
     paid_amount: values.paid_amount * 100,
     test_type_details: takesDetails
       ? Object.fromEntries(
@@ -341,36 +342,12 @@ export async function createInvoice({
   return response.data.data
 }
 
-/**
- * Asks the payment gateway live what an online bill has received and returns the bill as now
- * recorded (`paid`, `awaiting_payment`, or `link_expired` when the link lapsed unpaid). Throttled
- * to 6 a minute per bill (`TOO_MANY_ATTEMPTS`).
- */
-export async function refreshInvoicePayment(id: number): Promise<Invoice> {
-  const response = await apiClient.post<ResourceResponse<Invoice>>(
-    `${basePath}/invoices/${id}/payment/refresh`
-  )
-  return response.data.data
-}
-
-/**
- * Texts the patient the bill's payment link again (the gateway keeps one link per bill; an expired
- * one is reopened and the bill waits for payment again). `PAYMENT_LINK_NOT_ALLOWED` once it is paid.
- */
-export async function resendPaymentLink(id: number): Promise<Invoice> {
-  const response = await apiClient.post<ResourceResponse<Invoice>>(
-    `${basePath}/invoices/${id}/payment/link`
-  )
-  return response.data.data
-}
-
 export type CancelInvoiceInput = { id: number; reason: string }
 
 /**
  * Order Cancel: cancels a bill, paid or not, with a reason; everything paid becomes refund due
- * (`refund_due_amount`). An online bill's payment link is closed at the gateway first (a payment
- * the patient made just now is recorded and refunded with the rest). `INVOICE_TEST_TAKEN` when
- * a test on it was taken (a Blood Bank case opened), `ONLINE_PAYMENT_IN_PROGRESS` while the patient is at the checkout.
+ * (`refund_due_amount`). `INVOICE_TEST_TAKEN` when a test on it was taken (a Blood Bank case
+ * opened).
  * Returns the bill with its `changes` and `payments`. Needs `sh.billing.cancel`.
  */
 export async function cancelInvoice({
@@ -393,7 +370,7 @@ export type CancelInvoiceItemsInput = {
 /**
  * Exam Cancel: takes lines off an issued bill with a reason and reprices it (each remaining line
  * keeps its discount). The cancel lowers the due first; what was paid past the new payable becomes
- * refund due. `APPROVAL_PENDING`, `ONLINE_PAYMENT_PENDING`, `INVOICE_TEST_TAKEN`,
+ * refund due. `APPROVAL_PENDING`, `INVOICE_TEST_TAKEN`,
  * `USE_ORDER_CANCEL` (nothing but needles, tubes or the urgent item left) and
  * `URGENT_DELIVERY_MISMATCH` refuse it. Returns the bill with its `changes` and `payments`. Needs
  * `sh.billing.item.cancel`.
@@ -420,8 +397,7 @@ export type PrintInvoiceInput = {
 /**
  * Logs the print and returns the bill PDF: the Customer Copy, the Lab Copy (Lab and Outsourcing items), then
  * a Non-Lab Copy per other department, each with its room in the branch. The first print is the "Original Copy"; later ones are "Duplicate Copy" and
- * answer `REPRINT_REASON_REQUIRED` without a reason. An online bill whose link amount is not yet paid answers
- * `ONLINE_PAYMENT_INCOMPLETE` (with `paid_amount`, and `due_amount`: what the link still charges).
+ * answer `REPRINT_REASON_REQUIRED` without a reason. A bill prints with or without a due.
  */
 export async function printInvoice({
   id,
@@ -606,29 +582,52 @@ export async function updateInvoice({
   return response.data.data
 }
 
+/**
+ * The payment method of a request that takes money. Only an Other Payment names its provider and
+ * transaction id (the server refuses them on cash).
+ */
+export function paymentMethodBody(values: PaymentMethodValues) {
+  return {
+    payment_method: values.payment_method,
+    ...(values.payment_method === PaymentMethod.Other
+      ? {
+          payment_provider: values.payment_provider,
+          transaction_id: values.transaction_id.trim(),
+        }
+      : {}),
+  }
+}
+
 export type CollectInvoiceDueInput = {
   id: number
   /** One per collection: a resubmit returns the bill without taking the money again. */
   idempotencyKey: string
   /** Paisa. */
   amount: number
+  payment: PaymentMethodValues
   remarks: string
 }
 
 /**
- * Due Collection: takes `amount` (1 paisa up to the due) in cash and returns the bill with its
- * payments. `PAYMENT_EXCEEDS_DUE` (with `due_amount`) beyond the due, `INVOICE_CANCELLED` on a
- * cancelled bill; needs `sh.billing.due.collect`. The payment gateway is never asked.
+ * Due Collection: takes `amount` (1 paisa up to the due) in cash or by Other Payment and returns
+ * the bill with its payments. `PAYMENT_EXCEEDS_DUE` (with `due_amount`) beyond the due,
+ * `INVOICE_CANCELLED` on a cancelled bill; needs `sh.billing.due.collect`.
  */
 export async function collectInvoiceDue({
   id,
   idempotencyKey,
   amount,
+  payment,
   remarks,
 }: CollectInvoiceDueInput): Promise<Invoice> {
   const response = await apiClient.post<ResourceResponse<Invoice>>(
     `${basePath}/invoices/${id}/payments`,
-    { idempotency_key: idempotencyKey, amount, remarks: emptyToNull(remarks) }
+    {
+      idempotency_key: idempotencyKey,
+      amount,
+      ...paymentMethodBody(payment),
+      remarks: emptyToNull(remarks),
+    }
   )
   return response.data.data
 }

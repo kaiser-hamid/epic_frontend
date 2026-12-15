@@ -30,6 +30,7 @@ import {
   billingStatusLabels,
   DiscountApprovalStatus,
   discountApprovalLabels,
+  BillingPaymentKind,
   InvoiceAction,
   PaymentStatus,
 } from "@/modules/shared/billing/enums"
@@ -40,7 +41,6 @@ import {
 } from "@/modules/shared/billing/invoices/components/cancelled-line-badge"
 import { InvoiceCancelButton } from "@/modules/shared/billing/invoices/components/invoice-cancel-button"
 import { InvoiceChangeHistory } from "@/modules/shared/billing/invoices/components/invoice-change-history"
-import { InvoicePaymentFollowUp } from "@/modules/shared/billing/invoices/components/invoice-payment-follow-up"
 import { InvoicePaymentHistory } from "@/modules/shared/billing/invoices/components/invoice-payment-history"
 import { InvoicePrintButtons } from "@/modules/shared/billing/invoices/components/invoice-print-actions"
 import { PaymentMethodBadge } from "@/modules/shared/billing/invoices/components/payment-method-badge"
@@ -55,7 +55,7 @@ import { genderLabels } from "@/modules/shared/patient/enums"
 import { formatPatientAge } from "@/modules/shared/patient/format"
 import { testTypeLabels } from "@/modules/shared/test-catalog/enums"
 
-/** A saved invoice, read-only (no edit yet), with its payment follow-up, cancel, preview and print actions. */
+/** A saved invoice, read-only (no edit yet), with its cancel, preview and print actions. */
 export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
   const query = useInvoice(invoiceId)
   useBreadcrumbLabel(String(invoiceId), query.data?.invoice_no)
@@ -69,6 +69,10 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
 
   const record = query.data
   const { patient, referral, discount } = record
+  // An Other Payment names its provider and transaction id on the bill's first payment.
+  const initialPayment = record.payments?.find(
+    (payment) => payment.kind === BillingPaymentKind.Initial
+  )
 
   return (
     <div className="flex flex-col gap-6">
@@ -96,7 +100,6 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
         }
         actions={
           <div className="flex flex-wrap gap-2">
-            <InvoicePaymentFollowUp invoice={record} />
             <InvoiceCancelButton invoice={record} />
             <InvoicePrintButtons
               invoiceId={record.id}
@@ -221,17 +224,14 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
                   </span>
                 }
               />
-              {record.online_payable_amount !== null ? (
+              {initialPayment?.provider_label ? (
                 <Detail
-                  label="Pay online"
-                  value={<Money paisa={record.online_payable_amount} />}
+                  label="Provider"
+                  value={initialPayment.provider_label}
                 />
               ) : null}
-              {record.gateway_transaction_no ? (
-                <Detail
-                  label="Transaction no"
-                  value={record.gateway_transaction_no}
-                />
+              {initialPayment?.transaction_id ? (
+                <Detail label="Trx ID" value={initialPayment.transaction_id} />
               ) : null}
               <Detail label="Remarks" value={record.remarks} />
             </dl>

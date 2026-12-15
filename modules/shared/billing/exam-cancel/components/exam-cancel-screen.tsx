@@ -31,7 +31,6 @@ import {
   BillingItemStatus,
   BillingStatus,
   DiscountApprovalStatus,
-  PaymentStatus,
 } from "@/modules/shared/billing/enums"
 import {
   CancelledLineBadge,
@@ -48,13 +47,6 @@ import type {
   InvoiceItem,
 } from "@/modules/shared/billing/invoices/types"
 import { testTypeLabels } from "@/modules/shared/test-catalog/enums"
-
-/** Online statuses of a bill still waiting for its payment link to be paid. */
-const awaitingLinkStatuses: readonly PaymentStatus[] = [
-  PaymentStatus.AwaitingPayment,
-  PaymentStatus.PartiallyPaid,
-  PaymentStatus.LinkExpired,
-]
 
 /**
  * Billing > Exam Cancel: scan or type an invoice no and press Enter; tick the lines to take off
@@ -142,12 +134,6 @@ function blockedReason(
     return {
       title: "The discount waits for approval",
       text: "Approve or reject the discount first; then exams can be cancelled.",
-    }
-  }
-  if (awaitingLinkStatuses.includes(invoice.payment_status)) {
-    return {
-      title: "Waiting for the online payment",
-      text: "This online invoice still waits for its link payment, so it can't be changed yet.",
     }
   }
   return null

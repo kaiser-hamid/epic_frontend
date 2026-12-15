@@ -7,9 +7,6 @@ import {
 const variants = {
   [PaymentStatus.Paid]: "success",
   [PaymentStatus.Due]: "outline",
-  [PaymentStatus.AwaitingPayment]: "info",
-  [PaymentStatus.PartiallyPaid]: "warning",
-  [PaymentStatus.LinkExpired]: "destructive",
 } as const satisfies Record<PaymentStatus, string>
 
 /** A bill's payment status; green once paid. */

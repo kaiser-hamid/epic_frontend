@@ -11,6 +11,7 @@ import type {
   PatientType,
   PatientTypeField,
   PaymentMethod,
+  PaymentProvider,
   PaymentStatus,
 } from "@/modules/shared/billing/enums"
 import type { Patient } from "@/modules/shared/patient/types"
@@ -124,16 +125,18 @@ export type InvoiceReferral = {
 
 /**
  * `BillingPaymentResource`: one amount received on the bill (the payment ledger; `paid_amount` is
- * their sum). `received_by` is null for an online payment the minute sync recorded.
+ * their sum). An Other Payment names its `provider` and `transaction_id`; both null on cash.
  */
 export type InvoicePayment = {
   id: number
   kind: BillingPaymentKind
   label: string
   method: PaymentMethod
+  provider: PaymentProvider | null
+  provider_label: string | null
+  transaction_id: string | null
   amount: number
   remarks: string | null
-  gateway_transaction_no: string | null
   received_by?: { id: number; name: string } | null
   received_at: string
 }
@@ -160,7 +163,7 @@ export type InvoiceChangeValues = {
   extra_discount_amount?: number
   /** Post Order Discount (`new` only): the % typed, in basis points; null for an amount. */
   extra_discount_rate_bp?: number | null
-  /** Exam Add (`new` only): the cash taken with it. */
+  /** Exam Add (`new` only): what was paid with it, in cash or by Other Payment. */
   paid_now?: number
   /** Exam Add (`new` only): the lines added, with the net each was billed. */
   added_items?: {
@@ -252,10 +255,8 @@ export type Invoice = {
    */
   extra_discount_amount?: number
   amount: number
-  /** Paid so far: at the counter (cash), or as reported by the payment gateway (online). */
+  /** Paid so far. */
   paid_amount: number
-  /** What an online bill's payment link charges (the rest stays due); null on cash bills. */
-  online_payable_amount: number | null
   /** `amount` − `paid_amount`, never below 0; 0 on a cancelled bill. */
   due_amount: number
   /** What the patient is owed back: everything paid on a cancelled bill (Order Cancel), less refunds. */
@@ -264,8 +265,6 @@ export type Invoice = {
   refunded_amount?: number
   payment_method: PaymentMethod
   payment_status: PaymentStatus
-  /** The gateway's transaction number once an online payment arrived. */
-  gateway_transaction_no: string | null
   /**
    * The buttons the bill offers now, decided by the backend from its payment status (and, for
    * the discount, the user's approval permission).
@@ -367,7 +366,6 @@ export type InvoiceFilters = {
   /** `YYYY-MM-DD`, inclusive. */
   billed_from?: string | null
   billed_to?: string | null
-  /** `awaiting_payment` finds the online bills not paid yet. */
   payment_status?: PaymentStatus | null
   /** Active bills not fully paid. */
   has_due?: boolean | null

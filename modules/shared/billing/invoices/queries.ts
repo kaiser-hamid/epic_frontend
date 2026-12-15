@@ -30,9 +30,7 @@ import {
   printInvoice,
   printInvoicePayment,
   quoteInvoice,
-  refreshInvoicePayment,
   rejectInvoiceDiscount,
-  resendPaymentLink,
   updateInvoice,
   type DiscountApprovalListParams,
   type RefundListParams,
@@ -76,10 +74,7 @@ export function useInvoices(params: InvoiceListParams) {
   })
 }
 
-/**
- * One bill. Not polled: staff press Refresh Invoice to check an online payment (and the backend's
- * minute sync records payments on its own).
- */
+/** One bill. */
 export function useInvoice(id: number) {
   return useQuery({
     queryKey: invoiceKeys.detail(id),
@@ -192,33 +187,9 @@ export function useCreateInvoice() {
   })
 }
 
-/** The returned bill replaces the cached one; lists refetch for the new payment status. */
-function useInvoicePaymentMutation(
-  mutationFn: (id: number) => Promise<Invoice>
-) {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn,
-    onSuccess: (record: Invoice) => {
-      queryClient.setQueryData(invoiceKeys.detail(record.id), record)
-      queryClient.invalidateQueries({ queryKey: invoiceKeys.lists() })
-    },
-  })
-}
-
-export function useRefreshInvoicePayment() {
-  return useInvoicePaymentMutation(refreshInvoicePayment)
-}
-
-export function useResendPaymentLink() {
-  return useInvoicePaymentMutation(resendPaymentLink)
-}
-
 /**
- * The cancelled bill replaces the cached one; lists refetch for its status. When the cancel is
- * refused because the patient paid online meanwhile, the backend recorded the payment, so the bill
- * is refetched then too.
+ * The cancelled bill replaces the cached one; lists refetch for its status. A refused cancel
+ * refetches the bill too, as it may have changed meanwhile.
  */
 export function useCancelInvoice() {
   const queryClient = useQueryClient()

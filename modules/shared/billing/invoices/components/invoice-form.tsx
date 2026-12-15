@@ -26,7 +26,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
 import { errorMessage, hasErrorCode, isApiError } from "@/lib/api-error"
 import { applyServerErrors } from "@/lib/form-errors"
-import { PaymentMethod } from "@/modules/shared/billing/enums"
 import {
   collectionItemsInput,
   withVacuetteLines,
@@ -82,14 +81,14 @@ import {
 export type TestTypeDetailsFields = Partial<Record<TestType, React.ReactNode>>
 
 /**
- * New Bill Entry. One save registers the patient (if new) and the bill, which may mix test
- * types; with a Blood Bank process item it also opens the Blood Bank case. Either way the page
- * moves on to the saved bill (`/billing/invoices/{id}`), which survives a reload.
+ * New Bill Entry. One save ("Save & Print") registers the patient (if new) and the bill, which
+ * may mix test types; with a Blood Bank process item it also opens the Blood Bank case. The saved
+ * bill is printed straight away (Customer, Lab and Non-Lab Copies) for staff who may print, and
+ * the form clears for the next bill; the toast opens the saved bill (`/billing/invoices/{id}`).
+ * The backend texts the patient a confirmation of the bill.
  *
- * - Cash ("Save & Print"): the saved bill is printed straight away (Customer, Lab and Non-Lab
- *   Copies) for staff who may print. Only cash bills print with a due.
- * - Online Payment ("Save Invoice"): the bill is saved and its payment link texted to the
- *   patient. The bill page then offers Refresh Invoice and Resend Link, and Print once paid.
+ * Payment is Cash or Other Payment (bKash, card, …), which needs its Provider and Trx ID; either
+ * may leave a due.
  *
  * Add Vacuette puts the needles and tubes the tests need on the bill (replacing those already
  * there), so the total shows them before saving. Save only checks them: when they don't match the
@@ -106,9 +105,8 @@ export type TestTypeDetailsFields = Partial<Record<TestType, React.ReactNode>>
  * thumbnail, on the form or in the camera dialog. Every bill needs one: Save without it sends
  * nothing and a warning dialog offers Capture Prescription, after which the user saves again.
  *
- * The page stays mounted when the user navigates away and back, so after a save the form is
- * remounted (new key), which drops every value and starts a new idempotency key. Clear does the
- * same, to start the bill over.
+ * After a save the form is remounted (new key), which drops every value and starts a new
+ * idempotency key. Clear does the same, to start the bill over.
  */
 export function InvoiceForm({
   testTypeDetails = {},
@@ -158,10 +156,6 @@ function InvoiceEntryForm({
   const { shown: quote, isCurrent: isQuoteCurrent } = useInvoiceFormQuote(
     form.control
   )
-  const paymentMethod = useWatch({
-    control: form.control,
-    name: "payment_method",
-  })
   const detailTestTypes = recordTestTypes(lines).filter(
     (testType) => testTypeDetails[testType] !== undefined
   )
@@ -239,18 +233,14 @@ function InvoiceEntryForm({
       },
       {
         onSuccess: (record) => {
-          if (record.payment_method === PaymentMethod.Online) {
-            toast.success(
-              `Invoice ${record.invoice_no} saved; the payment link was sent to the patient`
-            )
-          } else {
-            toast.success(`Bill ${record.invoice_no} saved`)
-            if (canPrint) {
-              // Keeps running on the bill page; reports through toasts.
-              void printSavedInvoice(record.id, record.invoice_no)
-            }
+          const openBill = () => router.push(`/billing/invoices/${record.id}`)
+          toast.success(`Bill ${record.invoice_no} saved`, {
+            action: { label: "Open bill", onClick: openBill },
+          })
+          if (canPrint) {
+            // Keeps running while the next bill is entered; reports through toasts.
+            void printSavedInvoice(record.id, record.invoice_no, openBill)
           }
-          router.push(`/billing/invoices/${record.id}`)
           onRestart()
         },
         onError: (error) => {
@@ -301,12 +291,8 @@ function InvoiceEntryForm({
     )
   }
 
-  const saveLabel =
-    paymentMethod === PaymentMethod.Online
-      ? "Save Invoice"
-      : canPrint
-        ? "Save & Print"
-        : "Save bill"
+  // Staff who may not print only save.
+  const saveLabel = canPrint ? "Save & Print" : "Save bill"
 
   return (
     <FormProvider {...form}>
@@ -392,13 +378,13 @@ function InvoiceEntryForm({
             type="button"
             variant="outline"
             size="lg"
-            // Not while saving: the page is about to move on to the saved bill.
+            // Not while saving: the form clears itself once the bill is saved.
             disabled={createInvoice.isPending || createInvoice.isSuccess}
             onClick={onRestart}
           >
             Clear
           </Button>
-          {/* Stays disabled after success too: the page is on its way to the bill. */}
+          {/* Stays disabled after success too, until the form clears for the next bill. */}
           <Button
             type="submit"
             size="lg"

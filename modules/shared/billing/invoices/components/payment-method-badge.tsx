@@ -6,10 +6,10 @@ import {
 
 const variants = {
   [PaymentMethod.Cash]: "success",
-  [PaymentMethod.Online]: "info",
+  [PaymentMethod.Other]: "info",
 } as const satisfies Record<PaymentMethod, string>
 
-/** How a bill is paid: Cash in green, Online Payment in blue (as on the bill form). */
+/** How a bill is paid: Cash in green, Other Payment in blue (as on the bill form). */
 export function PaymentMethodBadge({ method }: { method: PaymentMethod }) {
   return <Badge variant={variants[method]}>{paymentMethodLabels[method]}</Badge>
 }

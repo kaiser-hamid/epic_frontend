@@ -79,8 +79,7 @@ export function useInvoiceFormQuote(formControl?: Control<InvoiceValues>) {
 
 /**
  * Subtotal, discount and payable as the server would bill them, plus what stays due after the
- * paid amount typed below (for an online bill, what the payment link charges). The totals are
- * never computed here.
+ * paid amount typed below. The totals are never computed here.
  */
 export function InvoiceTotals() {
   const { control } = useFormContext<InvoiceValues>()

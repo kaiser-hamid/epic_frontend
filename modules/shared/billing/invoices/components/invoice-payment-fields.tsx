@@ -6,6 +6,7 @@ import { Controller, useFormContext, useWatch } from "react-hook-form"
 
 import { ChoiceGroup, type ChoiceOption } from "@/components/choice-group"
 import { DateTimePicker } from "@/components/date-time-picker"
+import { EnumSelect } from "@/components/enum-select"
 import { Money } from "@/components/money"
 import { NumberInput } from "@/components/number-input"
 import { RequiredMark } from "@/components/required-mark"
@@ -16,16 +17,19 @@ import {
   FieldLabel,
   FieldTitle,
 } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import {
   PaymentMethod,
   paymentMethodLabels,
+  paymentProviderLabels,
 } from "@/modules/shared/billing/enums"
 import { billOptionsLayout } from "@/modules/shared/billing/invoices/components/bill-options-layout"
 import { useInvoiceFormQuote } from "@/modules/shared/billing/invoices/components/invoice-totals"
 import {
   MAX_TAKA,
   type InvoiceValues,
+  type PaymentMethodValues,
 } from "@/modules/shared/billing/invoices/schemas"
 
 /**
@@ -81,18 +85,16 @@ const paymentMethodOptions = [
     tone: "success",
   },
   {
-    value: PaymentMethod.Online,
-    label: paymentMethodLabels.online,
+    value: PaymentMethod.Other,
+    label: paymentMethodLabels.other,
     tone: "info",
   },
 ] as const satisfies readonly ChoiceOption<PaymentMethod>[]
 
 /**
- * Payment method (Cash by default), then Paid, Given and Change. For an online bill the paid
- * amount is what the payment link texted to the patient charges (the rest stays due), Given
- * follows it and Change is 0; the bill prints once that amount is paid.
+ * New Bill Entry's Paid, Given and Change; its Payment method sits by Delivery date. For an Other
+ * Payment nothing is handed over at the counter: Given follows Paid and Change is 0.
  */
-/** New Bill Entry's Paid, Given and Change; its Payment method sits by Delivery date. */
 export function InvoicePaymentFields() {
   const { shown } = useInvoiceFormQuote()
   const method = useWatch<InvoiceValues, "payment_method">({
@@ -101,15 +103,98 @@ export function InvoicePaymentFields() {
 
   return (
     <PaymentAmountFields
-      isOnline={method === PaymentMethod.Online}
+      isOther={method === PaymentMethod.Other}
       payable={shown === undefined ? undefined : Math.floor(shown.amount / 100)}
     />
   )
 }
 
-/** New Bill Entry's Payment method, a field of its `billOptionsGridClass` grid. */
+/**
+ * New Bill Entry's Payment method, a field of its `billOptionsGridClass` grid, followed by the
+ * Provider and Trx ID an Other Payment requires.
+ */
 export function InvoicePaymentMethodField() {
-  return <PaymentMethodField onlineDisabled={false} inline />
+  const method = useWatch<InvoiceValues, "payment_method">({
+    name: "payment_method",
+  })
+
+  return (
+    <>
+      <PaymentMethodField inline />
+      {method === PaymentMethod.Other ? <OtherPaymentFields inline /> : null}
+    </>
+  )
+}
+
+/**
+ * Who took an Other Payment and its transaction id, both required. `inline`: fields of New Bill
+ * Entry's grid, each label beside its input; otherwise side by side, labels above.
+ */
+export function OtherPaymentFields({ inline = false }: { inline?: boolean }) {
+  const { control } = useFormContext<PaymentMethodValues>()
+  const layout = inline ? billOptionsLayout : undefined
+
+  const fields = (
+    <>
+      <Controller
+        name="payment_provider"
+        control={control}
+        render={({ field, fieldState }) => (
+          <Field data-invalid={fieldState.invalid} className={layout?.field}>
+            <FieldLabel htmlFor={field.name} className={layout?.label}>
+              Provider
+              <RequiredMark />
+            </FieldLabel>
+            <div className={layout?.body}>
+              <EnumSelect
+                id={field.name}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                labels={paymentProviderLabels}
+                invalid={fieldState.invalid}
+              />
+            </div>
+            <FieldError
+              errors={[fieldState.error]}
+              className={billOptionsLayout.body}
+            />
+          </Field>
+        )}
+      />
+      <Controller
+        name="transaction_id"
+        control={control}
+        render={({ field, fieldState }) => (
+          <Field data-invalid={fieldState.invalid} className={layout?.field}>
+            <FieldLabel htmlFor={field.name} className={layout?.label}>
+              Trx ID
+              <RequiredMark />
+            </FieldLabel>
+            <div className={layout?.body}>
+              <Input
+                id={field.name}
+                ref={field.ref}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                maxLength={100}
+                autoComplete="off"
+                aria-invalid={fieldState.invalid}
+              />
+            </div>
+            <FieldError errors={[fieldState.error]} className={layout?.body} />
+          </Field>
+        )}
+      />
+    </>
+  )
+
+  return inline ? (
+    fields
+  ) : (
+    <div className="grid gap-2 sm:grid-cols-2">{fields}</div>
+  )
 }
 
 /** Any form taking a payment: Payment method, Paid amount and Given (New Bill Entry, Exam Add). */
@@ -119,33 +204,31 @@ type PaymentFormValues = Pick<
 >
 
 /**
- * Payment method, then Paid, Given and Change for any form with those fields. `payable` (whole
- * taka) is what Paid follows until typed in; `onlineDisabled` offers Cash only (Exam Add).
+ * Payment method (with an Other Payment's Provider and Trx ID), then Paid, Given and Change for
+ * any form with those fields (Exam Add). `payable` (whole taka) is what Paid follows until typed
+ * in.
  */
-export function PaymentFields({
-  payable,
-  onlineDisabled = false,
-}: {
-  payable: number | undefined
-  onlineDisabled?: boolean
-}) {
+export function PaymentFields({ payable }: { payable: number | undefined }) {
   const { control } = useFormContext<PaymentFormValues>()
   const method = useWatch({ control, name: "payment_method" })
-  const isOnline = method === PaymentMethod.Online
+  const isOther = method === PaymentMethod.Other
 
   return (
     <div className="flex flex-col gap-2">
-      <PaymentMethodField onlineDisabled={onlineDisabled} />
-      <PaymentAmountFields isOnline={isOnline} payable={payable} />
+      <PaymentMethodField />
+      {isOther ? <OtherPaymentFields /> : null}
+      <PaymentAmountFields isOther={isOther} payable={payable} />
     </div>
   )
 }
 
-function PaymentMethodField({
-  onlineDisabled,
+/**
+ * Cash or Other Payment, for any form with `payment_method` and `given_amount` (New Bill Entry,
+ * Exam Add, Due Collection). Changing it empties Given.
+ */
+export function PaymentMethodField({
   inline = false,
 }: {
-  onlineDisabled: boolean
   /** The label beside the choices (New Bill Entry's grid) rather than above them. */
   inline?: boolean
 }) {
@@ -172,18 +255,11 @@ function PaymentMethodField({
             value={field.value}
             onChange={(next) => {
               field.onChange(next)
-              // Cash is counted afresh; online's Given follows the paid amount.
+              // Cash is counted afresh; Other Payment's Given follows the paid amount.
               setValue("given_amount", undefined)
             }}
             onBlur={field.onBlur}
-            options={
-              onlineDisabled
-                ? paymentMethodOptions.map((option) => ({
-                    ...option,
-                    disabled: option.value === PaymentMethod.Online,
-                  }))
-                : paymentMethodOptions
-            }
+            options={paymentMethodOptions}
             invalid={fieldState.invalid}
             aria-labelledby="payment_method_label"
           />
@@ -197,14 +273,14 @@ function PaymentMethodField({
 /**
  * Paid amount, Given and Change on one line, in whole taka. Paid follows the server's payable
  * until the user types in it; Change is Given − Paid. Only Paid is saved; Given and Change help
- * the counter count the cash. Online, Given always equals Paid (nothing is handed over at the
- * counter), so Change is 0. The due shows with the totals.
+ * the counter count the cash. By Other Payment, Given always equals Paid (nothing is handed over
+ * at the counter), so Change is 0. The due shows with the totals.
  */
 function PaymentAmountFields({
-  isOnline,
+  isOther,
   payable,
 }: {
-  isOnline: boolean
+  isOther: boolean
   payable: number | undefined
 }) {
   const { control, setValue, getFieldState } =
@@ -223,12 +299,12 @@ function PaymentAmountFields({
     }
   }, [paidEdited, payable, setValue, getFieldState])
 
-  // Online nothing is handed over at the counter: Given mirrors Paid, so Change is 0.
+  // By Other Payment nothing is handed over at the counter: Given mirrors Paid, so Change is 0.
   useEffect(() => {
-    if (isOnline && given !== paid) {
+    if (isOther && given !== paid) {
       setValue("given_amount", paid)
     }
-  }, [isOnline, paid, given, setValue])
+  }, [isOther, paid, given, setValue])
 
   const change =
     given === undefined || paid === undefined ? undefined : given - paid
@@ -282,7 +358,7 @@ function PaymentAmountFields({
               onChange={field.onChange}
               onBlur={field.onBlur}
               max={MAX_TAKA}
-              disabled={isOnline}
+              disabled={isOther}
               aria-invalid={fieldState.invalid}
             />
             <FieldError errors={[fieldState.error]} />

@@ -37,13 +37,14 @@ export async function sendInvoiceToPrinter(
 }
 
 /**
- * Prints a bill just saved (its "Original Copy"). Runs on after the form has moved on to the
- * bill page, so it reports through toasts only; a failure leaves the bill saved and printable
- * from its page.
+ * Prints a bill just saved (its "Original Copy"). Runs on after the form was cleared for the next
+ * bill, so it reports through toasts only; a failure leaves the bill saved and printable from its
+ * page, which `openBill` (when given) opens from the toast.
  */
 export async function printSavedInvoice(
   invoiceId: number,
-  invoiceNo: string
+  invoiceNo: string,
+  openBill?: () => void
 ): Promise<void> {
   let blob: Blob
   try {
@@ -51,6 +52,7 @@ export async function printSavedInvoice(
   } catch (error) {
     toast.error(`Bill ${invoiceNo} saved but not printed`, {
       description: `${errorMessage(error, invoiceErrorMessages)} Print it from the bill page.`,
+      action: openBill ? { label: "Open bill", onClick: openBill } : undefined,
       duration: 15_000,
     })
     return

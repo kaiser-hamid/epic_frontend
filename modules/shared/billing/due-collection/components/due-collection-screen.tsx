@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from "react"
 import { FormProvider, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 
-import { ChoiceGroup, type ChoiceOption } from "@/components/choice-group"
 import { Form } from "@/components/form"
 import { NumberControl, TextControl } from "@/components/form-controls"
 import { Money } from "@/components/money"
@@ -20,12 +19,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-  FieldTitle,
-} from "@/components/ui/field"
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { applyServerErrors } from "@/lib/form-errors"
 import { cn } from "@/lib/utils"
@@ -34,12 +28,12 @@ import {
   dueCollectionValues,
   type DueCollectionValues,
 } from "@/modules/shared/billing/due-collection/schemas"
-import {
-  BillingStatus,
-  PaymentMethod,
-  paymentMethodLabels,
-} from "@/modules/shared/billing/enums"
+import { BillingStatus, PaymentMethod } from "@/modules/shared/billing/enums"
 import { CustomerCopyPreview } from "@/modules/shared/billing/invoices/components/customer-copy-preview"
+import {
+  OtherPaymentFields,
+  PaymentMethodField,
+} from "@/modules/shared/billing/invoices/components/invoice-payment-fields"
 import { InvoicePaymentHistory } from "@/modules/shared/billing/invoices/components/invoice-payment-history"
 import { InvoiceSummary } from "@/modules/shared/billing/invoices/components/invoice-summary"
 import { usePaymentReceipt } from "@/modules/shared/billing/invoices/components/use-payment-receipt"
@@ -51,7 +45,8 @@ import { MAX_TAKA } from "@/modules/shared/billing/invoices/schemas"
 
 /**
  * Billing > Due Collection: scan or type an invoice no and press Enter; the bill opens with its
- * payments and what is due, and the due (all or part) is taken in cash. Save also prints the
+ * payments and what is due, and the due (all or part) is taken in cash or by Other Payment (with
+ * its Provider and Trx ID). Save also prints the
  * updated Customer Copy as the payment's receipt (the original), so the payment lines have no
  * print of their own.
  * The left 5/8 holds the form; the right 3/8 shows the bill's latest Customer Copy (A5 PDF).
@@ -143,24 +138,6 @@ export function DueCollectionScreen() {
   )
 }
 
-/**
- * Shown like the bill form's Payment method. Dues are taken in cash only for now (online methods
- * come later), so Cash stays chosen and Online Payment is disabled; the method is not sent.
- */
-const paymentMethodOptions = [
-  {
-    value: PaymentMethod.Cash,
-    label: paymentMethodLabels.cash,
-    tone: "success",
-  },
-  {
-    value: PaymentMethod.Online,
-    label: paymentMethodLabels.online,
-    tone: "info",
-    disabled: true,
-  },
-] as const satisfies readonly ChoiceOption<PaymentMethod>[]
-
 function CollectionForm({
   invoice,
   printing,
@@ -177,10 +154,18 @@ function CollectionForm({
     resolver: zodResolver(dueCollectionSchema),
     defaultValues: dueCollectionValues(invoice.due_amount),
   })
-  const [amount, given] = useWatch({
+  const [amount, given, method] = useWatch({
     control: form.control,
-    name: ["amount", "given_amount"],
+    name: ["amount", "given_amount", "payment_method"],
   })
+  const isOther = method === PaymentMethod.Other
+
+  // By Other Payment nothing is handed over at the counter: Given mirrors the payment, Change 0.
+  useEffect(() => {
+    if (isOther && given !== amount) {
+      form.setValue("given_amount", amount)
+    }
+  }, [isOther, amount, given, form])
   const due = Math.floor(invoice.due_amount / 100)
   const change =
     given === undefined || amount === undefined ? undefined : given - amount
@@ -191,6 +176,7 @@ function CollectionForm({
         id: invoice.id,
         idempotencyKey,
         amount: values.amount * 100,
+        payment: values,
         remarks: values.remarks,
       },
       {
@@ -225,16 +211,8 @@ function CollectionForm({
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <Field>
-              <FieldTitle id="payment_method_label">Payment method</FieldTitle>
-              <ChoiceGroup
-                id="payment_method"
-                value={PaymentMethod.Cash}
-                onChange={() => undefined}
-                options={paymentMethodOptions}
-                aria-labelledby="payment_method_label"
-              />
-            </Field>
+            <PaymentMethodField />
+            {isOther ? <OtherPaymentFields /> : null}
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="flex flex-col gap-1">
                 <NumberControl
@@ -250,7 +228,12 @@ function CollectionForm({
                   </FieldDescription>
                 ) : null}
               </div>
-              <NumberControl name="given_amount" label="Given" max={MAX_TAKA} />
+              <NumberControl
+                name="given_amount"
+                label="Given"
+                max={MAX_TAKA}
+                disabled={isOther}
+              />
               <Field>
                 <FieldLabel htmlFor="change_amount">Change</FieldLabel>
                 <output
