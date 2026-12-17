@@ -290,34 +290,27 @@ function CheckupTotals({
   const group = employee?.group
 
   return (
-    <div className="flex flex-col gap-2">
-      <dl className="ml-auto grid w-full max-w-xs grid-cols-[1fr_auto] gap-x-6 gap-y-1.5 text-sm">
-        <dt className="text-muted-foreground">Subtotal</dt>
-        <dd className="text-right">
-          <Money paisa={group?.totals.total_amount ?? 0} />
-        </dd>
-        <dt className="text-muted-foreground">Group discount</dt>
-        <dd className="text-right">
-          − <Money paisa={group?.totals.discount_amount ?? 0} />
-        </dd>
-        <dt className="border-t pt-1.5 font-medium">Payable</dt>
-        <dd className="border-t pt-1.5 text-right text-base font-semibold">
-          <Money paisa={group?.package_price ?? 0} />
-        </dd>
-        <dt className="text-muted-foreground">Paid</dt>
-        <dd className="text-right">
-          <Money paisa={0} />
-        </dd>
-        <dt className="border-t pt-1.5 font-medium">Due (company)</dt>
-        <dd className="border-t pt-1.5 text-right font-semibold">
-          <Money paisa={group?.package_price ?? 0} />
-        </dd>
-      </dl>
-      <p className="ml-auto max-w-xs text-right text-xs text-muted-foreground">
-        {employee
-          ? `Billed to ${employee.corporate.name}: nothing is paid at the counter.`
-          : "Billed to the company: nothing is paid at the counter."}
-      </p>
-    </div>
+    <dl className="ml-auto grid w-full max-w-xs grid-cols-[1fr_auto] gap-x-6 gap-y-1.5 text-sm">
+      <dt className="text-muted-foreground">Subtotal</dt>
+      <dd className="text-right">
+        <Money paisa={group?.totals.total_amount ?? 0} />
+      </dd>
+      <dt className="text-muted-foreground">Group discount</dt>
+      <dd className="text-right">
+        − <Money paisa={group?.totals.discount_amount ?? 0} />
+      </dd>
+      <dt className="border-t pt-1.5 font-medium">Payable</dt>
+      <dd className="border-t pt-1.5 text-right text-base font-semibold">
+        <Money paisa={group?.package_price ?? 0} />
+      </dd>
+      <dt className="text-muted-foreground">Paid</dt>
+      <dd className="text-right">
+        <Money paisa={0} />
+      </dd>
+      <dt className="border-t pt-1.5 font-medium">Due</dt>
+      <dd className="border-t pt-1.5 text-right font-semibold">
+        <Money paisa={group?.package_price ?? 0} />
+      </dd>
+    </dl>
   )
 }
