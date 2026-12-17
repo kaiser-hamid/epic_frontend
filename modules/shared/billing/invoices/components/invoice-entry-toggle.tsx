@@ -1,18 +1,20 @@
+import { Fragment } from "react"
 import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
 
 const entries = [
-  { href: "/billing/invoices/new", label: "New Invoice Entry" },
+  { href: "/billing/invoices/new", label: "Invoice Entry" },
   {
     href: "/billing/health-package-invoices/new",
-    label: "New Health Package Entry",
+    label: "Health Package Entry",
   },
 ] as const
 
 /**
- * Switches between the two bill entry forms, in the page header. Both buttons keep one width, so
- * the toggle doesn't move as it switches; `current` is the page's own.
+ * Switches between the two bill entry forms, in the page header: one rounded control cut into
+ * slices, each as wide as its label with the same padding, split by a plain vertical line (square
+ * inner edges). `current` is the page's own.
  */
 export function InvoiceEntryToggle({
   current,
@@ -20,24 +22,31 @@ export function InvoiceEntryToggle({
   current: (typeof entries)[number]["href"]
 }) {
   return (
-    <nav aria-label="Bill entry" className="flex rounded-lg border p-0.5">
-      {entries.map((entry) => {
+    <nav
+      aria-label="Bill entry"
+      className="flex overflow-hidden rounded-control border"
+    >
+      {entries.map((entry, index) => {
         const isCurrent = entry.href === current
         return (
-          <Button
-            key={entry.href}
-            asChild
-            size="sm"
-            variant={isCurrent ? "default" : "ghost"}
-            className="w-48"
-          >
-            <Link
-              href={entry.href}
-              aria-current={isCurrent ? "page" : undefined}
+          <Fragment key={entry.href}>
+            {index > 0 ? (
+              <span aria-hidden className="w-px shrink-0 bg-border" />
+            ) : null}
+            <Button
+              asChild
+              size="sm"
+              variant={isCurrent ? "default" : "ghost"}
+              className="rounded-none border-0 focus-visible:ring-inset active:not-aria-[haspopup]:translate-y-0"
             >
-              {entry.label}
-            </Link>
-          </Button>
+              <Link
+                href={entry.href}
+                aria-current={isCurrent ? "page" : undefined}
+              >
+                {entry.label}
+              </Link>
+            </Button>
+          </Fragment>
         )
       })}
     </nav>
