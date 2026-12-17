@@ -40,7 +40,7 @@ function importProblems(errors: Record<string, string[]>): string[] {
 
 /**
  * Import employees from an Excel (.xlsx) or CSV sheet in the template's columns (Employee ID,
- * Name, Phone, Gender, Age or Date of Birth, Designation, Exam Group by name, then the optional
+ * Name, Phone, Gender, Age, Designation, Exam Group by name, then the optional
  * Blood Group and NID). All or none: one bad row keeps the whole sheet out, and every problem is
  * listed here by row, to fix in the sheet and import again. Only new employees are added; an
  * employee ID already on the list is a problem.
