@@ -11,7 +11,6 @@ import {
   referralPayload,
 } from "@/modules/shared/billing/invoices/api"
 import type { Invoice } from "@/modules/shared/billing/invoices/types"
-import type { Doctor } from "@/modules/shared/doctor/types"
 import type { Gender } from "@/modules/shared/patient/enums"
 
 const basePath = "/api/billing/health-package-invoices"
@@ -28,18 +27,6 @@ export async function listBillableHealthPackages(
     `${basePath}/packages`,
     { params: gender ? { gender } : {} }
   )
-  return response.data.data
-}
-
-export type HealthPackageInvoiceDefaults = {
-  /** The referral doctor the form starts with; null when none is configured. */
-  doctor: Doctor | null
-}
-
-export async function getHealthPackageInvoiceDefaults(): Promise<HealthPackageInvoiceDefaults> {
-  const response = await apiClient.get<
-    ResourceResponse<HealthPackageInvoiceDefaults>
-  >(`${basePath}/defaults`)
   return response.data.data
 }
 

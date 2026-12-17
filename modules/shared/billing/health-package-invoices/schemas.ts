@@ -57,7 +57,7 @@ export type HealthPackageInvoiceValues = z.infer<
 
 export const emptyHealthPackageInvoiceValues: HealthPackageInvoiceValues = {
   patient: emptyNewPatient,
-  referral: { is_self_referral: false },
+  referral: { is_self_referral: true },
   health_package_id: undefined as unknown as number,
   remarks: "",
   delivery_at: "",

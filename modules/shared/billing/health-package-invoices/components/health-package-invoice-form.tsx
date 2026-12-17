@@ -10,7 +10,6 @@ import { toast } from "sonner"
 import { CameraCaptureDialog } from "@/components/camera-capture-dialog"
 import { Form } from "@/components/form"
 import { Money } from "@/components/money"
-import { PageLoader } from "@/components/page-loader"
 import { RequiredMark } from "@/components/required-mark"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -24,7 +23,6 @@ import { HealthPackagePicker } from "@/modules/shared/billing/health-package-inv
 import {
   useBillableHealthPackages,
   useCreateHealthPackageInvoice,
-  useHealthPackageInvoiceDefaults,
 } from "@/modules/shared/billing/health-package-invoices/queries"
 import {
   emptyHealthPackageInvoiceValues,
@@ -50,7 +48,6 @@ import {
   invoiceErrorMessages,
 } from "@/modules/shared/billing/invoices/error-messages"
 import { MAX_PRESCRIPTION_PHOTOS } from "@/modules/shared/billing/invoices/schemas"
-import type { Doctor } from "@/modules/shared/doctor/types"
 import { SharedPermission } from "@/modules/shared/rbac/permissions"
 import { useCan, useCanAny } from "@/modules/shared/rbac/use-can"
 
@@ -60,34 +57,25 @@ import { useCan, useCanAny } from "@/modules/shared/rbac/use-can"
  * pays exactly the package price: the difference is the discount, worked out by the server. No
  * line, patient type or discount can be changed here.
  *
- * The referral starts with the configured default doctor (editable); the staff reference is the
+ * The referral starts as Self (the cashier may pick a doctor instead); the staff reference is the
  * marketing staff member, optional. Delivery starts at the package's hours from now (editable).
  * Prescription photos are optional. Save & Print saves, prints for those who may, and clears the
  * form for the next bill, as New Invoice Entry does.
  */
 export function HealthPackageInvoiceForm() {
-  const defaults = useHealthPackageInvoiceDefaults()
   const [session, setSession] = useState(0)
-
-  // The form starts with the default doctor, so it waits for it (an error just starts without).
-  if (defaults.isPending) {
-    return <PageLoader className="min-h-64" />
-  }
 
   return (
     <HealthPackageEntryForm
       key={session}
-      defaultDoctor={defaults.data?.doctor ?? null}
       onRestart={() => setSession((current) => current + 1)}
     />
   )
 }
 
 function HealthPackageEntryForm({
-  defaultDoctor,
   onRestart,
 }: {
-  defaultDoctor: Doctor | null
   /** Remounts the form empty, with a new idempotency key. */
   onRestart: () => void
 }) {
@@ -101,17 +89,9 @@ function HealthPackageEntryForm({
   ])
   // One per form session: a double click or a retry after a lost response returns the same bill.
   const [idempotencyKey] = useState(() => crypto.randomUUID())
-  const [initialReferral] = useState(() => ({
-    is_self_referral: false,
-    doctor: defaultDoctor,
-  }))
-
   const form = useForm<HealthPackageInvoiceValues>({
     resolver: zodResolver(healthPackageInvoiceSchema),
-    defaultValues: {
-      ...emptyHealthPackageInvoiceValues,
-      referral: { is_self_referral: false, doctor_id: defaultDoctor?.id },
-    },
+    defaultValues: emptyHealthPackageInvoiceValues,
   })
   const [gender, packageId, paid] = useWatch({
     control: form.control,
@@ -200,10 +180,7 @@ function HealthPackageEntryForm({
 
           <Card>
             <CardContent>
-              <InvoiceReferralFields
-                initial={initialReferral}
-                canAddDoctor={canAddDoctor}
-              />
+              <InvoiceReferralFields canAddDoctor={canAddDoctor} />
             </CardContent>
           </Card>
         </div>
