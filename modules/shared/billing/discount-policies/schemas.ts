@@ -9,12 +9,12 @@ import {
 /** The discount groups in table order (the rate inputs' order). */
 export const discountGroups = Object.values(DiscountGroup)
 
-/** A percent, up to two decimals; empty (`undefined`) = not discounted. */
+/** A percent, up to two decimals; empty (`null`) = not discounted. */
 const rate = z
   .number({ error: "Enter a number." })
   .min(0, "At least 0%.")
   .max(100, "At most 100%.")
-  .optional()
+  .nullable()
 
 /**
  * A discount policy edit: the rate per discount group and the status, nothing else. A custom
@@ -39,7 +39,7 @@ export function discountPolicyValues(
   const rates = Object.fromEntries(
     policy.rates.map((rate) => [
       rate.discount_group,
-      rate.discount_percent === 0 ? undefined : rate.discount_percent,
+      rate.discount_percent === 0 ? null : rate.discount_percent,
     ])
   ) as DiscountPolicyValues["rates"]
 

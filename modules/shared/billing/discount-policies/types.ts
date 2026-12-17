@@ -21,8 +21,6 @@ export type DiscountPolicy = {
 
 /** Filters the backend allows on `GET /api/billing/discount-policies` (no sorts: table order). */
 export type DiscountPolicyFilters = {
-  /** Code or name (partial). */
-  search?: string | null
   patient_type?: PatientType | null
   is_active?: boolean | null
 }

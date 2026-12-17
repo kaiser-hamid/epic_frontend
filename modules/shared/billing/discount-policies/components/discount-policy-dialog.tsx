@@ -114,6 +114,8 @@ export function DiscountPolicyDialog({
                     label={discountGroupLabels[group]}
                     unit="%"
                     max={100}
+                    emptyAsNull
+                    refuseAboveMax
                     disabled={policy.is_custom}
                   />
                 ))}

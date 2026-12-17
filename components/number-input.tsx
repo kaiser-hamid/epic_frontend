@@ -73,8 +73,14 @@ export function DecimalInput({
   onChange,
   decimals = 2,
   max,
+  refuseAboveMax = false,
   ...props
-}: Omit<NumberInputProps, "max"> & { decimals?: number; max?: number }) {
+}: Omit<NumberInputProps, "max"> & {
+  decimals?: number
+  max?: number
+  /** A keystroke that would make the number exceed `max` is ignored (a percent up to 100). */
+  refuseAboveMax?: boolean
+}) {
   const [text, setText] = useState(
     value === undefined || value === null ? "" : String(value)
   )
@@ -93,6 +99,14 @@ export function DecimalInput({
       value={shown}
       onChange={(event) => {
         const next = toDecimal(event.target.value, decimals)
+        if (
+          refuseAboveMax &&
+          max !== undefined &&
+          next.value !== undefined &&
+          next.value > max
+        ) {
+          return
+        }
         setText(next.text)
         onChange(next.value)
       }}

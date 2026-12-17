@@ -1,6 +1,6 @@
 "use client"
 
-import { PencilIcon, SearchIcon } from "lucide-react"
+import { PencilIcon } from "lucide-react"
 import { parseAsBoolean, parseAsString, useQueryStates } from "nuqs"
 import { useMemo, useState } from "react"
 
@@ -11,18 +11,12 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group"
-import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { useFilterInput } from "@/hooks/use-filter-input"
 import { DiscountPolicyDialog } from "@/modules/shared/billing/discount-policies/components/discount-policy-dialog"
 import { useDiscountPolicies } from "@/modules/shared/billing/discount-policies/queries"
 import { discountGroups } from "@/modules/shared/billing/discount-policies/schemas"
@@ -57,20 +51,17 @@ const percentFormat = new Intl.NumberFormat("en-US", {
 
 const helper = dataTableColumnHelper<DiscountPolicy>()
 
-/** Policy, one column per discount group, status; Edit for managers. The patient type is a filter, not a column. */
+/** Policy (its name; the code is not shown), one column per discount group, status; Edit for managers. The patient type is a filter, not a column. */
 function columnsFor(onEdit: ((policy: DiscountPolicy) => void) | null) {
   return helper.columns([
     helper.accessor("name", {
       header: "Policy",
       cell: ({ row }) => (
-        <div className="flex max-w-72 min-w-48 flex-col gap-0.5 whitespace-normal">
+        <div className="flex max-w-72 min-w-48 items-center gap-1.5 whitespace-normal">
           <span className="font-medium">{row.original.name}</span>
-          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            {row.original.code}
-            {row.original.is_custom ? (
-              <Badge variant="secondary">Custom</Badge>
-            ) : null}
-          </span>
+          {row.original.is_custom ? (
+            <Badge variant="secondary">Custom</Badge>
+          ) : null}
         </div>
       ),
     }),
@@ -129,8 +120,8 @@ const INACTIVE = "inactive"
 
 /**
  * Marketing > Discount Policies: the discount table, one row per policy with its percent per
- * discount group, in table order. It searches code or name and filters by patient type and
- * status; managers edit a policy's rates and status in a popup
+ * discount group, in table order. It filters by patient type
+ * and status; managers edit a policy's rates and status in a popup
  * (`DiscountPolicyDialog`). Policies are seeded, so
  * none is added or deleted here.
  */
@@ -139,7 +130,6 @@ export function DiscountPolicyList() {
   const { page, perPage, setPage, resetPage } = useListParams()
   const [filters, setFilters] = useQueryStates(
     {
-      search: parseAsString,
       type: parseAsString,
       active: parseAsBoolean,
     },
@@ -151,11 +141,6 @@ export function DiscountPolicyList() {
     [canManage]
   )
 
-  const searchInputProps = useFilterInput(filters.search, (search) => {
-    setFilters({ search })
-    resetPage()
-  })
-
   const patientType =
     filters.type && filters.type in patientTypeLabels
       ? (filters.type as PatientType)
@@ -163,7 +148,6 @@ export function DiscountPolicyList() {
 
   const query = useDiscountPolicies({
     filter: {
-      search: filters.search,
       patient_type: patientType,
       is_active: filters.active,
     },
@@ -177,19 +161,6 @@ export function DiscountPolicyList() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3">
-        <Field className="w-64">
-          <FieldLabel htmlFor="filter_search">Search</FieldLabel>
-          <InputGroup>
-            <InputGroupAddon>
-              <SearchIcon />
-            </InputGroupAddon>
-            <InputGroupInput
-              id="filter_search"
-              placeholder="Code or name"
-              {...searchInputProps}
-            />
-          </InputGroup>
-        </Field>
         <Field className="w-72">
           <FieldLabel htmlFor="filter_patient_type">Patient type</FieldLabel>
           <Select

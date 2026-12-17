@@ -427,7 +427,7 @@ export function NumberControl({
 
 /**
  * A number with up to `decimals` decimal places (taka and paisa, a percent), its unit shown
- * after the input ("Tk", "%"). Empty is `undefined`.
+ * after the input ("Tk", "%"). Empty is `undefined`, or `null` with `emptyAsNull`.
  */
 export function DecimalControl({
   name,
@@ -441,12 +441,21 @@ export function DecimalControl({
   max,
   unit,
   decimals = 2,
+  emptyAsNull = false,
+  refuseAboveMax = false,
 }: ControlProps & {
-  name: NumberPath
+  name: FieldPathByValue<Values, number | null | undefined>
   max?: number
   /** Shown after the input ("Tk", "%"). */
   unit?: string
   decimals?: number
+  /**
+   * Empty is `null`. Needed when a field may be emptied and has a saved value: react-hook-form
+   * reads an `undefined` field as its default, so clearing it would bring the saved value back.
+   */
+  emptyAsNull?: boolean
+  /** Typing past `max` is refused instead of reported on submit. */
+  refuseAboveMax?: boolean
 }) {
   const { control } = useFormContext<Values>()
 
@@ -468,9 +477,12 @@ export function DecimalControl({
                 name={field.name}
                 ref={field.ref}
                 value={field.value}
-                onChange={field.onChange}
+                onChange={(next) =>
+                  field.onChange(emptyAsNull ? (next ?? null) : next)
+                }
                 onBlur={field.onBlur}
                 max={max}
+                refuseAboveMax={refuseAboveMax}
                 decimals={decimals}
                 placeholder={placeholder}
                 disabled={disabled}
