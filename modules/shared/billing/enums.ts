@@ -110,6 +110,24 @@ export const PatientType = {
 } as const
 export type PatientType = (typeof PatientType)[keyof typeof PatientType]
 
+/** The backend labels of the patient types a bill may pick (not the internal Health Package). */
+export const patientTypeLabels: Record<
+  Exclude<PatientType, "health_package">,
+  string
+> = {
+  general: "General Patient",
+  hn_card: "HN Card Patient",
+  staff: "Staff/Family/Relatives",
+  corporate: "Corporate Patient",
+  director: "Director & Shareholder / Family / Relatives",
+  doctor: "Doctors",
+  sister_concern: "Epic Sister Concern",
+  vendor: "Epic Vendors & Service Provider",
+  lab_to_lab: "Lab to Lab",
+  special_doctor: "Special Doctor & Medical Ward",
+  hospital_staff: "Hospital Staff",
+}
+
 /**
  * Mirrors the backend `Modules\Shared\Billing\Enums\PatientTypeField`: the bill fields only some
  * patient types use, each required by those types. The value is the request key.

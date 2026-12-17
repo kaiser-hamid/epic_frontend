@@ -45,6 +45,7 @@ app/
   (app)/blood-bank/cases/page.tsx                 # list (cases are opened by Blood Bank bills, never created here)
   (app)/blood-bank/cases/[caseId]/page.tsx        # detail, edit details dialog, Add donor link
   (app)/marketing/discount-beneficiaries/[list]/page.tsx  # Marketing > Discount Beneficiaries: one page per discount reference list (sh.discount_reference.view); /marketing/discount-beneficiaries redirects to the first (or ?list=)
+  (app)/marketing/discount-policies/page.tsx      # Marketing > Discount Policies: the discount table (sh.discount_policy.view); Edit opens a popup (sh.discount_policy.manage), no add/delete
   (app)/miscellaneous/sms-logs/page.tsx           # SMS log (sh.sms_log.view)
   (app)/diagnostic/configuration/test-items/page.tsx                    # Diagnostic System > Configuration > Exams: exams and services (sh.test_item.view)
   (app)/diagnostic/configuration/test-items/new/page.tsx                # New exam (full-page form, sh.test_item.create)

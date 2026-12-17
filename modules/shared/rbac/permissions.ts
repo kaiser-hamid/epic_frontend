@@ -52,6 +52,8 @@ export const SharedPermission = {
   DiscountReferenceManage: "sh.discount_reference.manage",
   HealthPackageView: "sh.health_package.view",
   HealthPackageManage: "sh.health_package.manage",
+  DiscountPolicyView: "sh.discount_policy.view",
+  DiscountPolicyManage: "sh.discount_policy.manage",
   TestItemView: "sh.test_item.view",
   TestItemCreate: "sh.test_item.create",
   TestItemUpdate: "sh.test_item.update",
