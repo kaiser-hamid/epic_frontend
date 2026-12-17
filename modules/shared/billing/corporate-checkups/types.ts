@@ -62,7 +62,7 @@ export type CheckupGroupFilters = {
 /**
  * An employee on a company's checkup list (backend `CorporateEmployeeResource`). `checkup`: their
  * live checkup bill, null until billed (a cancelled bill frees them). `is_locked`: that bill
- * locks them, so they can be neither edited nor deleted until it is cancelled.
+ * keeps them from being deleted until it is cancelled (they can still be edited).
  */
 export type CorporateEmployee = {
   id: number

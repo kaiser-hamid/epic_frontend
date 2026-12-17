@@ -157,7 +157,7 @@ function saveFile(blob: Blob, fileName: string) {
  * The company's employees: who they are, their exam group, and whether they had their checkup
  * (the bill and when). Searches employee ID, name or phone; filters by group, checkup and status.
  * Managers add one at a time, or many from an Excel / CSV sheet (Download template first: its
- * Help sheet lists the active groups). A billed employee is locked until the bill is cancelled.
+ * Help sheet lists the active groups). A billed employee can be edited but not deleted until the bill is cancelled.
  */
 export function CorporateEmployeeList({
   company,

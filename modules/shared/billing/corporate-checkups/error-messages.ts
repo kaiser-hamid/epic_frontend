@@ -9,5 +9,5 @@ export const CorporateCheckupErrorCode = {
 export const corporateCheckupErrorMessages: Partial<Record<string, string>> = {
   ...healthPackageErrorMessages,
   [CorporateCheckupErrorCode.EmployeeLocked]:
-    "This employee has had their checkup billed, so they can't be changed or deleted until that bill is cancelled.",
+    "This employee has had their checkup billed, so they can't be deleted until that bill is cancelled.",
 }

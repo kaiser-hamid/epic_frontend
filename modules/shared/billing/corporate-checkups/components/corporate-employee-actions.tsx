@@ -22,8 +22,8 @@ import type {
 
 /**
  * Three-dot menu of an employee row (`sh.corporate_checkup.manage` only): edit and delete. A
- * billed employee (`is_locked`) can be neither until their checkup bill is cancelled; the menu
- * says so with the bill number.
+ * billed employee (`is_locked`) can still be edited (the bill keeps what it was billed with), but
+ * not deleted until their checkup bill is cancelled; the menu names the bill.
  */
 export function CorporateEmployeeRowActions({
   record,
@@ -56,15 +56,12 @@ export function CorporateEmployeeRowActions({
           <>
             <DropdownMenuLabel className="flex items-center gap-2 font-normal text-muted-foreground">
               <LockIcon className="size-4" />
-              Locked by bill {record.checkup.invoice_no}
+              Billed: {record.checkup.invoice_no}
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
           </>
         ) : null}
-        <DropdownMenuItem
-          disabled={record.is_locked}
-          onSelect={() => setDialog("edit")}
-        >
+        <DropdownMenuItem onSelect={() => setDialog("edit")}>
           <PencilIcon />
           Edit
         </DropdownMenuItem>
