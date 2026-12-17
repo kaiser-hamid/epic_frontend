@@ -201,6 +201,12 @@ function blockedReason(
       text: "The whole order was cancelled (Order Cancel).",
     }
   }
+  if (invoice.corporate_checkup) {
+    return {
+      title: `This is a corporate checkup bill (${invoice.corporate_checkup.corporate_name})`,
+      text: "Its price is fixed by the company's exam group, so its discount can't change.",
+    }
+  }
   if (invoice.health_package) {
     return {
       title: `This is a health package bill (${invoice.health_package.name})`,

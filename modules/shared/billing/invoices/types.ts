@@ -242,6 +242,16 @@ export type Invoice = {
    * exams and price are fixed: Exam Add, Exam Cancel and Post Order Discount refuse it.
    */
   health_package?: { id: number; name: string } | null
+  /**
+   * The company a Corp. Pre-health Entry bill is charged to (its name as billed) and the employee
+   * checked up, else null. Such a bill is all due to the company, and its exams and price are
+   * fixed: Exam Add, Exam Cancel, Post Order Discount and Due Collection refuse it.
+   */
+  corporate_checkup?: {
+    corporate_id: number
+    corporate_name: string
+    corporate_employee_id: number
+  } | null
   /** The cashier's free-text note. */
   remarks: string | null
   /** The prescription photos' URLs in the order taken (single bill only); empty on old bills. */

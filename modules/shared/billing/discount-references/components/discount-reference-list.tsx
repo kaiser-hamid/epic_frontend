@@ -56,6 +56,14 @@ function columnsFor(list: MarketingList, canManage: boolean) {
           }),
         ]
       : []),
+    ...(list.scopes
+      ? [
+          helper.accessor("scope", {
+            header: "Engaged for",
+            cell: (info) => info.getValue()?.label ?? "—",
+          }),
+        ]
+      : []),
     helper.accessor("address", {
       header: "Address",
       cell: (info) => info.getValue() ?? "—",

@@ -35,6 +35,15 @@ export type HealthPackageValues = z.input<typeof healthPackageSchema>
 
 export type HealthPackageOutput = z.output<typeof healthPackageSchema>
 
+/**
+ * What the shared items and price panel read from a package-shaped form (a health package, a
+ * corporate checkup exam group): its exams, their needle and tubes, and its price.
+ */
+export type PackageItemsValues = Pick<
+  HealthPackageValues,
+  "exams" | "vacuette" | "vacuette_for" | "package_price"
+>
+
 export const emptyHealthPackage: HealthPackageValues = {
   name: "",
   gender: HealthPackageGender.Both,

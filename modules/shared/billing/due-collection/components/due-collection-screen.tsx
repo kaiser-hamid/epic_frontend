@@ -106,6 +106,15 @@ export function DueCollectionScreen() {
                   This invoice is cancelled, so no due can be collected
                 </AlertTitle>
               </Alert>
+            ) : invoice.corporate_checkup ? (
+              <Alert variant="destructive">
+                <XCircleIcon />
+                <AlertTitle>
+                  This is a corporate checkup bill (
+                  {invoice.corporate_checkup.corporate_name}): its due is
+                  settled with the company, not at the counter
+                </AlertTitle>
+              </Alert>
             ) : invoice.due_amount <= 0 ? (
               <Alert className="text-success *:[svg]:text-current">
                 <CheckCircle2Icon />

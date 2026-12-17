@@ -141,6 +141,12 @@ export function ExamAddScreen() {
                 ) : null
               }
             />
+          ) : invoice.corporate_checkup ? (
+            <BlockedAlert
+              title={`This is a corporate checkup bill (${invoice.corporate_checkup.corporate_name}), so no exam can be added`}
+              invoice={invoice}
+              description="Its exams and price are fixed by the company's exam group. Bill extra exams on a new invoice."
+            />
           ) : invoice.health_package ? (
             <BlockedAlert
               title={`This is a health package bill (${invoice.health_package.name}), so no exam can be added`}

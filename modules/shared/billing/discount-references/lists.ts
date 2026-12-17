@@ -1,4 +1,5 @@
 import {
+  corporateScopeLabels,
   directorShareholderKindLabels,
   specialDoctorWardKindLabels,
 } from "@/modules/shared/billing/enums"
@@ -14,42 +15,49 @@ export const marketingLists = [
     label: "Corporates",
     noun: "corporate",
     kinds: null,
+    scopes: corporateScopeLabels,
   },
   {
     slug: "labs",
     label: "Lab to Lab",
     noun: "lab",
     kinds: null,
+    scopes: null,
   },
   {
     slug: "vendors",
     label: "EPIC Vendors",
     noun: "vendor",
     kinds: null,
+    scopes: null,
   },
   {
     slug: "sister-concerns",
     label: "EPIC Sister Concerns",
     noun: "sister concern",
     kinds: null,
+    scopes: null,
   },
   {
     slug: "director-shareholders",
     label: "Directors & Shareholders",
     noun: "director or shareholder",
     kinds: directorShareholderKindLabels,
+    scopes: null,
   },
   {
     slug: "special-doctor-wards",
     label: "Special Doctors & Wards",
     noun: "special doctor or ward",
     kinds: specialDoctorWardKindLabels,
+    scopes: null,
   },
 ] as const satisfies readonly {
   slug: string
   label: string
   noun: string
   kinds: Record<string, string> | null
+  scopes: Record<string, string> | null
 }[]
 
 export type MarketingListSlug = (typeof marketingLists)[number]["slug"]
@@ -60,6 +68,8 @@ export type MarketingList = {
   label: string
   noun: string
   kinds: Readonly<Record<string, string>> | null
+  /** What the entry is engaged for (`CorporateScope`): only corporates, where it is required. */
+  scopes: Readonly<Record<string, string>> | null
 }
 
 export const defaultMarketingList: MarketingList = marketingLists[0]

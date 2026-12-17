@@ -52,6 +52,9 @@ export const SharedPermission = {
   DiscountReferenceManage: "sh.discount_reference.manage",
   HealthPackageView: "sh.health_package.view",
   HealthPackageManage: "sh.health_package.manage",
+  /** Marketing > Corporate Checkups: the companies, their exam groups and employees. */
+  CorporateCheckupView: "sh.corporate_checkup.view",
+  CorporateCheckupManage: "sh.corporate_checkup.manage",
   DiscountPolicyView: "sh.discount_policy.view",
   DiscountPolicyManage: "sh.discount_policy.manage",
   TestItemView: "sh.test_item.view",

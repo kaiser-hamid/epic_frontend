@@ -59,9 +59,9 @@ import {
 
 export const healthPackageListHref = "/marketing/health-packages"
 
-/** Active / inactive as a switch. */
-function StatusControl() {
-  const { control } = useFormContext<HealthPackageValues>()
+/** Active / inactive as a switch (the `is_active` field of a package-shaped form). */
+export function PackageStatusControl() {
+  const { control } = useFormContext<Pick<HealthPackageValues, "is_active">>()
 
   return (
     <Controller
@@ -110,7 +110,7 @@ function HealthPackageFields({ vacuette }: { vacuette: PackageVacuette }) {
           required
           max={720}
         />
-        <StatusControl />
+        <PackageStatusControl />
       </FieldGroup>
       <HealthPackageExamsSection />
       <HealthPackageVacuetteSection vacuette={vacuette} />
@@ -119,7 +119,8 @@ function HealthPackageFields({ vacuette }: { vacuette: PackageVacuette }) {
 }
 
 /** The page's two columns: the fields, and the price panel beside them (under them on small screens). */
-const LAYOUT_CLASS = "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
+export const PACKAGE_FORM_LAYOUT_CLASS =
+  "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
 
 /** Backend field errors onto the form (an item's onto the exams); anything else as a toast. */
 function showFailure(
@@ -146,22 +147,41 @@ type SaveCallbacks = { onError: (error: Error) => void }
  */
 function HealthPackageForm({
   defaultValues,
-  submitLabel,
-  save,
-  pending,
-  done,
+  ...props
 }: {
   defaultValues: HealthPackageValues
-  submitLabel: string
-  save: (values: HealthPackageOutput, callbacks: SaveCallbacks) => void
-  pending: boolean
-  done: boolean
-}) {
+} & HealthPackageFormBodyProps) {
   const form = useForm<HealthPackageValues, unknown, HealthPackageOutput>({
     resolver: zodResolver(healthPackageSchema),
     defaultValues,
   })
-  const vacuette = usePackageVacuette(form)
+
+  return (
+    <FormProvider {...form}>
+      <HealthPackageFormBody {...props} />
+    </FormProvider>
+  )
+}
+
+type HealthPackageFormBodyProps = {
+  submitLabel: string
+  save: (values: HealthPackageOutput, callbacks: SaveCallbacks) => void
+  pending: boolean
+  done: boolean
+}
+
+function HealthPackageFormBody({
+  submitLabel,
+  save,
+  pending,
+  done,
+}: HealthPackageFormBodyProps) {
+  const form = useFormContext<
+    HealthPackageValues,
+    unknown,
+    HealthPackageOutput
+  >()
+  const vacuette = usePackageVacuette()
   const [vacuetteMismatch, setVacuetteMismatch] = useState(false)
 
   function onSubmit(values: HealthPackageOutput) {
@@ -187,8 +207,11 @@ function HealthPackageForm({
   }
 
   return (
-    <FormProvider {...form}>
-      <Form onSubmit={form.handleSubmit(onSubmit)} className={LAYOUT_CLASS}>
+    <>
+      <Form
+        onSubmit={form.handleSubmit(onSubmit)}
+        className={PACKAGE_FORM_LAYOUT_CLASS}
+      >
         <HealthPackageFields vacuette={vacuette} />
         <HealthPackagePricePanel>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
@@ -215,7 +238,7 @@ function HealthPackageForm({
         pending={vacuette.pending}
         onConfirm={() => vacuette.add(() => setVacuetteMismatch(false))}
       />
-    </FormProvider>
+    </>
   )
 }
 
@@ -225,13 +248,13 @@ function HealthPackageForm({
  * disabled. Hiding the page runs this effect's cleanup, which bumps the round: the page's form
  * remounts with fresh values, a fresh mutation and (new package) a fresh idempotency key.
  */
-function useStartOverAfterSave() {
+export function useStartOverAfterSave() {
   const [round, setRound] = useState(0)
   const startOver = useCallback(() => setRound((current) => current + 1), [])
   return { round, startOver }
 }
 
-function useStartOverOnLeave(done: boolean, startOver: () => void) {
+export function useStartOverOnLeave(done: boolean, startOver: () => void) {
   useEffect(() => {
     if (!done) {
       return
@@ -322,7 +345,7 @@ function EditHealthPackageRound({
   )
 }
 
-function FieldSkeleton({
+export function FieldSkeleton({
   label,
   className,
 }: {
@@ -342,7 +365,7 @@ export function HealthPackageFormSkeleton() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeaderSkeleton />
-      <div className={LAYOUT_CLASS}>
+      <div className={PACKAGE_FORM_LAYOUT_CLASS}>
         <div className="flex flex-col gap-8">
           <FieldGroup className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)]">
             <FieldSkeleton label="Package name" />

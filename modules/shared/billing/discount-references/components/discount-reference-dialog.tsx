@@ -32,7 +32,7 @@ import {
 import {
   discountReferenceSchema,
   discountReferenceValues,
-  emptyDiscountReference,
+  newDiscountReference,
   type DiscountReferenceValues,
 } from "@/modules/shared/billing/discount-references/schemas"
 import type { DiscountReferenceRecord } from "@/modules/shared/billing/discount-references/types"
@@ -59,7 +59,7 @@ export function DiscountReferenceDialog({
   const mutation = record ? updateReference : createReference
   const defaultValues = record
     ? discountReferenceValues(record)
-    : emptyDiscountReference
+    : newDiscountReference(list)
   const form = useForm<DiscountReferenceValues>({
     resolver: zodResolver(discountReferenceSchema(list)),
     defaultValues,
@@ -74,7 +74,7 @@ export function DiscountReferenceDialog({
     toast.success(
       `${record ? "Saved" : "Added"}: ${saved.code} · ${saved.name}`
     )
-    form.reset(emptyDiscountReference)
+    form.reset(newDiscountReference(list))
     onOpenChange(false)
   }
 
@@ -144,6 +144,15 @@ export function DiscountReferenceDialog({
                 required
                 labels={list.kinds}
                 placeholder="Select the kind"
+              />
+            ) : null}
+            {list.scopes ? (
+              <EnumControl
+                name="scope"
+                label="Engaged for"
+                required
+                labels={list.scopes}
+                description="Pre-Health Checkup puts it on Marketing > Corporate Checkups."
               />
             ) : null}
             <TextControl name="address" label="Address" />

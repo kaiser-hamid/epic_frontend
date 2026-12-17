@@ -107,12 +107,14 @@ export const PatientType = {
   HospitalStaff: "hospital_staff",
   /** Internal: set only by Health Package Entry, never offered on New Invoice Entry. */
   HealthPackage: "health_package",
+  /** Internal: set only by Corp. Pre-health Entry. */
+  CorporateCheckup: "corporate_checkup",
 } as const
 export type PatientType = (typeof PatientType)[keyof typeof PatientType]
 
-/** The backend labels of the patient types a bill may pick (not the internal Health Package). */
+/** The backend labels of the patient types a bill may pick (not the internal package and checkup ones). */
 export const patientTypeLabels: Record<
-  Exclude<PatientType, "health_package">,
+  Exclude<PatientType, "health_package" | "corporate_checkup">,
   string
 > = {
   general: "General Patient",
@@ -209,6 +211,34 @@ export const directorShareholderKindLabels: Record<
 > = {
   director: "Director",
   shareholder: "Shareholder",
+}
+
+/**
+ * Mirrors the backend `CorporateScope`: what a corporate is engaged for. `discount`: its
+ * employees get the Corporate Patient discount on general bills; `pre_health_checkup`: it sends
+ * its employees for a pre-health checkup (Marketing > Corporate Checkups); `both`.
+ */
+export const CorporateScope = {
+  Discount: "discount",
+  PreHealthCheckup: "pre_health_checkup",
+  Both: "both",
+} as const
+export type CorporateScope =
+  (typeof CorporateScope)[keyof typeof CorporateScope]
+
+export const corporateScopeLabels: Record<CorporateScope, string> = {
+  discount: "Discount",
+  pre_health_checkup: "Pre-Health Checkup",
+  both: "Discount & Pre-Health Checkup",
+}
+
+/** The scopes a company on the Corporate Checkups list may have (it must keep the checkup). */
+export const checkupCorporateScopeLabels: Record<
+  Exclude<CorporateScope, "discount">,
+  string
+> = {
+  pre_health_checkup: corporateScopeLabels.pre_health_checkup,
+  both: corporateScopeLabels.both,
 }
 
 /** Mirrors the backend `SpecialDoctorWardKind`: what a Special Doctors & Wards entry is. */

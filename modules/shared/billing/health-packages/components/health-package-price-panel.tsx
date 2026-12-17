@@ -10,10 +10,10 @@ import { Spinner } from "@/components/ui/spinner"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
 import { cn } from "@/lib/utils"
 import type { HealthPackageQuoteInput } from "@/modules/shared/billing/health-packages/api"
-import { useHealthPackageQuote } from "@/modules/shared/billing/health-packages/queries"
+import { usePackageQuote } from "@/modules/shared/billing/health-packages/package-endpoints"
 import {
   packageItems,
-  type HealthPackageValues,
+  type PackageItemsValues,
 } from "@/modules/shared/billing/health-packages/schemas"
 import type { HealthPackageTotals as Totals } from "@/modules/shared/billing/health-packages/types"
 
@@ -26,7 +26,7 @@ function pricePaisa(price: number | undefined): number | null {
 
 /** The form's items and price as the quote takes them, a moment after they last changed. */
 function useQuoteInput(): HealthPackageQuoteInput | null {
-  const { control } = useFormContext<HealthPackageValues>()
+  const { control } = useFormContext<PackageItemsValues>()
   const exams = useWatch({ control, name: "exams" })
   const vacuette = useWatch({ control, name: "vacuette" })
   const price = useWatch({ control, name: "package_price" })
@@ -104,14 +104,17 @@ function savingText(totals: Totals | undefined): string | null {
  * it. `children` (the form's buttons) close the panel.
  */
 export function HealthPackagePricePanel({
+  priceLabel = "Patient pays",
   children,
 }: {
+  /** The price field's label (a checkup group is paid by the company). */
+  priceLabel?: string
   children: React.ReactNode
 }) {
-  const { control } = useFormContext<HealthPackageValues>()
+  const { control } = useFormContext<PackageItemsValues>()
   const examCount = useWatch({ control, name: "exams" }).length
   const input = useQuoteInput()
-  const quote = useHealthPackageQuote(input)
+  const quote = usePackageQuote(input)
   const totals: Totals | undefined =
     input === null ? undefined : quote.data?.totals
   const saving = savingText(totals)
@@ -121,7 +124,7 @@ export function HealthPackagePricePanel({
       <div className="flex flex-col gap-1.5">
         <NumberControl
           name="package_price"
-          label="Patient pays"
+          label={priceLabel}
           unit="Tk"
           required
           max={1_000_000}

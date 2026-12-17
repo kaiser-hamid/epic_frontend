@@ -11,12 +11,9 @@ import {
 import {
   createHealthPackage,
   getHealthPackage,
-  getHealthPackageCollectionItems,
   listHealthPackages,
-  quoteHealthPackage,
   updateHealthPackage,
   type HealthPackageListParams,
-  type HealthPackageQuoteInput,
 } from "@/modules/shared/billing/health-packages/api"
 import type { HealthPackage } from "@/modules/shared/billing/health-packages/types"
 
@@ -26,8 +23,6 @@ export const healthPackageKeys = {
   list: (params: HealthPackageListParams) =>
     [...healthPackageKeys.lists(), params] as const,
   detail: (id: number) => [...healthPackageKeys.all, "detail", id] as const,
-  quote: (input: HealthPackageQuoteInput) =>
-    [...healthPackageKeys.all, "quote", input] as const,
 }
 
 export function useHealthPackages(params: HealthPackageListParams) {
@@ -43,23 +38,6 @@ export function useHealthPackage(id: number) {
     queryKey: healthPackageKeys.detail(id),
     queryFn: () => getHealthPackage(id),
   })
-}
-
-/** The form's live totals; `input` null (no item yet) runs no request. */
-export function useHealthPackageQuote(input: HealthPackageQuoteInput | null) {
-  return useQuery({
-    queryKey: healthPackageKeys.quote(
-      input ?? { items: [], package_price: null }
-    ),
-    queryFn: () => quoteHealthPackage(input as HealthPackageQuoteInput),
-    enabled: input !== null,
-    placeholderData: keepPreviousData,
-  })
-}
-
-/** Add Vacuette on the package form. */
-export function useHealthPackageCollectionItems() {
-  return useMutation({ mutationFn: getHealthPackageCollectionItems })
 }
 
 /** The lists are refetched and the saved package cached. */

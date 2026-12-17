@@ -43,6 +43,7 @@ export function toDiscountReferencePayload(
   return {
     name: values.name.trim(),
     kind: list.kinds ? values.kind : null,
+    scope: list.scopes ? values.scope : null,
     address: emptyToNull(values.address),
     phone: emptyToNull(values.phone),
     is_active: values.is_active,

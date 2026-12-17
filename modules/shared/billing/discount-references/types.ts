@@ -1,3 +1,5 @@
+import type { CorporateScope } from "@/modules/shared/billing/enums"
+
 /**
  * An entry of a Marketing > Discount Beneficiaries list (backend `DiscountReferenceRecordResource`). `kind` is set
  * on the lists with kinds (directors & shareholders, special doctors & wards) and null on the
@@ -8,6 +10,8 @@ export type DiscountReferenceRecord = {
   code: string
   name: string
   kind: { value: string; label: string } | null
+  /** What a corporate is engaged for (`CorporateScope`); null on the other lists. */
+  scope: { value: CorporateScope; label: string } | null
   address: string | null
   phone: string | null
   is_active: boolean

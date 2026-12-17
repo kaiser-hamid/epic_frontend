@@ -13,6 +13,7 @@ const directors = discountReferenceSchema(
 const valid = {
   ...emptyDiscountReference,
   name: "Sample Steels Ltd.",
+  scope: "discount",
 }
 
 function issuePaths(result: {
@@ -32,6 +33,18 @@ describe("marketing list entries", () => {
       true
     )
     expect(corporates.safeParse(valid).success).toBe(true)
+  })
+
+  it("requires what a corporate is engaged for on the corporates list only", () => {
+    expect(issuePaths(corporates.safeParse({ ...valid, scope: "" }))).toEqual([
+      "scope",
+    ])
+    expect(
+      corporates.safeParse({ ...valid, scope: "pre_health_checkup" }).success
+    ).toBe(true)
+    expect(
+      directors.safeParse({ ...valid, kind: "director", scope: "" }).success
+    ).toBe(true)
   })
 
   it.each(["031-711000", "+8801711000000", "01711000000"])(

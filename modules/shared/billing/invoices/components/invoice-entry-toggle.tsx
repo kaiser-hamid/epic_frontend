@@ -9,10 +9,14 @@ const entries = [
     href: "/billing/health-package-invoices/new",
     label: "Health Package Entry",
   },
+  {
+    href: "/billing/corporate-checkup-invoices/new",
+    label: "Corp. Pre-health Entry",
+  },
 ] as const
 
 /**
- * Switches between the two bill entry forms, in the page header: one rounded control cut into
+ * Switches between the bill entry forms, in the page header: one rounded control cut into
  * slices, each as wide as its label with the same padding, split by a plain vertical line (square
  * inner edges). `current` is the page's own.
  */

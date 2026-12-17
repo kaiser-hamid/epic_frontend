@@ -158,6 +158,12 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
           <CardContent>
             <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
               <Detail label="Patient type" value={record.patient_type.label} />
+              {record.corporate_checkup ? (
+                <Detail
+                  label="Corporate"
+                  value={record.corporate_checkup.corporate_name}
+                />
+              ) : null}
               {record.health_package ? (
                 <Detail
                   label="Health package"

@@ -29,6 +29,10 @@ export const InvoiceErrorCode = {
   UseOrderCancel: "USE_ORDER_CANCEL",
   HealthPackageBillLocked: "HEALTH_PACKAGE_BILL_LOCKED",
   HealthPackageNotBillable: "HEALTH_PACKAGE_NOT_BILLABLE",
+  CorporateCheckupBillLocked: "CORPORATE_CHECKUP_BILL_LOCKED",
+  CorporateCheckupDueLocked: "CORPORATE_CHECKUP_DUE_LOCKED",
+  CorporateCheckupAlreadyTaken: "CORPORATE_CHECKUP_ALREADY_TAKEN",
+  CorporateCheckupNotBillable: "CORPORATE_CHECKUP_NOT_BILLABLE",
 } as const
 
 /**
@@ -114,6 +118,15 @@ export const invoiceErrorMessages: Partial<Record<string, string>> = {
   // The server's message says why (an item deactivated, the price above today's total).
   [InvoiceErrorCode.HealthPackageNotBillable]:
     "This package can't be billed today. Ask Marketing to check it.",
+  [InvoiceErrorCode.CorporateCheckupBillLocked]:
+    "This is a corporate checkup bill: its exams and price can't change. Only Order Cancel is allowed.",
+  [InvoiceErrorCode.CorporateCheckupDueLocked]:
+    "This is a corporate checkup bill: its due is settled with the company, not at the counter.",
+  [InvoiceErrorCode.CorporateCheckupAlreadyTaken]:
+    "This employee has already had their checkup.",
+  // The server's message says why (the employee, company or group inactive, an item deactivated).
+  [InvoiceErrorCode.CorporateCheckupNotBillable]:
+    "This employee's checkup can't be billed today. Ask Marketing to check the company and its exam group.",
   INVALID_QUERY: "This list filter is not supported.",
   [ErrorCode.Forbidden]: "You don't have access to this bill.",
 }

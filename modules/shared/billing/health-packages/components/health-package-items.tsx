@@ -2,7 +2,7 @@
 
 import { SyringeIcon, TriangleAlertIcon, XIcon } from "lucide-react"
 import { useState } from "react"
-import { useFormContext, useWatch, type UseFormReturn } from "react-hook-form"
+import { useFormContext, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 
 import { AutocompleteInput } from "@/components/autocomplete-input"
@@ -22,12 +22,11 @@ import {
 import { errorMessage } from "@/lib/api-error"
 import { cn } from "@/lib/utils"
 import { healthPackageErrorMessages } from "@/modules/shared/billing/health-packages/error-messages"
-import { useHealthPackageCollectionItems } from "@/modules/shared/billing/health-packages/queries"
+import { usePackageCollectionItems } from "@/modules/shared/billing/health-packages/package-endpoints"
 import {
   examsKey,
   isVacuetteCurrent,
-  type HealthPackageOutput,
-  type HealthPackageValues,
+  type PackageItemsValues,
 } from "@/modules/shared/billing/health-packages/schemas"
 import { TestItemKind } from "@/modules/shared/test-catalog/enums"
 import { useTestItemLookup } from "@/modules/shared/test-catalog/queries"
@@ -60,14 +59,13 @@ function isInactive(item: TestItem): boolean {
 }
 
 /**
- * Add Vacuette for the package form: puts the needle and tubes its exams need (an adult's needle)
- * in place of those it has, and remembers which exams they are for (`vacuette_for`). `onAdded`
- * runs once they are in.
+ * Add Vacuette for the package form (call it inside its `FormProvider`): puts the needle and tubes
+ * its exams need (an adult's needle) in place of those it has, and remembers which exams they are
+ * for (`vacuette_for`). `onAdded` runs once they are in.
  */
-export function usePackageVacuette(
-  form: UseFormReturn<HealthPackageValues, unknown, HealthPackageOutput>
-) {
-  const collectionItems = useHealthPackageCollectionItems()
+export function usePackageVacuette() {
+  const form = useFormContext<PackageItemsValues>()
+  const collectionItems = usePackageCollectionItems()
 
   function add(onAdded?: () => void) {
     const exams = form.getValues("exams")
@@ -159,7 +157,7 @@ function EmptyRow({
  */
 export function HealthPackageExamsSection() {
   const { control, setValue, getFieldState, formState } =
-    useFormContext<HealthPackageValues>()
+    useFormContext<PackageItemsValues>()
   const exams = useWatch({ control, name: "exams" })
   const [text, setText] = useState("")
   const [search, setSearch] = useState("")
@@ -310,7 +308,7 @@ export function HealthPackageVacuetteSection({
 }: {
   vacuette: PackageVacuette
 }) {
-  const { control } = useFormContext<HealthPackageValues>()
+  const { control } = useFormContext<PackageItemsValues>()
   const exams = useWatch({ control, name: "exams" })
   const vacuette = useWatch({ control, name: "vacuette" })
   const vacuetteFor = useWatch({ control, name: "vacuette_for" })

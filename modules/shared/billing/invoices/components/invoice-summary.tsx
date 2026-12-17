@@ -49,6 +49,12 @@ export function InvoiceSummary({ invoice }: { invoice: Invoice }) {
           />
           <Detail label="Phone" value={patient?.phone} />
           <Detail label="Patient type" value={invoice.patient_type.label} />
+          {invoice.corporate_checkup ? (
+            <Detail
+              label="Corporate"
+              value={invoice.corporate_checkup.corporate_name}
+            />
+          ) : null}
           {invoice.health_package ? (
             <Detail
               label="Health package"
