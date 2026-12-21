@@ -33,10 +33,6 @@ describe("test item form", () => {
       discount_percent: 0,
       normal_delivery_hours: 6,
       gender: "female",
-      container_item_id: "9",
-      needle: "shared",
-      collection_count: 2,
-      collect_individually: true,
     })
 
     expect(toTestItemPayload(values)).toMatchObject({
@@ -48,18 +44,10 @@ describe("test item form", () => {
       short_name: null,
       normal_delivery_hours: null,
       gender: null,
-      container_item_id: null,
-      needle: "none",
-      collection_count: 1,
-      collect_individually: false,
     })
     expect(toTestItemPayload({ ...values, kind: "exam" })).toMatchObject({
       normal_delivery_hours: 6,
       gender: "female",
-      container_item_id: 9,
-      needle: "shared",
-      collection_count: 2,
-      collect_individually: true,
       discount_rate_bp: 0,
     })
   })

@@ -88,13 +88,6 @@ export function toTestItemPayload(values: TestItemOutput) {
       ? (values.urgent_delivery_hours ?? null)
       : null,
     gender: isExam ? values.gender || null : null,
-    container_item_id:
-      isExam && values.container_item_id !== ""
-        ? Number(values.container_item_id)
-        : null,
-    collect_individually: isExam && values.collect_individually,
-    needle: isExam ? values.needle : "none",
-    collection_count: isExam ? values.collection_count : 1,
     is_active: values.is_active,
   }
 }

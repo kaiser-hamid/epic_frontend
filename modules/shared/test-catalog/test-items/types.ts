@@ -3,7 +3,6 @@ import type { Department } from "@/modules/shared/test-catalog/departments/types
 import type {
   ConsumableRole,
   DiscountGroup,
-  NeedleRequirement,
   TestItemKind,
   TestType,
 } from "@/modules/shared/test-catalog/enums"
@@ -25,9 +24,10 @@ export type ReservedCodeOption = {
  * integer paisa (`rate`, `old_rate`); `discount_rate_bp` is basis points
  * (null = follows the bill's discount policy). `discount_not_allowed`: never discounted on a bill;
  * the backend keeps it in step with `discount_rate_bp` 0.
- * `test_type` and `opens_record` come from the department. Only exams have delivery hours, a
- * gender and collection settings; only urgent delivery items an urgent line range; only
- * consumables a role. `code` and `kind` never change.
+ * `test_type` and `opens_record` come from the department. Only exams have delivery hours and a
+ * gender (their sample, report and collection settings are their Additional Settings, see
+ * `settings/types.ts`); only urgent delivery items an urgent line range; only consumables a role.
+ * `code` and `kind` never change.
  */
 export type TestItemRecord = {
   id: number
@@ -49,10 +49,6 @@ export type TestItemRecord = {
   gender: Gender | null
   urgent_min_lines: number | null
   urgent_max_lines: number | null
-  container: ContainerOption | null
-  collect_individually: boolean
-  needle: NeedleRequirement
-  collection_count: number
   consumable_role: ConsumableRole | null
   is_active: boolean
   created_at: string | null

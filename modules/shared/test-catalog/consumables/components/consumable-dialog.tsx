@@ -44,7 +44,10 @@ import {
   type ConsumableValues,
 } from "@/modules/shared/test-catalog/consumables/schemas"
 import type { ConsumableRecord } from "@/modules/shared/test-catalog/consumables/types"
-import { consumableRoleLabels } from "@/modules/shared/test-catalog/enums"
+import {
+  ConsumableRole,
+  consumableRoleLabels,
+} from "@/modules/shared/test-catalog/enums"
 
 function ReadonlyField({
   id,
@@ -64,9 +67,10 @@ function ReadonlyField({
 }
 
 /**
- * "Use a reserved code" and, once ticked, the type's free reserved codes (`CNT100`…). Unticked,
+ * "Use a reserved code" and, once ticked, the type's free reserved codes (`NDL100`…). Unticked,
  * the backend generates the code. Unticking or picking another type clears the chosen code, as it
- * belongs to one type's prefix.
+ * belongs to one type's prefix. A container has no reserved codes: its code is always generated
+ * (`C0001`), so picking that type unticks the box and hides it.
  */
 function ReservedCodeFields() {
   const { setValue, clearErrors } = useFormContext<ConsumableValues>()
@@ -90,8 +94,12 @@ function ReservedCodeFields() {
     if (shownRole.current !== role) {
       shownRole.current = role
       setValue("code", "")
+      if (role === ConsumableRole.Container) {
+        setValue("use_reserved_code", false)
+        clearErrors("code")
+      }
     }
-  }, [role, setValue])
+  }, [role, setValue, clearErrors])
 
   function placeholder(): string {
     if (role === "") {
@@ -101,6 +109,10 @@ function ReservedCodeFields() {
       return "Loading…"
     }
     return options.data?.length ? "Select the code" : "No reserved code left"
+  }
+
+  if (role === ConsumableRole.Container) {
+    return null
   }
 
   return (
@@ -132,7 +144,7 @@ function ReservedCodeFields() {
 
 /**
  * Add or edit a consumable: a needle, tube or container (`record` null = add). The backend files
- * it under Service Charges, never discounted, and codes it from its type (`CNT011`) unless a free
+ * it under Service Charges, never discounted, and codes it from its type (`C0001`, `NDL011`) unless a free
  * reserved code is picked; on edit the code and type are read-only. One idempotency key per Add
  * form, so a resubmission returns the item already saved. Mount it with a `key` per record. A
  * backdrop click does not close it.

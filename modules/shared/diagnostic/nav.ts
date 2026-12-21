@@ -5,7 +5,8 @@ import { SharedPermission } from "@/modules/shared/rbac/permissions"
 
 /**
  * Diagnostic System: Configuration (the test catalog's test items, shown as "Exams",
- * consumables, urgent delivery items and departments), …
+ * consumables, urgent delivery items, the exam setup's sample types, collection times and report
+ * groups, and departments), …
  */
 export const diagnosticNav: NavItem = {
   title: "Diagnostic System",
@@ -27,6 +28,21 @@ export const diagnosticNav: NavItem = {
         {
           title: "Urgent Delivery",
           href: "/diagnostic/configuration/urgent-delivery-items",
+          permission: SharedPermission.TestItemView,
+        },
+        {
+          title: "Sample Types",
+          href: "/diagnostic/configuration/sample-types",
+          permission: SharedPermission.TestItemView,
+        },
+        {
+          title: "Collection Times",
+          href: "/diagnostic/configuration/collection-times",
+          permission: SharedPermission.TestItemView,
+        },
+        {
+          title: "Report Groups",
+          href: "/diagnostic/configuration/report-groups",
           permission: SharedPermission.TestItemView,
         },
         {

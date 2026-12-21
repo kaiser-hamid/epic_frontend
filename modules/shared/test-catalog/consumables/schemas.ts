@@ -10,8 +10,8 @@ const MAX_TAKA = 1_000_000
 /**
  * A consumable. `consumable_role` ("" until chosen) is its type: set on add only, as it gives the
  * code prefix. The rate is typed in taka (`api.ts` sends paisa). On add the backend generates the
- * code (`CNT011`) unless `use_reserved_code` is ticked and one of the type's free reserved codes
- * is picked as `code`.
+ * code (`C0001` for a container, `NDL011` for a needle) unless, for a needle, `use_reserved_code`
+ * is ticked and one of the type's free reserved codes is picked as `code`.
  */
 export const consumableSchema = z
   .object({

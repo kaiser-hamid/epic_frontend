@@ -4,7 +4,6 @@ import { optionalEnum, text, wholeNumber } from "@/lib/form-schemas"
 import { Gender } from "@/modules/shared/patient/enums"
 import {
   DiscountGroup,
-  NeedleRequirement,
   TestItemKind,
 } from "@/modules/shared/test-catalog/enums"
 import type { TestItemRecord } from "@/modules/shared/test-catalog/test-items/types"
@@ -27,9 +26,9 @@ const percent = z
  * percent (`discount_percent`); `api.ts` sends paisa and basis points. Discount Not Allowed
  * (`discount_not_allowed`) and an own discount of 0 % are one setting, kept in step by the form
  * and again by the backend. The
- * department and container are picked by id as strings ("" = none). Fields the kind does not
- * use are hidden and sent empty; the backend checks the catalog rules (container,
- * reserved code) and puts its errors on the fields.
+ * department is picked by id as a string ("" = none). Fields the kind does not use are hidden and
+ * sent empty; the backend checks the catalog rules (reserved code) and puts its errors on the
+ * fields. An exam's sample, report and collection settings are saved on its Additional Settings.
  *
  * `code` is the saved code on edit. On add the backend generates it (`BC001`) unless
  * `use_reserved_code` is ticked and one of the department's free reserved codes is picked.
@@ -53,10 +52,6 @@ export const testItemSchema = z
     normal_delivery_hours: wholeNumber(1, 8760).optional(),
     urgent_delivery_hours: wholeNumber(1, 8760).optional(),
     gender: optionalEnum(Gender),
-    container_item_id: z.string(),
-    collect_individually: z.boolean(),
-    needle: z.enum(NeedleRequirement),
-    collection_count: wholeNumber(1, 10),
     is_active: z.boolean(),
   })
   .superRefine((values, context) => {
@@ -89,10 +84,6 @@ export const emptyTestItem: TestItemValues = {
   normal_delivery_hours: undefined,
   urgent_delivery_hours: undefined,
   gender: "",
-  container_item_id: "",
-  collect_individually: false,
-  needle: NeedleRequirement.None,
-  collection_count: 1,
   is_active: true,
 }
 
@@ -118,10 +109,6 @@ export function testItemValues(item: TestItemRecord): TestItemOutput {
     normal_delivery_hours: orUndefined(item.normal_delivery_hours),
     urgent_delivery_hours: orUndefined(item.urgent_delivery_hours),
     gender: item.gender ?? "",
-    container_item_id: item.container ? String(item.container.id) : "",
-    collect_individually: item.collect_individually,
-    needle: item.needle,
-    collection_count: item.collection_count,
     is_active: item.is_active,
   }
 }

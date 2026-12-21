@@ -1,6 +1,11 @@
 "use client"
 
-import { CircleCheckIcon, CircleOffIcon, PencilIcon } from "lucide-react"
+import {
+  CircleCheckIcon,
+  CircleOffIcon,
+  PencilIcon,
+  SlidersHorizontalIcon,
+} from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 import { toast } from "sonner"
@@ -12,12 +17,16 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu"
 import { errorMessage } from "@/lib/api-error"
+import { TestItemKind } from "@/modules/shared/test-catalog/enums"
 import { testItemListHref } from "@/modules/shared/test-catalog/test-items/components/test-item-form"
 import { useUpdateTestItem } from "@/modules/shared/test-catalog/test-items/queries"
 import { testItemValues } from "@/modules/shared/test-catalog/test-items/schemas"
 import type { TestItemRecord } from "@/modules/shared/test-catalog/test-items/types"
 
-/** Three-dot menu of an exam row (`sh.test_item.update` only): edit, activate / deactivate. */
+/**
+ * Three-dot menu of an exam row (`sh.test_item.update` only): edit, Additional Settings (exams
+ * only: sample, report, vacuette and sample collections), activate / deactivate.
+ */
 export function TestItemRowActions({ record }: { record: TestItemRecord }) {
   const [confirming, setConfirming] = useState(false)
   const updateTestItem = useUpdateTestItem()
@@ -51,6 +60,16 @@ export function TestItemRowActions({ record }: { record: TestItemRecord }) {
             Edit
           </Link>
         </DropdownMenuItem>
+        {record.kind === TestItemKind.Exam ? (
+          <DropdownMenuItem asChild>
+            <Link
+              href={`${testItemListHref}/${record.id}/settings?tab=sample-report`}
+            >
+              <SlidersHorizontalIcon />
+              Additional Settings
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           variant={record.is_active ? "destructive" : "default"}

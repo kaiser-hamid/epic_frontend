@@ -225,10 +225,15 @@ export type Invoice = {
   test_types?: TestType[]
   status: BillingStatus
   /**
-   * Test types with a test already taken (a Blood Bank case open): their lines can't be cancelled.
-   * Sent for an active single bill; null otherwise.
+   * Test types with a test already taken (a Blood Bank case open, a lab tube collected). Sent for an
+   * active single bill; null otherwise.
    */
   taken_test_types?: TestType[] | null
+  /**
+   * The lines already taken, which can't be cancelled: every Blood Bank line once its case is open,
+   * and each lab exam whose tube is collected. Sent with `taken_test_types`.
+   */
+  taken_item_ids?: number[] | null
   /** Exam Add's response only: the change just saved, to print. */
   added_change_id?: number
   /** Post Order Discount's response only: the change just saved, to print. */

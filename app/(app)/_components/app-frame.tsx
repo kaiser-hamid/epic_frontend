@@ -3,6 +3,7 @@
 import { LayoutDashboardIcon } from "lucide-react"
 
 import { bloodBankNav } from "@/modules/blood-bank/nav"
+import { labNav } from "@/modules/lab/nav"
 import { billingNav } from "@/modules/shared/billing/nav"
 import { diagnosticNav } from "@/modules/shared/diagnostic/nav"
 import { marketingNav } from "@/modules/shared/marketing/nav"
@@ -19,6 +20,7 @@ const navItems: NavItem[] = [
   { title: "Dashboard", href: "/", icon: LayoutDashboardIcon },
   billingNav,
   bloodBankNav,
+  labNav,
   diagnosticNav,
   userManagementNav,
   marketingNav,

@@ -40,13 +40,11 @@ import { cn } from "@/lib/utils"
 import { genderLabels } from "@/modules/shared/patient/enums"
 import {
   discountGroupLabels,
-  needleRequirementLabels,
   TestItemKind,
   testItemKindLabels,
   testTypeLabels,
 } from "@/modules/shared/test-catalog/enums"
 import {
-  useContainerOptions,
   useCreateTestItem,
   useReservedCodeOptions,
   useTestItemDepartmentOptions,
@@ -260,14 +258,14 @@ function ReservedCodeFields() {
 
 /**
  * The exam's fields in the order they are filled, in sections; the kind decides whether the
- * Delivery & collection section shows. On add the code is generated
+ * Delivery section shows (sample, report and collection settings are on the exam's Additional
+ * Settings). On add the code is generated
  * unless a reserved one is picked; on edit (`record`) code, kind and department are read-only,
  * as they never change.
  */
 function TestItemFields({ record }: { record: TestItemRecord | null }) {
   const kind = useWatch<TestItemValues, "kind">({ name: "kind" })
   const departments = useTestItemDepartmentOptions()
-  const containers = useContainerOptions()
   const departmentLabels = useMemo(
     () =>
       optionLabels(
@@ -277,15 +275,6 @@ function TestItemFields({ record }: { record: TestItemRecord | null }) {
           `${department.name} (${department.code}) · ${testTypeLabels[department.test_type]}`
       ),
     [departments.data, record?.department]
-  )
-  const containerLabels = useMemo(
-    () =>
-      optionLabels(
-        containers.data,
-        record?.container,
-        (container) => `${container.name} (${container.code})`
-      ),
-    [containers.data, record?.container]
   )
 
   return (
@@ -373,8 +362,8 @@ function TestItemFields({ record }: { record: TestItemRecord | null }) {
 
       {kind === TestItemKind.Exam ? (
         <Section
-          title="Delivery & collection"
-          description="When the report is ready, and the needles and tubes Add Vacuette puts on the bill."
+          title="Delivery"
+          description="When the report is ready, and who the exam is for."
         >
           <NumberControl
             name="normal_delivery_hours"
@@ -394,31 +383,6 @@ function TestItemFields({ record }: { record: TestItemRecord | null }) {
             optional
             labels={genderLabels}
             placeholder="Any gender"
-          />
-          <EnumControl
-            name="container_item_id"
-            label="Container"
-            optional
-            searchable
-            labels={containerLabels}
-            placeholder={containers.isPending ? "Loading…" : "No container"}
-          />
-          <EnumControl
-            name="needle"
-            label="Needle"
-            required
-            labels={needleRequirementLabels}
-          />
-          <NumberControl
-            name="collection_count"
-            label="Collections"
-            required
-            max={10}
-          />
-          <CheckboxControl
-            name="collect_individually"
-            label="Collect in its own container"
-            className="col-span-full"
           />
         </Section>
       ) : null}
@@ -501,16 +465,12 @@ export function TestItemFormSkeleton() {
           </Section>
         </div>
         <Section
-          title="Delivery & collection"
-          description="When the report is ready, and the needles and tubes Add Vacuette puts on the bill."
+          title="Delivery"
+          description="When the report is ready, and who the exam is for."
         >
           <FieldSkeleton label="Normal delivery" />
           <FieldSkeleton label="Urgent delivery" />
           <FieldSkeleton label="Only for gender" />
-          <FieldSkeleton label="Container" />
-          <FieldSkeleton label="Needle" />
-          <FieldSkeleton label="Collections" />
-          <CheckboxSkeleton label="Collect in its own container" />
         </Section>
         <div className="flex justify-end gap-2">
           <Skeleton className="h-9 w-20" />

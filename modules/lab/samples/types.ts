@@ -1,0 +1,104 @@
+import type { LabSampleStatus } from "@/modules/lab/enums"
+import type { Gender } from "@/modules/shared/patient/enums"
+
+type Named = { id: number; name: string }
+type Coded = { id: number; code: string; name: string }
+
+/** A catalog exam on a tube (`short_name` is what the label prints). */
+export type LabExam = Coded & { short_name: string | null }
+
+/**
+ * One exam in a tube. `exam` is the billed exam; for a panel's sample collection (`is_chunk`,
+ * e.g. GTT's 2-hour glucose) `part` is the exam collected in this tube.
+ */
+export type LabSampleTest = {
+  id: number
+  billing_item_id: number
+  exam: LabExam
+  part: LabExam
+  is_chunk: boolean
+}
+
+/** A tube (LAB No) of a bill, numbered at billing. */
+export type LabSample = {
+  id: number
+  /** The bill's lab order (labels are printed per order). */
+  order_id: number
+  lab_no: string
+  status: LabSampleStatus
+  department: Named
+  sample_type: Coded | null
+  container: Coded | null
+  /** Null for the first draw. */
+  collection_time: (Named & { minutes_after: number | null }) | null
+  own_tube: boolean
+  /** The tube a Split took this one off (Sample Collection only). */
+  split_from_lab_no?: string | null
+  created_at: string
+  collected_at: string | null
+  collected_by: Named | null
+  tests: LabSampleTest[]
+}
+
+export type LabPatient = {
+  id: number
+  patient_no: string
+  name: string
+  gender: Gender | null
+  age_label: string | null
+  phone: string | null
+}
+
+/** A tube on a bill's Sample Collection screen. */
+export type CollectionSample = LabSample & {
+  /** One of its exams is billed for urgent delivery. */
+  is_urgent: boolean
+  /** A later tube's guide time: the first draw's collection plus its collection time. */
+  due_at: string | null
+  label_print_count: number
+  /** The printer commands of a label just printed (Collect, Label); null otherwise. */
+  label_command: string | null
+}
+
+/** `GET /api/lab/sample-collection`: a bill's tubes, first draw first. */
+export type LabSampleCollection = {
+  order: { id: number; status: "open" | "cancelled" }
+  invoice: {
+    id: number
+    invoice_no: string
+    status: string
+    billed_at: string
+    delivery_at: string | null
+    referred_by: string | null
+    remarks: string | null
+  }
+  patient: LabPatient | null
+  samples: CollectionSample[]
+}
+
+/** A row of the Pending and Collected lists. */
+export type LabSampleRow = LabSample & {
+  invoice_no: string | null
+  patient: LabPatient | null
+  is_urgent: boolean
+}
+
+/** Filters the backend allows on `GET /api/lab/samples`. */
+export type LabSampleFilters = {
+  status?: LabSampleStatus | null
+  /** Exact, for a label barcode scan. */
+  lab_no?: string | null
+  invoice_no?: string | null
+  department_id?: number | null
+  urgent?: boolean | null
+  billed_from?: string | null
+  billed_to?: string | null
+  collected_from?: string | null
+  collected_to?: string | null
+}
+
+export const labSampleSortableColumns = [
+  "lab_no",
+  "created_at",
+  "collected_at",
+] as const

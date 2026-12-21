@@ -1,0 +1,104 @@
+import { apiClient } from "@/lib/api-client"
+import type {
+  ListParams,
+  PaginatedResponse,
+  ResourceResponse,
+} from "@/lib/api-types"
+import type {
+  LabSampleCollection,
+  LabSampleFilters,
+  LabSampleRow,
+} from "@/modules/lab/samples/types"
+
+const basePath = "/api/lab"
+
+export type LabSampleListParams = Omit<ListParams, "filter" | "include"> & {
+  filter?: LabSampleFilters
+}
+
+export type PrintLabSampleLabelsInput = {
+  orderId: number
+  sampleIds: number[]
+  /** Required when any of the labels was printed before. */
+  reprintReason?: string
+}
+
+/** A LAB No is all digits; an invoice no starts with its branch code. */
+export function isLabNo(scanned: string): boolean {
+  return /^\d+$/.test(scanned.trim())
+}
+
+/**
+ * A bill's Sample Collection screen, by its invoice no or one of its LAB Nos.
+ * `404 LAB_ORDER_NOT_FOUND` when no lab order of the session branch matches.
+ */
+export async function findLabSampleCollection(
+  scanned: string
+): Promise<LabSampleCollection> {
+  const value = scanned.trim()
+  const response = await apiClient.get<ResourceResponse<LabSampleCollection>>(
+    `${basePath}/sample-collection`,
+    { params: isLabNo(value) ? { lab_no: value } : { invoice_no: value } }
+  )
+  return response.data.data
+}
+
+/**
+ * Collects the ticked pending tubes, all or none, and logs their first label prints. The same
+ * `idempotencyKey` resubmitted returns the same tubes. `409 LAB_SAMPLE_NOT_PENDING` when one
+ * was collected meanwhile.
+ */
+export async function collectLabSamples(
+  orderId: number,
+  sampleIds: number[],
+  idempotencyKey: string
+): Promise<LabSampleCollection> {
+  const response = await apiClient.post<ResourceResponse<LabSampleCollection>>(
+    `${basePath}/orders/${orderId}/samples/collect`,
+    { idempotency_key: idempotencyKey, sample_ids: sampleIds }
+  )
+  return response.data.data
+}
+
+/**
+ * Moves the chosen exams of a pending tube onto a new LAB No; the bill is unchanged.
+ * `422 LAB_SPLIT_LEAVES_NO_TEST` when none would stay.
+ */
+export async function splitLabSample(
+  sampleId: number,
+  testIds: number[]
+): Promise<LabSampleCollection> {
+  const response = await apiClient.post<ResourceResponse<LabSampleCollection>>(
+    `${basePath}/samples/${sampleId}/split`,
+    { test_ids: testIds }
+  )
+  return response.data.data
+}
+
+/**
+ * Logs the print of one or more tube labels (all or none) and returns the screen with their
+ * printer commands. `422 REPRINT_REASON_REQUIRED` when one was printed before and no reason
+ * is given.
+ */
+export async function printLabSampleLabels({
+  orderId,
+  sampleIds,
+  reprintReason,
+}: PrintLabSampleLabelsInput): Promise<LabSampleCollection> {
+  const response = await apiClient.post<ResourceResponse<LabSampleCollection>>(
+    `${basePath}/orders/${orderId}/sample-labels`,
+    { sample_ids: sampleIds, reprint_reason: reprintReason?.trim() || null }
+  )
+  return response.data.data
+}
+
+/** The branch's tubes for the Pending and Collected tabs; oldest first by default. */
+export async function listLabSamples(
+  params: LabSampleListParams
+): Promise<PaginatedResponse<LabSampleRow>> {
+  const response = await apiClient.get<PaginatedResponse<LabSampleRow>>(
+    `${basePath}/samples`,
+    { params }
+  )
+  return response.data
+}

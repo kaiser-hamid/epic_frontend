@@ -86,7 +86,7 @@ export const departmentKindLabels: Record<DepartmentKind, string> = {
 
 /**
  * Mirrors the backend `NeedleRequirement`: whether an exam's sample takes a needle, and whether it
- * shares the bill's one needle.
+ * shares the needle of its collection time (one per bill and collection time).
  */
 export const NeedleRequirement = {
   None: "none",
@@ -117,4 +117,23 @@ export const consumableRoleLabels: Record<ConsumableRole, string> = {
   container: "Container",
   needle: "Needle",
   child_needle: "Child Needle (Butterfly)",
+}
+
+/**
+ * Mirrors the backend `ReportType`: how an exam's report is paged. `group` shares one page with
+ * the bill's other exams of its report group (it then needs a group), `single` gets its own page,
+ * `none` prints no report.
+ */
+export const ReportType = {
+  Single: "single",
+  Group: "group",
+  None: "none",
+} as const
+
+export type ReportType = (typeof ReportType)[keyof typeof ReportType]
+
+export const reportTypeLabels: Record<ReportType, string> = {
+  single: "Single Report",
+  group: "Group Report",
+  none: "No Report",
 }

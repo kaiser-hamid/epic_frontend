@@ -351,7 +351,7 @@ export type CancelInvoiceInput = { id: number; reason: string }
 /**
  * Order Cancel: cancels a bill, paid or not, with a reason; everything paid becomes refund due
  * (`refund_due_amount`). `INVOICE_TEST_TAKEN` when a test on it was taken (a Blood Bank case
- * opened).
+ * opened, a lab tube collected).
  * Returns the bill with its `changes` and `payments`. Needs `sh.billing.cancel`.
  */
 export async function cancelInvoice({

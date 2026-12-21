@@ -87,6 +87,7 @@ export function useBreadcrumbLabel(segment: string, label: string | undefined) {
 const segmentLabels: Record<string, string> = {
   new: "New",
   edit: "Edit",
+  settings: "Additional Settings",
 }
 
 function humanize(segment: string): string {

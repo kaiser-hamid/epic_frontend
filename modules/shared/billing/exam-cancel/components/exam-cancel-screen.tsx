@@ -53,7 +53,7 @@ import { testTypeLabels } from "@/modules/shared/test-catalog/enums"
  * (exams, and the needles, tubes or urgent delivery item they no longer need) and cancel them
  * with a reason. The bill is repriced, each remaining line keeping its discount; the cancel
  * lowers the due first, and what was paid past the new payable becomes refund due (paid out in
- * Refund Only). Lines of a test type with a test taken (a Blood Bank case open) can't be ticked.
+ * Refund Only). Lines already taken (a Blood Bank case open, a lab tube collected) can't be ticked.
  * The left 5/8 holds the form; the right 3/8 shows the bill's latest Customer Copy (A5 PDF).
  */
 export function ExamCancelScreen() {
@@ -171,7 +171,7 @@ function lineLock(invoice: Invoice, item: InvoiceItem): string | null {
   if (item.status === BillingItemStatus.Cancelled) {
     return "Already cancelled"
   }
-  if (invoice.taken_test_types?.includes(item.test_type)) {
+  if (invoice.taken_item_ids?.includes(item.id)) {
     return `${testTypeLabels[item.test_type]} test taken`
   }
   return null

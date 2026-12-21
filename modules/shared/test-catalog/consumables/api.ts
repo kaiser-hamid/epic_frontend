@@ -4,7 +4,7 @@ import type {
   PaginatedResponse,
   ResourceResponse,
 } from "@/lib/api-types"
-import type { ConsumableRole } from "@/modules/shared/test-catalog/enums"
+import { ConsumableRole } from "@/modules/shared/test-catalog/enums"
 import type { ConsumableOutput } from "@/modules/shared/test-catalog/consumables/schemas"
 import type {
   ConsumableFilters,
@@ -60,8 +60,9 @@ export type CreateConsumableInput = {
 }
 
 /**
- * No code (the backend generates the type's next one) unless a reserved code was picked, plus the
- * form's idempotency key, so a resubmitted form returns the item already saved.
+ * No code (the backend generates the type's next one: `C0001` for a container, `NDL011` for a
+ * needle) unless a needle's reserved code was picked, plus the form's idempotency key, so a
+ * resubmitted form returns the item already saved. A container never takes a picked code.
  */
 export async function createConsumable({
   values,
@@ -71,7 +72,11 @@ export async function createConsumable({
     basePath,
     {
       ...toConsumablePayload(values),
-      code: values.use_reserved_code ? values.code : null,
+      code:
+        values.use_reserved_code &&
+        values.consumable_role !== ConsumableRole.Container
+          ? values.code
+          : null,
       idempotency_key: idempotencyKey,
     }
   )
