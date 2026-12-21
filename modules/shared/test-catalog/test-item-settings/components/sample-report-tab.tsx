@@ -2,11 +2,16 @@
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMemo } from "react"
-import { FormProvider, useForm, useWatch } from "react-hook-form"
+import { Controller, FormProvider, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 
 import { Form } from "@/components/form"
-import { EnumControl } from "@/components/form-controls"
+import {
+  ControlField,
+  EnumControl,
+  TextControl,
+} from "@/components/form-controls"
+import { Textarea } from "@/components/ui/textarea"
 import { errorMessage } from "@/lib/api-error"
 import { applyServerErrors } from "@/lib/form-errors"
 import {
@@ -134,6 +139,44 @@ export function SampleReportTab({
             id="labels"
             label="Labels"
             value={String(settings.counts.labels)}
+          />
+        </SettingsSection>
+        <SettingsSection
+          title="Sample Collection"
+          description="Shown to the phlebotomist on Sample Collection for this exam."
+        >
+          <TextControl
+            name="min_collection_volume"
+            label="Minimum collection volume"
+            placeholder="e.g. 2 ml"
+            disabled={!canUpdate}
+          />
+          <Controller
+            name="collection_instructions"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <ControlField
+                label="Sample collection instructions"
+                htmlFor="collection_instructions"
+                error={fieldState.error}
+                invalid={fieldState.invalid}
+                className="col-span-full"
+              >
+                <Textarea
+                  id="collection_instructions"
+                  name={field.name}
+                  ref={field.ref}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  maxLength={1000}
+                  rows={3}
+                  placeholder="e.g. Patient fasting 8 to 10 hours."
+                  disabled={!canUpdate}
+                  aria-invalid={fieldState.invalid}
+                />
+              </ControlField>
+            )}
           />
         </SettingsSection>
         {canUpdate ? (

@@ -53,7 +53,7 @@ app/
   (app)/diagnostic/configuration/test-items/[testItemId]/edit/page.tsx  # Edit exam (sh.test_item.update)
   (app)/diagnostic/configuration/test-items/[testItemId]/settings/page.tsx  # Exam Additional Settings (sh.test_item.view; saves with .update): tabs Sample & Report | Vacuette & Needle | Sample Collections, kept in ?tab=
   (app)/diagnostic/configuration/consumables/page.tsx                    # Consumables: list, add/edit dialog (sh.test_item.*); containers coded C0001…, needles NDL + reserved codes, kept out of Exams
-  (app)/diagnostic/configuration/sample-types/page.tsx                   # Sample Types (S0001…), Collection Times, Report Groups: list, add/edit dialog (sh.test_item.*); same shape under collection-times/, report-groups/
+  (app)/diagnostic/configuration/sample-types/page.tsx                   # Sample Types (S0001…), Report Groups: list, add/edit dialog (sh.test_item.*); same shape under report-groups/
   (app)/diagnostic/configuration/urgent-delivery-items/page.tsx           # Urgent Delivery: list, add/edit dialog (sh.test_item.*); coded DC + rate, kept out of Exams
   (app)/diagnostic/configuration/departments/page.tsx                   # Departments: list, add/edit dialog (sh.department.*)
 proxy.ts                                # optimistic session-cookie redirect only
@@ -65,8 +65,8 @@ modules/
     notification/                       # enums (SmsStatus, SmsPurpose), sms-logs/: SMS log list (refreshes while any row is queued)
     marketing/                          # nav (Marketing group): Discount Beneficiaries (the discount reference lists), …
     miscellaneous/                      # nav (Miscellaneous group): screens of no business module
-    diagnostic/                         # nav (Diagnostic System group): Configuration > Exams, Consumables, Urgent Delivery, Sample Types, Collection Times, Report Groups, Departments
-    test-catalog/                       # enums, the bill's test item lookup; test-items/: Exams list + full-page form; test-item-settings/: an exam's Additional Settings tabs; departments/: list + dialog; consumables/, urgent-delivery-items/, sample-types/, collection-times/, report-groups/: list + dialog
+    diagnostic/                         # nav (Diagnostic System group): Configuration > Exams, Consumables, Urgent Delivery, Sample Types, Report Groups, Departments
+    test-catalog/                       # enums, the bill's test item lookup; test-items/: Exams list + full-page form; test-item-settings/: an exam's Additional Settings tabs; departments/: list + dialog; consumables/, urgent-delivery-items/, sample-types/, report-groups/: list + dialog
     layout/                             # AppShell (sidebar-07), NavMain, breadcrumbs, NavItem type
     patient/                            # patient lookup, PatientCombobox
   blood-bank/

@@ -1,24 +1,25 @@
 import { z } from "zod"
 
 import { optionalEnum, text } from "@/lib/form-schemas"
-import { ConsumableRole } from "@/modules/shared/test-catalog/enums"
+import { ConsumableType } from "@/modules/shared/test-catalog/enums"
 import type { ConsumableRecord } from "@/modules/shared/test-catalog/consumables/types"
 
 /** Most taka a rate may be (the backend's limit, 100,000,000 paisa). */
 const MAX_TAKA = 1_000_000
 
 /**
- * A consumable. `consumable_role` ("" until chosen) is its type: set on add only, as it gives the
- * code prefix. The rate is typed in taka (`api.ts` sends paisa). On add the backend generates the
- * code (`C0001` for a container, `NDL011` for a needle) unless, for a needle, `use_reserved_code`
- * is ticked and one of the type's free reserved codes is picked as `code`.
+ * A consumable. `consumable_type` ("" until chosen) is set on add only, as it gives the code
+ * prefix; `is_child` (needles only) marks the child (butterfly) needle. The rate is typed in taka
+ * (`api.ts` sends paisa). On add the backend generates the code (`CNT003`, `NDL011`) unless
+ * `use_reserved_code` is ticked and one of the type's free reserved codes is picked as `code`.
  */
 export const consumableSchema = z
   .object({
-    consumable_role: optionalEnum(ConsumableRole).refine(
+    consumable_type: optionalEnum(ConsumableType).refine(
       (value) => value !== "",
       "Select the type."
     ),
+    is_child: z.boolean(),
     name: text(255).min(1, "Enter the name."),
     rate: z
       .number({ error: "Enter the amount." })
@@ -33,13 +34,14 @@ export const consumableSchema = z
     message: "Select the reserved code.",
   })
 
-/** The form state (`consumable_role` "" until chosen, an empty rate `undefined`). */
+/** The form state (`consumable_type` "" until chosen, an empty rate `undefined`). */
 export type ConsumableValues = z.input<typeof consumableSchema>
 
 export type ConsumableOutput = z.output<typeof consumableSchema>
 
 export const emptyConsumable: ConsumableValues = {
-  consumable_role: "",
+  consumable_type: "",
+  is_child: false,
   name: "",
   rate: undefined as unknown as number,
   is_active: true,
@@ -50,7 +52,8 @@ export const emptyConsumable: ConsumableValues = {
 /** The edit form's values for a saved consumable. */
 export function consumableValues(item: ConsumableRecord): ConsumableOutput {
   return {
-    consumable_role: item.consumable_role,
+    consumable_type: item.consumable_type,
+    is_child: item.is_child,
     name: item.name,
     rate: item.rate / 100,
     is_active: item.is_active,

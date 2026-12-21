@@ -21,19 +21,8 @@ import {
 } from "@/modules/shared/test-catalog/enums"
 import { testItemListHref } from "@/modules/shared/test-catalog/test-items/components/test-item-form"
 import { useTestItem } from "@/modules/shared/test-catalog/test-items/queries"
-import type { TestItemRecord } from "@/modules/shared/test-catalog/test-items/types"
 
 const hours = (value: number | null) => (value === null ? null : `${value}h`)
-
-/** The exam's own discount as the form sets it: not allowed, a rate, or the group's rate. */
-function ownDiscount(record: TestItemRecord): string | null {
-  if (record.discount_not_allowed) {
-    return "Not allowed"
-  }
-  return record.discount_rate_bp === null
-    ? null
-    : `${record.discount_rate_bp / 100}%`
-}
 
 /**
  * The exam as the exam form saved it (code, names, pricing, delivery), read-only above the
@@ -88,7 +77,6 @@ export function ExamDetailsCard({
                   : "Never discounted by a policy"
               }
             />
-            <Detail label="Own discount" value={ownDiscount(record)} />
             <Detail
               label="Normal delivery"
               value={hours(record.normal_delivery_hours)}

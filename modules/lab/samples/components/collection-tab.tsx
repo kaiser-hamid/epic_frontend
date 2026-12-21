@@ -43,7 +43,11 @@ import {
   LabSampleErrorCode,
   labSampleErrorText,
 } from "@/modules/lab/samples/error-messages"
-import { collectionTimeLabel, examsSummary } from "@/modules/lab/samples/format"
+import {
+  collectionNote,
+  examsSummary,
+  tubeLabel,
+} from "@/modules/lab/samples/format"
 import {
   useCollectLabSamples,
   useFindLabSampleCollection,
@@ -364,10 +368,10 @@ function CollectionWorkspace({
                   <TableHeader>
                     <TableRow>
                       <TableHead>LAB No</TableHead>
-                      <TableHead>Collection</TableHead>
+                      <TableHead>Seq.</TableHead>
                       <TableHead>Department</TableHead>
                       <TableHead>Sample</TableHead>
-                      <TableHead>Container</TableHead>
+                      <TableHead>Tube</TableHead>
                       <TableHead>Exams</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Collected at</TableHead>
@@ -437,6 +441,7 @@ function CollectionWorkspace({
                       <TableHead>Exam</TableHead>
                       <TableHead>Code</TableHead>
                       <TableHead>Billed as</TableHead>
+                      <TableHead>Collection note</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -466,6 +471,9 @@ function CollectionWorkspace({
                         <TableCell>{test.part.code}</TableCell>
                         <TableCell>
                           {test.is_chunk ? test.exam.name : "—"}
+                        </TableCell>
+                        <TableCell className="max-w-72 whitespace-normal text-muted-foreground">
+                          {collectionNote(test) ?? "—"}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -598,23 +606,18 @@ function TubeRow({
           ) : null}
         </span>
       </TableCell>
-      <TableCell>
-        <div className="flex flex-col">
-          <span>{collectionTimeLabel(sample)}</span>
-          {isPending && sample.due_at ? (
-            <span className="text-xs text-muted-foreground">
-              Due <DateTime value={sample.due_at} />
-            </span>
-          ) : null}
-        </div>
-      </TableCell>
+      <TableCell className="tabular-nums">{sample.sequence}</TableCell>
       <TableCell>{sample.department.name}</TableCell>
       <TableCell>
         {sample.sample_type
           ? `${sample.sample_type.name} (${sample.sample_type.code})`
           : "—"}
       </TableCell>
-      <TableCell>{sample.container?.name ?? "—"}</TableCell>
+      <TableCell
+        className={cn(sample.tube === null && "text-muted-foreground italic")}
+      >
+        {tubeLabel(sample)}
+      </TableCell>
       <TableCell className="max-w-56 truncate">
         {examsSummary(sample)}
       </TableCell>

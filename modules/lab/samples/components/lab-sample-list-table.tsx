@@ -22,7 +22,7 @@ import { todayIsoDate } from "@/lib/format"
 import { LabSampleStatus } from "@/modules/lab/enums"
 import { LabPermission } from "@/modules/lab/permissions"
 import { useLabLabelPrinter } from "@/modules/lab/samples/components/lab-label-printer"
-import { collectionTimeLabel, examsSummary } from "@/modules/lab/samples/format"
+import { examsSummary, tubeLabel } from "@/modules/lab/samples/format"
 import { useLabSamples } from "@/modules/lab/samples/queries"
 import {
   labSampleSortableColumns,
@@ -82,9 +82,16 @@ const sharedColumns = [
     cell: ({ row }) => row.original.department.name,
   }),
   helper.display({
-    id: "collection_time",
-    header: "Collection",
-    cell: ({ row }) => collectionTimeLabel(row.original),
+    id: "sequence",
+    header: "Seq.",
+    cell: ({ row }) => (
+      <span className="tabular-nums">{row.original.sequence}</span>
+    ),
+  }),
+  helper.display({
+    id: "tube",
+    header: "Tube",
+    cell: ({ row }) => tubeLabel(row.original),
   }),
   helper.display({
     id: "exams",

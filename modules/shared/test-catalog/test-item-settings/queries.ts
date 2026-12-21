@@ -10,7 +10,6 @@ import {
 import { testItemKeys } from "@/modules/shared/test-catalog/queries"
 import {
   getTestItemSettings,
-  listCollectionTimeOptions,
   listReportGroupOptions,
   listSampleTypeOptions,
   updateCollections,
@@ -26,8 +25,6 @@ export const testItemSettingsKeys = {
   detail: (id: number) => [...testItemSettingsKeys.details(), id] as const,
   sampleTypeOptions: () =>
     [...testItemSettingsKeys.all, "sample-type-options"] as const,
-  collectionTimeOptions: () =>
-    [...testItemSettingsKeys.all, "collection-time-options"] as const,
   reportGroupOptions: () =>
     [...testItemSettingsKeys.all, "report-group-options"] as const,
 }
@@ -47,14 +44,6 @@ export function useSampleTypeOptions() {
   })
 }
 
-export function useCollectionTimeOptions() {
-  return useQuery({
-    queryKey: testItemSettingsKeys.collectionTimeOptions(),
-    queryFn: listCollectionTimeOptions,
-    staleTime: 60_000,
-  })
-}
-
 export function useReportGroupOptions() {
   return useQuery({
     queryKey: testItemSettingsKeys.reportGroupOptions(),
@@ -65,7 +54,7 @@ export function useReportGroupOptions() {
 
 /**
  * The saved settings replace the cached ones. Other exams' settings are refetched, as they show
- * this exam's sample type and container when it is one of their sample collections.
+ * this exam's sample type and tubes when it is one of their sample collections.
  */
 function refreshAfterChange(queryClient: QueryClient, saved: TestItemSettings) {
   queryClient.setQueryData(testItemSettingsKeys.detail(saved.id), saved)

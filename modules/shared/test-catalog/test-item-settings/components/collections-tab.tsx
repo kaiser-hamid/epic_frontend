@@ -2,18 +2,13 @@
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { ArrowDownIcon, ArrowUpIcon, XIcon } from "lucide-react"
-import { useMemo, useState } from "react"
-import {
-  FormProvider,
-  useFieldArray,
-  useForm,
-  type FieldError as RhfFieldError,
-} from "react-hook-form"
+import { useState } from "react"
+import { FormProvider, useFieldArray, useForm } from "react-hook-form"
 import { toast } from "sonner"
 
 import { AutocompleteInput } from "@/components/autocomplete-input"
 import { Form } from "@/components/form"
-import { CheckboxControl, EnumControl } from "@/components/form-controls"
+import { CheckboxControl, NumberControl } from "@/components/form-controls"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -37,14 +32,11 @@ import { applyServerErrors } from "@/lib/form-errors"
 import { TestItemKind } from "@/modules/shared/test-catalog/enums"
 import { useTestItemLookup } from "@/modules/shared/test-catalog/queries"
 import {
-  optionLabels,
+  listError,
   SettingsButtons,
 } from "@/modules/shared/test-catalog/test-item-settings/components/settings-section"
 import { testItemSettingsErrorMessages } from "@/modules/shared/test-catalog/test-item-settings/error-messages"
-import {
-  useCollectionTimeOptions,
-  useUpdateCollections,
-} from "@/modules/shared/test-catalog/test-item-settings/queries"
+import { useUpdateCollections } from "@/modules/shared/test-catalog/test-item-settings/queries"
 import {
   collectionsSchema,
   collectionsValues,
@@ -70,24 +62,15 @@ function examOption(item: TestItem) {
   )
 }
 
-/** The list's own error (e.g. the exam is a sample collection of another panel). */
-function listError(error: unknown): RhfFieldError | undefined {
-  if (!error || typeof error !== "object") {
-    return undefined
-  }
-  const root = "root" in error ? error.root : undefined
-  if (root && typeof root === "object" && "message" in root) {
-    return root as RhfFieldError
-  }
-  return "message" in error ? (error as RhfFieldError) : undefined
-}
-
 /**
- * Sample Collections (legacy "Extra Exam" tab): the exams a panel is collected as, in order. Each
- * row is one tube and one label, at its collection time (none = the first draw); the panel
- * still prints one report. An exam may be listed again at a later time, the panel itself
- * included, but a listed exam cannot have sample collections of its own. Saving replaces the
- * list; an empty list makes the exam a single exam again.
+ * Sample Collections (legacy "Extra Exam" tab): what the exam is collected as, in order. Each
+ * active row is drawn at its sequence (legacy SCN: 1 = the first draw, 2, 3… later draws, up to
+ * the exam's Number of Collection Time on Vacuette & Needle; a bill's exams at one sequence share a
+ * needle), with its exam's tubes, in its own tube when ticked (legacy SCI). Listing other exams
+ * makes this exam a group (panel, e.g. GTT) that still prints one report; listing only itself sets
+ * when it is drawn (e.g. 2 hours after breakfast at 2). An exam may be listed again at another
+ * sequence, but a group cannot be listed. An inactive row is kept but ignored. Saving replaces the
+ * list; an empty list makes the exam a single exam again, drawn at each of its collection times.
  */
 export function CollectionsTab({
   settings,
@@ -96,34 +79,16 @@ export function CollectionsTab({
   settings: TestItemSettings
   canUpdate: boolean
 }) {
+  const maxSequence = settings.vacuette.collection_times
   const form = useForm<CollectionsValues>({
-    resolver: zodResolver(collectionsSchema),
+    resolver: zodResolver(collectionsSchema(maxSequence)),
     defaultValues: collectionsValues(settings),
   })
   const rows = useFieldArray({ control: form.control, name: "collections" })
-  const collectionTimes = useCollectionTimeOptions()
   const update = useUpdateCollections()
   const [text, setText] = useState("")
   const [search, setSearch] = useState("")
   const lookup = useTestItemLookup(search, [], undefined, TestItemKind.Exam)
-  const savedTimes = useMemo(
-    () =>
-      settings.collections.flatMap((collection) =>
-        collection.collection_time ? [collection.collection_time] : []
-      ),
-    [settings.collections]
-  )
-  const collectionTimeLabels = useMemo(() => {
-    const labels = optionLabels(
-      collectionTimes.data,
-      null,
-      (option) => option.name
-    )
-    for (const saved of savedTimes) {
-      labels[String(saved.id)] ??= saved.name
-    }
-    return labels
-  }, [collectionTimes.data, savedTimes])
   const full = rows.fields.length >= MAX_COLLECTIONS
 
   function pick(item: TestItem) {
@@ -133,11 +98,12 @@ export function CollectionsTab({
       part_item_id: item.id,
       code: item.code,
       name: item.name,
-      is_active: true,
+      part_is_active: true,
       sample_type: null,
-      container: null,
-      collection_time_id: "",
+      tubes: [],
+      sequence: 1,
       own_tube: false,
+      is_active: true,
     }
     rows.append(row, { shouldFocus: false })
   }
@@ -149,7 +115,7 @@ export function CollectionsTab({
         onSuccess: (saved) => {
           form.reset(collectionsValues(saved))
           toast.success(
-            saved.is_panel
+            saved.collections.length > 0
               ? `${saved.code}: ${saved.counts.sample_collections} sample collections saved`
               : `${saved.code} is a single exam again`
           )
@@ -173,8 +139,11 @@ export function CollectionsTab({
           <CardHeader>
             <CardTitle>Sample Collections</CardTitle>
             <CardDescription>
-              The exams this panel is collected as. Each row is its own tube and
-              label at its collection time; the panel prints one report.
+              What this exam is collected as. Each active row is drawn at its
+              sequence, 1 (the first draw) to {maxSequence} (Number of
+              Collection Time on Vacuette &amp; Needle), with its exam&apos;s
+              tubes; other exams listed here make it a group that prints one
+              report.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
@@ -209,9 +178,10 @@ export function CollectionsTab({
                   <TableRow>
                     <TableHead className="w-10">#</TableHead>
                     <TableHead>Exam</TableHead>
-                    <TableHead>Sample · container</TableHead>
-                    <TableHead className="w-56">Collection time</TableHead>
-                    <TableHead className="w-32">Tube</TableHead>
+                    <TableHead>Sample · tubes</TableHead>
+                    <TableHead className="w-28">Sequence</TableHead>
+                    <TableHead className="w-32">Own tube</TableHead>
+                    <TableHead className="w-28">Active</TableHead>
                     {canUpdate ? (
                       <TableHead className="w-28">
                         <span className="sr-only">Order and remove</span>
@@ -223,11 +193,11 @@ export function CollectionsTab({
                   {rows.fields.length === 0 ? (
                     <TableRow className="hover:bg-transparent">
                       <TableCell
-                        colSpan={canUpdate ? 6 : 5}
+                        colSpan={canUpdate ? 7 : 6}
                         className="py-6 text-center text-muted-foreground"
                       >
                         No sample collections: a single exam, collected as
-                        itself.
+                        itself at each of its collection times.
                       </TableCell>
                     </TableRow>
                   ) : null}
@@ -246,8 +216,8 @@ export function CollectionsTab({
                             {row.part_item_id === settings.id ? (
                               <Badge variant="secondary">This exam</Badge>
                             ) : null}
-                            {row.is_active ? null : (
-                              <Badge variant="destructive">Inactive</Badge>
+                            {row.part_is_active ? null : (
+                              <Badge variant="destructive">Inactive exam</Badge>
                             )}
                           </span>
                           <FieldError
@@ -261,18 +231,16 @@ export function CollectionsTab({
                         </div>
                       </TableCell>
                       <TableCell className="text-muted-foreground">
-                        {[row.sample_type, row.container]
+                        {[row.sample_type, row.tubes.join(", ")]
                           .filter(Boolean)
                           .join(" · ") || "—"}
                       </TableCell>
                       <TableCell>
-                        <EnumControl
-                          name={`collections.${index}.collection_time_id`}
-                          label={`Collection time of row ${index + 1}`}
+                        <NumberControl
+                          name={`collections.${index}.sequence`}
+                          label={`Sequence of row ${index + 1}`}
                           hideLabel
-                          optional
-                          labels={collectionTimeLabels}
-                          placeholder="First draw"
+                          max={maxSequence}
                           disabled={!canUpdate}
                         />
                       </TableCell>
@@ -280,6 +248,13 @@ export function CollectionsTab({
                         <CheckboxControl
                           name={`collections.${index}.own_tube`}
                           label="Own tube"
+                          disabled={!canUpdate}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <CheckboxControl
+                          name={`collections.${index}.is_active`}
+                          label="Active"
                           disabled={!canUpdate}
                         />
                       </TableCell>
@@ -333,8 +308,9 @@ export function CollectionsTab({
             <p className="text-sm text-muted-foreground">
               {settings.counts.sample_collections} sample collections ·{" "}
               {settings.counts.labels} labels ·{" "}
-              {settings.counts.collection_times} collection times (as saved). A
-              new exam&apos;s sample type and container show once saved.
+              {settings.counts.collection_times} collection times (as saved).
+              Sequence is the legacy SCN, own tube the SCI. A new exam&apos;s
+              sample type and tubes show once saved.
             </p>
           </CardContent>
         </Card>

@@ -1,22 +1,23 @@
-import type { ConsumableRole } from "@/modules/shared/test-catalog/enums"
+import type { ConsumableType } from "@/modules/shared/test-catalog/enums"
 
 /**
- * A consumable (backend `ConsumableResource`): a needle, tube or container a bill's Add Vacuette
- * adds. `consumable_role` is its type and gives its code prefix (`CNT011`, `NDL011`), so neither
- * ever changes. `rate` is integer paisa.
+ * A consumable (backend `ConsumableResource`): a tube or needle a bill's Add Vacuette adds.
+ * `consumable_type` gives its code prefix (`CNT011`, `NDL011`), so neither ever changes;
+ * `is_child` marks the child (butterfly) needle. `rate` is integer paisa.
  */
 export type ConsumableRecord = {
   id: number
   code: string
   name: string
-  consumable_role: ConsumableRole
+  consumable_type: ConsumableType
+  is_child: boolean
   rate: number
   is_active: boolean
   created_at: string | null
   updated_at: string | null
 }
 
-/** A role's reserved code no item has taken yet, e.g. `CNT100`. */
+/** A type's reserved code no item has taken yet, e.g. `CNT100`. */
 export type ConsumableReservedCodeOption = {
   code: string
 }
@@ -25,7 +26,8 @@ export type ConsumableReservedCodeOption = {
 export type ConsumableFilters = {
   /** Code or name (partial). */
   search?: string | null
-  consumable_role?: ConsumableRole | null
+  consumable_type?: ConsumableType | null
+  is_child?: boolean | null
   is_active?: boolean | null
 }
 

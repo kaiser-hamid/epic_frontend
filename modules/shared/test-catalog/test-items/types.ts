@@ -1,17 +1,23 @@
 import type { Gender } from "@/modules/shared/patient/enums"
 import type { Department } from "@/modules/shared/test-catalog/departments/types"
 import type {
-  ConsumableRole,
+  ConsumableType,
   DiscountGroup,
   TestItemKind,
   TestType,
 } from "@/modules/shared/test-catalog/enums"
 
-/** A tube or container an exam can be collected in (an active consumable with the `container` role). */
-export type ContainerOption = {
+/**
+ * A tube or needle an exam is (or can be) collected with (backend `ServiceItemOptionResource`):
+ * `is_child` marks the child (butterfly) needle; `is_active` its catalog status.
+ */
+export type ServiceItemOption = {
   id: number
   code: string
   name: string
+  consumable_type: ConsumableType | null
+  is_child: boolean
+  is_active: boolean
 }
 
 /** A department's reserved (VIP) code no item has taken yet, e.g. `BC100`. */
@@ -26,7 +32,8 @@ export type ReservedCodeOption = {
  * the backend keeps it in step with `discount_rate_bp` 0.
  * `test_type` and `opens_record` come from the department. Only exams have delivery hours and a
  * gender (their sample, report and collection settings are their Additional Settings, see
- * `settings/types.ts`); only urgent delivery items an urgent line range; only consumables a role.
+ * `settings/types.ts`); only urgent delivery items an urgent line range; only consumables a type
+ * (and `is_child`, the child needle).
  * `code` and `kind` never change.
  */
 export type TestItemRecord = {
@@ -49,7 +56,8 @@ export type TestItemRecord = {
   gender: Gender | null
   urgent_min_lines: number | null
   urgent_max_lines: number | null
-  consumable_role: ConsumableRole | null
+  consumable_type: ConsumableType | null
+  is_child: boolean
   is_active: boolean
   created_at: string | null
   updated_at: string | null

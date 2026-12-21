@@ -45,8 +45,9 @@ import {
 } from "@/modules/shared/test-catalog/consumables/schemas"
 import type { ConsumableRecord } from "@/modules/shared/test-catalog/consumables/types"
 import {
-  ConsumableRole,
-  consumableRoleLabels,
+  ConsumableType,
+  consumableTypeLabel,
+  consumableTypeLabels,
 } from "@/modules/shared/test-catalog/enums"
 
 function ReadonlyField({
@@ -67,20 +68,47 @@ function ReadonlyField({
 }
 
 /**
- * "Use a reserved code" and, once ticked, the type's free reserved codes (`NDL100`…). Unticked,
- * the backend generates the code. Unticking or picking another type clears the chosen code, as it
- * belongs to one type's prefix. A container has no reserved codes: its code is always generated
- * (`C0001`), so picking that type unticks the box and hides it.
+ * "Child needle" for a needle only: the butterfly needle Add Vacuette puts on an infant's bill.
+ * Picking a tube unticks and hides it.
+ */
+function ChildNeedleField() {
+  const { setValue } = useFormContext<ConsumableValues>()
+  const type = useWatch<ConsumableValues, "consumable_type">({
+    name: "consumable_type",
+  })
+
+  useEffect(() => {
+    if (type !== ConsumableType.Needle) {
+      setValue("is_child", false)
+    }
+  }, [type, setValue])
+
+  if (type !== ConsumableType.Needle) {
+    return null
+  }
+
+  return (
+    <CheckboxControl
+      name="is_child"
+      label="Child needle (butterfly, for patients under 1 year)"
+    />
+  )
+}
+
+/**
+ * "Use a reserved code" and, once ticked, the type's free reserved codes (`CNT100`, `NDL100`…).
+ * Unticked, the backend generates the code. Unticking or picking another type clears the chosen
+ * code, as it belongs to one type's prefix.
  */
 function ReservedCodeFields() {
   const { setValue, clearErrors } = useFormContext<ConsumableValues>()
   const useReservedCode = useWatch<ConsumableValues, "use_reserved_code">({
     name: "use_reserved_code",
   })
-  const role = useWatch<ConsumableValues, "consumable_role">({
-    name: "consumable_role",
+  const type = useWatch<ConsumableValues, "consumable_type">({
+    name: "consumable_type",
   })
-  const options = useConsumableReservedCodeOptions(role, useReservedCode)
+  const options = useConsumableReservedCodeOptions(type, useReservedCode)
   const codeLabels = useMemo(
     () =>
       Object.fromEntries(
@@ -88,31 +116,23 @@ function ReservedCodeFields() {
       ),
     [options.data]
   )
-  const shownRole = useRef(role)
+  const shownType = useRef(type)
 
   useEffect(() => {
-    if (shownRole.current !== role) {
-      shownRole.current = role
+    if (shownType.current !== type) {
+      shownType.current = type
       setValue("code", "")
-      if (role === ConsumableRole.Container) {
-        setValue("use_reserved_code", false)
-        clearErrors("code")
-      }
     }
-  }, [role, setValue, clearErrors])
+  }, [type, setValue])
 
   function placeholder(): string {
-    if (role === "") {
+    if (type === "") {
       return "Select the type first"
     }
     if (options.isPending) {
       return "Loading…"
     }
     return options.data?.length ? "Select the code" : "No reserved code left"
-  }
-
-  if (role === ConsumableRole.Container) {
-    return null
   }
 
   return (
@@ -135,7 +155,7 @@ function ReservedCodeFields() {
           searchable
           labels={codeLabels}
           placeholder={placeholder()}
-          disabled={role === ""}
+          disabled={type === ""}
         />
       ) : null}
     </>
@@ -143,9 +163,9 @@ function ReservedCodeFields() {
 }
 
 /**
- * Add or edit a consumable: a needle, tube or container (`record` null = add). The backend files
- * it under Service Charges, never discounted, and codes it from its type (`C0001`, `NDL011`) unless a free
- * reserved code is picked; on edit the code and type are read-only. One idempotency key per Add
+ * Add or edit a consumable: a tube or needle (`record` null = add). The backend files it under
+ * Service Charges, never discounted, and codes it from its type (`CNT003`, `NDL011`) unless a free
+ * reserved code is picked; on edit the code and type are read-only, the child flag is not. One idempotency key per Add
  * form, so a resubmission returns the item already saved. Mount it with a `key` per record. A
  * backdrop click does not close it.
  */
@@ -237,20 +257,24 @@ export function ConsumableDialog({
                   value={record.code}
                 />
                 <ReadonlyField
-                  id="consumable_role"
+                  id="consumable_type"
                   label="Type"
-                  value={consumableRoleLabels[record.consumable_role]}
+                  value={consumableTypeLabel(
+                    record.consumable_type,
+                    record.is_child
+                  )}
                 />
               </div>
             ) : (
               <EnumControl
-                name="consumable_role"
+                name="consumable_type"
                 label="Type"
                 required
-                labels={consumableRoleLabels}
+                labels={consumableTypeLabels}
                 placeholder="Select the type"
               />
             )}
+            <ChildNeedleField />
             <TextControl name="name" label="Name" required />
             <DecimalControl name="rate" label="Rate" required unit="Tk" />
             <CheckboxControl name="is_active" label="Active" />

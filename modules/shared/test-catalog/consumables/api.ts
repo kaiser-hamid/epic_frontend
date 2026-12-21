@@ -4,7 +4,7 @@ import type {
   PaginatedResponse,
   ResourceResponse,
 } from "@/lib/api-types"
-import { ConsumableRole } from "@/modules/shared/test-catalog/enums"
+import { ConsumableType } from "@/modules/shared/test-catalog/enums"
 import type { ConsumableOutput } from "@/modules/shared/test-catalog/consumables/schemas"
 import type {
   ConsumableFilters,
@@ -31,23 +31,25 @@ export async function listConsumables(
 
 /** A type's reserved codes no item has taken yet (`CNT100`, `CNT111`…), in number order. */
 export async function listConsumableReservedCodeOptions(
-  role: ConsumableRole
+  type: ConsumableType
 ): Promise<ConsumableReservedCodeOption[]> {
   const response = await apiClient.get<
     ResourceResponse<ConsumableReservedCodeOption[]>
   >(`${basePath}/reserved-code-options`, {
-    params: { consumable_role: role },
+    params: { consumable_type: type },
   })
   return response.data.data
 }
 
 /**
  * Form values → body (PUT takes every field each time; the type must stay the same on edit, and
- * the code is ignored). Taka become paisa.
+ * the code is ignored). Taka become paisa; only a needle is sent as the child one.
  */
 export function toConsumablePayload(values: ConsumableOutput) {
   return {
-    consumable_role: values.consumable_role,
+    consumable_type: values.consumable_type,
+    is_child:
+      values.consumable_type === ConsumableType.Needle && values.is_child,
     name: values.name.trim(),
     rate: Math.round(values.rate * 100),
     is_active: values.is_active,
@@ -60,9 +62,9 @@ export type CreateConsumableInput = {
 }
 
 /**
- * No code (the backend generates the type's next one: `C0001` for a container, `NDL011` for a
- * needle) unless a needle's reserved code was picked, plus the form's idempotency key, so a
- * resubmitted form returns the item already saved. A container never takes a picked code.
+ * No code (the backend generates the type's next one: `CNT003`, `NDL011`) unless a reserved code
+ * was picked, plus the form's idempotency key, so a resubmitted form returns the item already
+ * saved.
  */
 export async function createConsumable({
   values,
@@ -72,11 +74,7 @@ export async function createConsumable({
     basePath,
     {
       ...toConsumablePayload(values),
-      code:
-        values.use_reserved_code &&
-        values.consumable_role !== ConsumableRole.Container
-          ? values.code
-          : null,
+      code: values.use_reserved_code ? values.code : null,
       idempotency_key: idempotencyKey,
     }
   )

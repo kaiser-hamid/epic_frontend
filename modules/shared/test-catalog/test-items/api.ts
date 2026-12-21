@@ -9,8 +9,8 @@ import type { Department } from "@/modules/shared/test-catalog/departments/types
 import { TestItemKind } from "@/modules/shared/test-catalog/enums"
 import type { TestItemOutput } from "@/modules/shared/test-catalog/test-items/schemas"
 import type {
-  ContainerOption,
   ReservedCodeOption,
+  ServiceItemOption,
   TestItemFilters,
   TestItemRecord,
 } from "@/modules/shared/test-catalog/test-items/types"
@@ -47,10 +47,16 @@ export async function listDepartmentOptions(): Promise<Department[]> {
   return response.data.data
 }
 
-/** Active tubes and containers an exam can be collected in, by name. */
-export async function listContainerOptions(): Promise<ContainerOption[]> {
-  const response = await apiClient.get<ResourceResponse<ContainerOption[]>>(
-    `${basePath}/container-options`
+/**
+ * Active tubes and needles whose code or name contains `search`, an exact code first, then by
+ * name (at most 20).
+ */
+export async function searchServiceItemOptions(
+  search: string
+): Promise<ServiceItemOption[]> {
+  const response = await apiClient.get<ResourceResponse<ServiceItemOption[]>>(
+    `${basePath}/service-item-options`,
+    { params: { search } }
   )
   return response.data.data
 }

@@ -8,18 +8,22 @@ type Coded = { id: number; code: string; name: string }
 export type LabExam = Coded & { short_name: string | null }
 
 /**
- * One exam in a tube. `exam` is the billed exam; for a panel's sample collection (`is_chunk`,
- * e.g. GTT's 2-hour glucose) `part` is the exam collected in this tube.
+ * One exam in a sample. `exam` is the billed exam; for a panel's sample collection (`is_chunk`,
+ * e.g. GTT's 2-hour glucose) `part` is the exam collected in this sample. `part` carries what the
+ * phlebotomist is shown (set on the exam's Sample & Report settings).
  */
 export type LabSampleTest = {
   id: number
   billing_item_id: number
   exam: LabExam
-  part: LabExam
+  part: LabExam & {
+    min_collection_volume: string | null
+    collection_instructions: string | null
+  }
   is_chunk: boolean
 }
 
-/** A tube (LAB No) of a bill, numbered at billing. */
+/** A sample (LAB No) of a bill, numbered at billing. */
 export type LabSample = {
   id: number
   /** The bill's lab order (labels are printed per order). */
@@ -28,9 +32,10 @@ export type LabSample = {
   status: LabSampleStatus
   department: Named
   sample_type: Coded | null
-  container: Coded | null
-  /** Null for the first draw. */
-  collection_time: (Named & { minutes_after: number | null }) | null
+  /** Null: the patient brought the sample; its LAB No label is stuck on their container. */
+  tube: Coded | null
+  /** The collection sequence (legacy SCN): 1 = the first draw, 2, 3… later draws. */
+  sequence: number
   own_tube: boolean
   /** The tube a Split took this one off (Sample Collection only). */
   split_from_lab_no?: string | null
@@ -53,14 +58,12 @@ export type LabPatient = {
 export type CollectionSample = LabSample & {
   /** One of its exams is billed for urgent delivery. */
   is_urgent: boolean
-  /** A later tube's guide time: the first draw's collection plus its collection time. */
-  due_at: string | null
   label_print_count: number
   /** The printer commands of a label just printed (Collect, Label); null otherwise. */
   label_command: string | null
 }
 
-/** `GET /api/lab/sample-collection`: a bill's tubes, first draw first. */
+/** `GET /api/lab/sample-collection`: a bill's samples, by sequence (first draw first). */
 export type LabSampleCollection = {
   order: { id: number; status: "open" | "cancelled" }
   invoice: {

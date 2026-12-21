@@ -12,10 +12,10 @@ import { testItemKeys } from "@/modules/shared/test-catalog/queries"
 import {
   createTestItem,
   getTestItem,
-  listContainerOptions,
   listDepartmentOptions,
   listReservedCodeOptions,
   listTestItems,
+  searchServiceItemOptions,
   updateTestItem,
   type TestItemListParams,
 } from "@/modules/shared/test-catalog/test-items/api"
@@ -30,8 +30,8 @@ export const testItemCatalogKeys = {
   detail: (id: number) => [...testItemCatalogKeys.all, "detail", id] as const,
   departmentOptions: () =>
     [...testItemCatalogKeys.all, "department-options"] as const,
-  containerOptions: () =>
-    [...testItemCatalogKeys.all, "container-options"] as const,
+  serviceItemOptions: (search: string) =>
+    [...testItemCatalogKeys.all, "service-item-options", search] as const,
   reservedCodeOptions: (departmentId: number) =>
     [
       ...testItemCatalogKeys.all,
@@ -63,10 +63,16 @@ export function useTestItemDepartmentOptions() {
   })
 }
 
-export function useContainerOptions() {
+/**
+ * The Vacuette & Needle tab's tube and needle search: `search` is the term submitted with Enter;
+ * "" runs no request.
+ */
+export function useServiceItemOptions(search: string) {
+  const term = search.trim().slice(0, 100)
   return useQuery({
-    queryKey: testItemCatalogKeys.containerOptions(),
-    queryFn: listContainerOptions,
+    queryKey: testItemCatalogKeys.serviceItemOptions(term),
+    queryFn: () => searchServiceItemOptions(term),
+    enabled: term !== "",
     staleTime: 60_000,
   })
 }
@@ -80,7 +86,7 @@ export function useReservedCodeOptions(departmentId: number, enabled: boolean) {
   })
 }
 
-/** Every test item query is refetched: lists, the saved item, container options and bill lookups. */
+/** Every test item query is refetched: lists, the saved item, tube options and bill lookups. */
 function refreshAfterChange(queryClient: QueryClient, saved: TestItemRecord) {
   queryClient.setQueryData(testItemCatalogKeys.detail(saved.id), saved)
   queryClient.invalidateQueries({ queryKey: testItemKeys.all })

@@ -85,38 +85,32 @@ export const departmentKindLabels: Record<DepartmentKind, string> = {
 }
 
 /**
- * Mirrors the backend `NeedleRequirement`: whether an exam's sample takes a needle, and whether it
- * shares the needle of its collection time (one per bill and collection time).
+ * Mirrors the backend `ConsumableType`: a tube (vacuette, vial, sterile container an exam is
+ * collected in) or a needle. A needle may be the child (butterfly) one, `is_child`, used for
+ * patients under 1 year. Several needles of each kind may be active; each exam lists the ones it
+ * is drawn with.
  */
-export const NeedleRequirement = {
-  None: "none",
-  Shared: "shared",
-  Separate: "separate",
+export const ConsumableType = {
+  Tube: "tube",
+  Needle: "needle",
 } as const
 
-export type NeedleRequirement =
-  (typeof NeedleRequirement)[keyof typeof NeedleRequirement]
+export type ConsumableType =
+  (typeof ConsumableType)[keyof typeof ConsumableType]
 
-export const needleRequirementLabels: Record<NeedleRequirement, string> = {
-  none: "No needle",
-  shared: "Shared needle",
-  separate: "Separate needle",
+export const consumableTypeLabels: Record<ConsumableType, string> = {
+  tube: "Tube",
+  needle: "Needle",
 }
 
-/** Mirrors the backend `ConsumableRole`: what a consumable is used for. One active item per needle role. */
-export const ConsumableRole = {
-  Container: "container",
-  Needle: "needle",
-  ChildNeedle: "child_needle",
-} as const
-
-export type ConsumableRole =
-  (typeof ConsumableRole)[keyof typeof ConsumableRole]
-
-export const consumableRoleLabels: Record<ConsumableRole, string> = {
-  container: "Container",
-  needle: "Needle",
-  child_needle: "Child Needle (Butterfly)",
+/** "Tube", "Needle" or "Child Needle (Butterfly)". */
+export function consumableTypeLabel(
+  type: ConsumableType,
+  isChild: boolean
+): string {
+  return type === ConsumableType.Needle && isChild
+    ? "Child Needle (Butterfly)"
+    : consumableTypeLabels[type]
 }
 
 /**

@@ -34,8 +34,9 @@ import {
   type ConsumableRecord,
 } from "@/modules/shared/test-catalog/consumables/types"
 import {
-  ConsumableRole,
-  consumableRoleLabels,
+  ConsumableType,
+  consumableTypeLabel,
+  consumableTypeLabels,
 } from "@/modules/shared/test-catalog/enums"
 
 const helper = dataTableColumnHelper<ConsumableRecord>()
@@ -48,9 +49,10 @@ function columnsFor(canUpdate: boolean) {
       cell: (info) => <span className="font-medium">{info.getValue()}</span>,
     }),
     helper.accessor("name", { header: "Name" }),
-    helper.accessor("consumable_role", {
+    helper.accessor("consumable_type", {
       header: "Type",
-      cell: (info) => consumableRoleLabels[info.getValue()],
+      cell: (info) =>
+        consumableTypeLabel(info.getValue(), info.row.original.is_child),
     }),
     helper.accessor("rate", {
       header: "Rate",
@@ -81,11 +83,11 @@ const ALL = "all"
 const ACTIVE = "active"
 const INACTIVE = "inactive"
 
-const roleValues = Object.values(ConsumableRole) as string[]
+const typeValues = Object.values(ConsumableType) as string[]
 
 /**
- * Diagnostic System > Configuration > Consumables: the needles, tubes and containers a bill's Add
- * Vacuette adds. Searches code or name and filters by type and status; permitted users add
+ * Diagnostic System > Configuration > Consumables: the tubes and needles a bill's Add Vacuette
+ * adds. Searches code or name and filters by type and status; permitted users add
  * consumables, and edit, activate or deactivate them from the row menu.
  */
 export function ConsumableList() {
@@ -93,7 +95,7 @@ export function ConsumableList() {
   const canUpdate = useCan(SharedPermission.TestItemUpdate)
   const { page, perPage, sort, setPage, setSort, resetPage } = useListParams()
   const [filters, setFilters] = useQueryStates(
-    { search: parseAsString, role: parseAsString, active: parseAsBoolean },
+    { search: parseAsString, type: parseAsString, active: parseAsBoolean },
     { history: "replace" }
   )
   const columns = useMemo(() => columnsFor(canUpdate), [canUpdate])
@@ -104,15 +106,15 @@ export function ConsumableList() {
     resetPage()
   })
 
-  const role =
-    filters.role && roleValues.includes(filters.role)
-      ? (filters.role as ConsumableRole)
+  const type =
+    filters.type && typeValues.includes(filters.type)
+      ? (filters.type as ConsumableType)
       : null
 
   const query = useConsumables({
     filter: {
       search: filters.search,
-      consumable_role: role,
+      consumable_type: type,
       is_active: filters.active,
     },
     sort,
@@ -140,20 +142,20 @@ export function ConsumableList() {
           </InputGroup>
         </Field>
         <Field className="w-52">
-          <FieldLabel htmlFor="filter_role">Type</FieldLabel>
+          <FieldLabel htmlFor="filter_type">Type</FieldLabel>
           <Select
-            value={role ?? ALL}
+            value={type ?? ALL}
             onValueChange={(value) => {
-              setFilters({ role: value === ALL ? null : value })
+              setFilters({ type: value === ALL ? null : value })
               resetPage()
             }}
           >
-            <SelectTrigger id="filter_role">
+            <SelectTrigger id="filter_type">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>All types</SelectItem>
-              {Object.entries(consumableRoleLabels).map(([value, label]) => (
+              {Object.entries(consumableTypeLabels).map(([value, label]) => (
                 <SelectItem key={value} value={value}>
                   {label}
                 </SelectItem>

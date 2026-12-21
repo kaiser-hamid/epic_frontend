@@ -1,5 +1,7 @@
 "use client"
 
+import type { FieldError as RhfFieldError } from "react-hook-form"
+
 import { ReadonlyInput } from "@/components/readonly-input"
 import { Button } from "@/components/ui/button"
 import {
@@ -29,15 +31,35 @@ export function optionLabels<T extends { id: number }>(
   return labels
 }
 
-/** A tab's card: title, a line under it, then its fields in a grid. */
+/**
+ * The error of a whole list field (the server's `collections` or `service_items` message, or the
+ * schema's own), not of one of its rows.
+ */
+export function listError(error: unknown): RhfFieldError | undefined {
+  if (!error || typeof error !== "object") {
+    return undefined
+  }
+  const root = "root" in error ? error.root : undefined
+  if (root && typeof root === "object" && "message" in root) {
+    return root as RhfFieldError
+  }
+  return "message" in error ? (error as RhfFieldError) : undefined
+}
+
+/**
+ * A tab's card: title, a line under it, then its fields in a grid, or one under another when
+ * `stacked` (a narrow side column).
+ */
 export function SettingsSection({
   title,
   description,
+  stacked = false,
   className,
   children,
 }: {
   title: string
   description?: React.ReactNode
+  stacked?: boolean
   className?: string
   children: React.ReactNode
 }) {
@@ -48,7 +70,12 @@ export function SettingsSection({
         {description ? <CardDescription>{description}</CardDescription> : null}
       </CardHeader>
       <CardContent>
-        <FieldGroup className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <FieldGroup
+          className={cn(
+            "gap-4",
+            !stacked && "grid sm:grid-cols-2 lg:grid-cols-3"
+          )}
+        >
           {children}
         </FieldGroup>
       </CardContent>

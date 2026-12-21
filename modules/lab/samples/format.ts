@@ -8,9 +8,20 @@ export function examsSummary(sample: Pick<LabSample, "tests">): string {
   return [...new Set(names)].join(", ") || "—"
 }
 
-/** "First draw", or the later collection time's name. */
-export function collectionTimeLabel(
-  sample: Pick<LabSample, "collection_time">
-) {
-  return sample.collection_time?.name ?? "First draw"
+/** The tube's name, or "Brought by patient" for a sample the patient brought. */
+export function tubeLabel(sample: Pick<LabSample, "tube">): string {
+  return sample.tube?.name ?? "Brought by patient"
+}
+
+/** What the phlebotomist is shown for an exam: "2 ml · Patient fasting 8 hours.", or null. */
+export function collectionNote(
+  test: LabSample["tests"][number]
+): string | null {
+  const note = [
+    test.part.min_collection_volume,
+    test.part.collection_instructions,
+  ]
+    .filter(Boolean)
+    .join(" · ")
+  return note === "" ? null : note
 }
