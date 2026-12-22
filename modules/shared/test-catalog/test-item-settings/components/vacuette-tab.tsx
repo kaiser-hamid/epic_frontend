@@ -346,11 +346,7 @@ export function VacuetteTab({
           </Card>
 
           <div className="flex flex-col gap-4">
-            <SettingsSection
-              title="Vacuette & Needle"
-              description="If the exam needs its sample collected individually, tick the vacutainer and needle flags; otherwise it shares them with the bill's other exams at the same collection time. Number of Collection Time is how many times its sample is collected; left empty, nothing is collected."
-              stacked
-            >
+            <SettingsSection title="Vacuette & Needle" stacked>
               <CheckboxControl
                 name="collect_individually"
                 label="Collect Vacutainer Individually"
@@ -365,7 +361,6 @@ export function VacuetteTab({
                 name="collection_times"
                 label="Number of Collection Time"
                 max={MAX_SEQUENCE}
-                description="Sample Collections may use sequences 1 to this number. Empty: nothing is collected, so the bill gets no tube or needle and Lab leaves the exam out."
                 disabled={!canUpdate}
                 className="max-w-48"
               />
