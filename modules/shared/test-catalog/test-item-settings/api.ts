@@ -48,7 +48,7 @@ export function toVacuettePayload(values: VacuetteValues) {
   return {
     collect_individually: values.collect_individually,
     collect_needle_individually: values.collect_needle_individually,
-    collection_times: values.collection_times,
+    collection_times: values.collection_times ?? null,
     service_items: values.service_items.map((row) => ({
       service_item_id: row.service_item_id,
       is_active: row.is_active,

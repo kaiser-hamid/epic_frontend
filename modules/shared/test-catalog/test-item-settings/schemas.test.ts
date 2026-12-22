@@ -7,6 +7,7 @@ import {
 } from "@/modules/shared/test-catalog/test-item-settings/api"
 import {
   collectionsSchema,
+  NOTHING_COLLECTED,
   sampleReportSchema,
 } from "@/modules/shared/test-catalog/test-item-settings/schemas"
 
@@ -113,6 +114,23 @@ describe("exam additional settings", () => {
     expect(
       collectionsSchema(2).safeParse(rows(3)).error?.issues[0]?.message
     ).toBe("At most 2.")
+    expect(collectionsSchema(null).safeParse({ collections: [] }).success).toBe(
+      true
+    )
+    expect(
+      collectionsSchema(null).safeParse(rows(1)).error?.issues[0]?.message
+    ).toBe(NOTHING_COLLECTED)
+  })
+
+  it("sends an empty Number of Collection Time as null (nothing is collected)", () => {
+    expect(
+      toVacuettePayload({
+        collect_individually: false,
+        collect_needle_individually: false,
+        collection_times: undefined,
+        service_items: [],
+      }).collection_times
+    ).toBeNull()
   })
 
   it("sends the service items in their order with their status only", () => {

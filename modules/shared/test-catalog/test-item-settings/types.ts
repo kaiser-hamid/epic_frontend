@@ -66,7 +66,8 @@ export type TestItemSettings = {
   vacuette: {
     collect_individually: boolean
     collect_needle_individually: boolean
-    collection_times: number
+    /** Null: nothing is collected (no tube, needle or LAB No). */
+    collection_times: number | null
     service_items: TestItemServiceItem[]
   }
   collections: TestItemCollection[]

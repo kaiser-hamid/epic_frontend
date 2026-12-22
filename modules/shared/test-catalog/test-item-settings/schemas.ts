@@ -13,6 +13,9 @@ export const MAX_SERVICE_ITEMS = 20
 /** The highest number of collection times, so the highest collection sequence (legacy SCN). */
 export const MAX_SEQUENCE = 9
 
+export const NOTHING_COLLECTED =
+  "Nothing is collected: set the Number of Collection Time on Vacuette & Needle first."
+
 /**
  * Sample & Report. Picks are ids as strings ("" = none). Only a Group Report has a report group,
  * and it needs one; the backend checks the same and that newly picked ones are active. The
@@ -69,7 +72,8 @@ export function sampleReportValues(
 export const vacuetteSchema = z.object({
   collect_individually: z.boolean(),
   collect_needle_individually: z.boolean(),
-  collection_times: wholeNumber(1, MAX_SEQUENCE),
+  /** Empty: nothing is collected, so the exam adds no tube or needle and Lab leaves it out. */
+  collection_times: wholeNumber(1, MAX_SEQUENCE).optional(),
   service_items: z
     .array(
       z.object({
@@ -99,7 +103,7 @@ export function vacuetteValues(settings: TestItemSettings): VacuetteValues {
   return {
     collect_individually,
     collect_needle_individually,
-    collection_times,
+    collection_times: collection_times ?? undefined,
     service_items: service_items.map(({ item, is_active }) => ({
       service_item_id: item.id,
       code: item.code,
@@ -115,11 +119,11 @@ export function vacuetteValues(settings: TestItemSettings): VacuetteValues {
 /**
  * Sample Collections, in their order. Each row keeps the exam's code, name, status
  * (`part_is_active`) and settings for display; only `part_item_id`, `sequence` (SCN, 1 = the
- * first draw, up to the exam's saved number of collection times, `maxSequence`), `own_tube` (SCI)
- * and `is_active` are sent. The backend checks the rest (exams only, one level deep, no exam twice
- * at one sequence).
+ * first draw, up to the exam's saved number of collection times, `maxSequence`; null: nothing is
+ * collected, so no rows), `own_tube` (SCI) and `is_active` are sent. The backend checks the rest
+ * (exams only, one level deep, no exam twice at one sequence).
  */
-export function collectionsSchema(maxSequence: number) {
+export function collectionsSchema(maxSequence: number | null) {
   return z.object({
     collections: z
       .array(
@@ -130,12 +134,16 @@ export function collectionsSchema(maxSequence: number) {
           part_is_active: z.boolean(),
           sample_type: z.string().nullable(),
           tubes: z.array(z.string()),
-          sequence: wholeNumber(1, maxSequence),
+          sequence: wholeNumber(1, maxSequence ?? MAX_SEQUENCE),
           own_tube: z.boolean(),
           is_active: z.boolean(),
         })
       )
-      .max(MAX_COLLECTIONS, `At most ${MAX_COLLECTIONS} sample collections.`),
+      .max(MAX_COLLECTIONS, `At most ${MAX_COLLECTIONS} sample collections.`)
+      .refine(
+        (rows) => maxSequence !== null || rows.length === 0,
+        NOTHING_COLLECTED
+      ),
   })
 }
 

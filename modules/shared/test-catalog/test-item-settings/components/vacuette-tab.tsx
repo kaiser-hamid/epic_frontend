@@ -73,7 +73,9 @@ function VacuettePreview({ settings }: { settings: TestItemSettings }) {
   return (
     <Field>
       <FieldTitle>One order adds (adult)</FieldTitle>
-      {parts.length > 0 ? (
+      {settings.vacuette.collection_times === null ? (
+        <p className="text-sm text-muted-foreground">Nothing is collected</p>
+      ) : parts.length > 0 ? (
         <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
           {parts.map((part) => (
             <li key={part}>{part}</li>
@@ -111,7 +113,8 @@ function serviceItemOption(item: ServiceItemOption) {
  *   unticked, it shares them with the bill's exams drawn at the same collection time (a tube
  *   with those of the same department, tube and sample type).
  * - Number of Collection Time: how many times its sample is collected. Sample Collections may use
- *   sequences 1 to this number; without them the exam is drawn at each of them.
+ *   sequences 1 to this number; without them the exam is drawn at each of them. Empty: nothing
+ *   is collected, so the exam adds no tube or needle and Lab leaves it out.
  * - Service items: the tubes and needles it is collected with, found by code or name. One LAB No
  *   per active tube at each collection time; no active tube: the patient brings the sample
  *   (tissue, fluid) and only its LAB No label is stuck on it. No active needle: none is drawn. An
@@ -198,7 +201,8 @@ export function VacuetteTab({
                 The tubes and needles the exam is collected with. One LAB No per
                 active tube at each collection time; with no tube, the patient
                 brings the sample and only its LAB No label is stuck on it. An
-                infant gets the child needle when one is listed.
+                infant gets the child needle when one is listed. Not used when
+                Number of Collection Time is empty.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
@@ -344,7 +348,7 @@ export function VacuetteTab({
           <div className="flex flex-col gap-4">
             <SettingsSection
               title="Vacuette & Needle"
-              description="If the exam needs its sample collected individually, tick the vacutainer and needle flags; otherwise it shares them with the bill's other exams at the same collection time. Number of Collection Time is how many times its sample is collected."
+              description="If the exam needs its sample collected individually, tick the vacutainer and needle flags; otherwise it shares them with the bill's other exams at the same collection time. Number of Collection Time is how many times its sample is collected; left empty, nothing is collected."
               stacked
             >
               <CheckboxControl
@@ -360,9 +364,8 @@ export function VacuetteTab({
               <NumberControl
                 name="collection_times"
                 label="Number of Collection Time"
-                required
                 max={MAX_SEQUENCE}
-                description="Sample Collections may use sequences 1 to this number."
+                description="Sample Collections may use sequences 1 to this number. Empty: nothing is collected, so the bill gets no tube or needle and Lab leaves the exam out."
                 disabled={!canUpdate}
                 className="max-w-48"
               />

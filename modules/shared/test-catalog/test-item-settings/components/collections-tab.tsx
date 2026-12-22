@@ -41,6 +41,7 @@ import {
   collectionsSchema,
   collectionsValues,
   MAX_COLLECTIONS,
+  MAX_SEQUENCE,
   type CollectionRow,
   type CollectionsValues,
 } from "@/modules/shared/test-catalog/test-item-settings/schemas"
@@ -139,15 +140,24 @@ export function CollectionsTab({
           <CardHeader>
             <CardTitle>Sample Collections</CardTitle>
             <CardDescription>
-              What this exam is collected as. Each active row is drawn at its
-              sequence, 1 (the first draw) to {maxSequence} (Number of
-              Collection Time on Vacuette &amp; Needle), with its exam&apos;s
-              tubes; other exams listed here make it a group that prints one
-              report.
+              {maxSequence === null ? (
+                <>
+                  Nothing is collected: Number of Collection Time is empty on
+                  Vacuette &amp; Needle, so this exam has no sample collections.
+                </>
+              ) : (
+                <>
+                  What this exam is collected as. Each active row is drawn at
+                  its sequence, 1 (the first draw) to {maxSequence} (Number of
+                  Collection Time on Vacuette &amp; Needle), with its
+                  exam&apos;s tubes; other exams listed here make it a group
+                  that prints one report.
+                </>
+              )}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            {canUpdate ? (
+            {canUpdate && maxSequence !== null ? (
               <Field className="w-full max-w-sm">
                 <FieldLabel htmlFor="add_collection" className="sr-only">
                   Add sample collection
@@ -196,8 +206,9 @@ export function CollectionsTab({
                         colSpan={canUpdate ? 7 : 6}
                         className="py-6 text-center text-muted-foreground"
                       >
-                        No sample collections: a single exam, collected as
-                        itself at each of its collection times.
+                        {maxSequence === null
+                          ? "Nothing to collect."
+                          : "No sample collections: a single exam, collected as itself at each of its collection times."}
                       </TableCell>
                     </TableRow>
                   ) : null}
@@ -240,7 +251,7 @@ export function CollectionsTab({
                           name={`collections.${index}.sequence`}
                           label={`Sequence of row ${index + 1}`}
                           hideLabel
-                          max={maxSequence}
+                          max={maxSequence ?? MAX_SEQUENCE}
                           disabled={!canUpdate}
                         />
                       </TableCell>
