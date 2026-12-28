@@ -125,11 +125,6 @@ export function LabItemsTable({
                     {sample.is_urgent ? (
                       <Badge variant="destructive">Urgent</Badge>
                     ) : null}
-                    {sample.split_from_lab_no ? (
-                      <span className="text-xs text-muted-foreground">
-                        Split from {sample.split_from_lab_no}
-                      </span>
-                    ) : null}
                   </div>
                 </TableCell>
                 <TableCell className="tabular-nums">
@@ -140,11 +135,7 @@ export function LabItemsTable({
                 </TableCell>
                 <TableCell className="whitespace-normal">
                   <div className="flex flex-col">
-                    <span>
-                      {sample.sample_type
-                        ? `${sample.sample_type.name} (${sample.sample_type.code})`
-                        : "—"}
-                    </span>
+                    <span>{sample.sample_type?.name ?? "—"}</span>
                     <span
                       className={cn(
                         "text-xs text-muted-foreground",

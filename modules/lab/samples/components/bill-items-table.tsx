@@ -16,7 +16,6 @@ import {
   CollectionTableCard,
   collectionTableHeader,
 } from "@/modules/lab/samples/components/collection-table-card"
-import { collectionNote } from "@/modules/lab/samples/format"
 
 /**
  * Every exam on the bill with the LAB No it is collected under. A panel, or an exam that takes
@@ -70,14 +69,11 @@ export function BillItemsTable({
             />
           </TableCell>
         ) : null}
+        <TableCell className="tabular-nums">{sample.lab_no}</TableCell>
         <TableCell className="min-w-32 font-medium whitespace-normal">
           {name}
         </TableCell>
         <TableCell>{code}</TableCell>
-        <TableCell className="tabular-nums">{sample.lab_no}</TableCell>
-        <TableCell className="min-w-28 whitespace-normal text-muted-foreground">
-          {collectionNote(test) ?? "—"}
-        </TableCell>
       </TableRow>
     )
   }
@@ -91,10 +87,9 @@ export function BillItemsTable({
         <TableHeader className={collectionTableHeader}>
           <TableRow>
             {canSplit ? <TableHead className="w-12">Split</TableHead> : null}
+            <TableHead>LAB No</TableHead>
             <TableHead>Exam</TableHead>
             <TableHead>Code</TableHead>
-            <TableHead>LAB No</TableHead>
-            <TableHead>Collection note</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -107,11 +102,11 @@ export function BillItemsTable({
             return [
               <TableRow key={`item-${item.id}`}>
                 {canSplit ? <TableCell /> : null}
+                <TableCell />
                 <TableCell className="font-medium whitespace-normal">
                   {item.exam.name}
                 </TableCell>
                 <TableCell>{item.exam.code}</TableCell>
-                <TableCell colSpan={2} />
               </TableRow>,
               ...item.collections.map((collection) =>
                 collectionRow(
