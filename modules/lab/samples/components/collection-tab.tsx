@@ -195,7 +195,6 @@ function BillInformation({
               label="Ref. doc. name"
               value={invoice ? (invoice.referred_by ?? "Self") : undefined}
             />
-            <Info label="Remarks" value={invoice?.remarks} />
           </dl>
         )}
       </CardContent>

@@ -10,10 +10,7 @@ export const metadata: Metadata = { title: "Pathology sample collection" }
 export default function LabSampleCollectionPage() {
   return (
     <RequirePermission permission={LabPermission.SampleView}>
-      <PageHeader
-        title="Sample Collection"
-        description="Collect a bill's tubes, split exams onto a new LAB No and print tube labels."
-      />
+      <PageHeader title="Sample Collection" />
       <SampleCollectionScreen />
     </RequirePermission>
   )
