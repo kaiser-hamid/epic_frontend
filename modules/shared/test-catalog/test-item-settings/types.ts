@@ -45,7 +45,7 @@ export type PreviewLine = {
  * An exam's Additional Settings (backend `ExamSettingsResource`), one block per tab. `is_panel`:
  * its active sample collections list other exams (legacy "Panel Item"), so its tubes and needles
  * come from them. No active tube in `vacuette.service_items`: the patient brings the sample.
- * `counts` (one sample collection and label per LAB No) and `preview` (the needles and tubes Add
+ * `counts` (one sample collection and label per Lab No) and `preview` (the needles and tubes Add
  * Vacuette puts on a bill for one adult order) follow the saved settings.
  */
 export type TestItemSettings = {
@@ -66,7 +66,7 @@ export type TestItemSettings = {
   vacuette: {
     collect_individually: boolean
     collect_needle_individually: boolean
-    /** Null: nothing is collected (no tube, needle or LAB No). */
+    /** Null: nothing is collected (no tube, needle or Lab No). */
     collection_times: number | null
     service_items: TestItemServiceItem[]
   }

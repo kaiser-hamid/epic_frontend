@@ -5,7 +5,7 @@ import type {
   LabSampleTest,
 } from "@/modules/lab/samples/types"
 
-/** One collection of a billed exam: what is taken, and the tube (LAB No) it goes in. */
+/** One collection of a billed exam: what is taken, and the tube (Lab No) it goes in. */
 export type BillItemCollection = {
   test: LabSampleTest
   sample: CollectionSample

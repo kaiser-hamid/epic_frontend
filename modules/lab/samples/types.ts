@@ -20,10 +20,12 @@ export type LabSampleTest = {
     min_collection_volume: string | null
     collection_instructions: string | null
   }
+  /** The exam's own delivery time on the bill; null: the bill's delivery time applies. */
+  delivery_at: string | null
   is_chunk: boolean
 }
 
-/** A sample (LAB No) of a bill, numbered at billing. */
+/** A sample (Lab No) of a bill, numbered at billing. */
 export type LabSample = {
   id: number
   /** The bill's lab order (labels are printed per order). */
@@ -32,7 +34,7 @@ export type LabSample = {
   status: LabSampleStatus
   department: Named
   sample_type: Coded | null
-  /** Null: the patient brought the sample; its LAB No label is stuck on their container. */
+  /** Null: the patient brought the sample; its Lab No label is stuck on their container. */
   tube: Coded | null
   /** The collection sequence (legacy SCN): 1 = the first draw, 2, 3… later draws. */
   sequence: number

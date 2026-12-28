@@ -23,13 +23,13 @@ export type PrintLabSampleLabelsInput = {
   reprintReason?: string
 }
 
-/** A LAB No is all digits; an invoice no starts with its branch code. */
+/** A Lab No is all digits; an invoice no starts with its branch code. */
 export function isLabNo(scanned: string): boolean {
   return /^\d+$/.test(scanned.trim())
 }
 
 /**
- * A bill's Sample Collection screen, by its invoice no or one of its LAB Nos.
+ * A bill's Sample Collection screen, by its invoice no or one of its Lab Nos.
  * `404 LAB_ORDER_NOT_FOUND` when no lab order of the session branch matches.
  */
 export async function findLabSampleCollection(
@@ -62,7 +62,7 @@ export async function collectLabSamples(
 
 /**
  * Pulls the chosen exams of the bill's pending tubes away: those of one tube move together onto
- * one new LAB No, the rest keep theirs, and a tube whose exams are all chosen stays as it is. The
+ * one new Lab No, the rest keep theirs, and a tube whose exams are all chosen stays as it is. The
  * bill is unchanged. `422 LAB_SPLIT_LEAVES_NO_TEST` when no tube would be split.
  */
 export async function splitLabSamples(

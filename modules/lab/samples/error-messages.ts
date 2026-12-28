@@ -14,7 +14,7 @@ export const LabSampleErrorCode = {
 /** Text for sample collection error codes. */
 export const labSampleErrorMessages: Partial<Record<string, string>> = {
   [LabSampleErrorCode.LabOrderNotFound]:
-    "No lab tubes found for this invoice or LAB No in this branch.",
+    "No lab tubes found for this invoice or Lab No in this branch.",
   [LabSampleErrorCode.LabOrderCancelled]:
     "The lab tests of this bill are cancelled.",
   [LabSampleErrorCode.LabSampleNotInOrder]:
@@ -26,7 +26,7 @@ export const labSampleErrorMessages: Partial<Record<string, string>> = {
   [LabSampleErrorCode.LabSplitLeavesNoTest]:
     "Leave at least one exam in the tube.",
   [LabSampleErrorCode.LabNumbersExhausted]:
-    "No LAB No is left for today. Contact IT.",
+    "No Lab No is left for today. Contact IT.",
   [ErrorCode.NotFound]: "This tube was not found.",
   [ErrorCode.ReprintReasonRequired]: "Enter a reason to reprint the label.",
   INVALID_QUERY: "This list filter is not supported.",

@@ -48,7 +48,7 @@ import { genderLabels } from "@/modules/shared/patient/enums"
 import { useCan } from "@/modules/shared/rbac/use-can"
 
 /**
- * Tab 1: scan an invoice or LAB No, see the bill's exams (Bill Items) beside its tubes (Lab Items,
+ * Tab 1: scan an invoice or Lab No, see the bill's exams (Bill Items) beside its tubes (Lab Items,
  * first draw first), tick pending tubes and collect them, print labels, and split exams off
  * pending tubes. The loaded bill lives in the URL (`?invoice=`), so the Pending tab and a page
  * reload can open it too. From `lg` up the tab fills the screen (9rem is the app header, page title,
@@ -82,7 +82,7 @@ export function CollectionTab({
         <ScanLookupBox
           scanRef={scanRef}
           title="Work list"
-          label="Invoice no or LAB No"
+          label="Invoice no or Lab No"
           lookup={lookup}
           errorText={labSampleErrorText}
           notFoundCodes={[LabSampleErrorCode.LabOrderNotFound]}
@@ -106,7 +106,7 @@ export function CollectionTab({
                 </EmptyMedia>
                 <EmptyTitle>No bill loaded</EmptyTitle>
                 <EmptyDescription>
-                  Scan or type an invoice no or LAB No, or open a bill from the
+                  Scan or type an invoice no or Lab No, or open a bill from the
                   Pending tab.
                 </EmptyDescription>
               </EmptyHeader>
@@ -300,7 +300,7 @@ function CollectionWorkspace({
             sample.tests.some((test) => splitIds.includes(test.id))
           )
           .map((sample) => sample.lab_no)
-        toast.success(`Split onto LAB No ${labNos.join(", ")}.`)
+        toast.success(`Split onto Lab No ${labNos.join(", ")}.`)
       },
       onError: (error) => toast.error(labSampleErrorText(error)),
     })
@@ -326,9 +326,10 @@ function CollectionWorkspace({
           this branch.
         </p>
       ) : null}
-      <div className="grid gap-3 lg:min-h-64 lg:flex-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[minmax(0,1fr)]">
+      <div className="grid gap-3 lg:min-h-64 lg:flex-1 lg:grid-cols-[minmax(0,35fr)_minmax(0,65fr)] lg:grid-rows-[minmax(0,1fr)]">
         <BillItemsTable
           items={billItems(view.samples)}
+          billDeliveryAt={view.invoice.delivery_at}
           canSplit={canSplit}
           splitTicked={splitTicked}
           onSplitTickedChange={(testId, checked) =>
@@ -336,7 +337,7 @@ function CollectionWorkspace({
           }
           actions={
             canSplit ? (
-              <span title="Tick exams of pending tubes, leaving at least one in each: each tube's ticked exams move together onto a new LAB No. The bill does not change.">
+              <span title="Tick exams of pending tubes, leaving at least one in each: each tube's ticked exams move together onto a new Lab No. The bill does not change.">
                 <Button
                   variant="outline"
                   onClick={handleSplit}

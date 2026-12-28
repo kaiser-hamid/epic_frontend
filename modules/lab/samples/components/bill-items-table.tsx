@@ -7,6 +7,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { formatDeliveryTime } from "@/lib/format"
+import { cn } from "@/lib/utils"
 import { LabSampleStatus } from "@/modules/lab/enums"
 import type {
   BillItem,
@@ -16,20 +18,28 @@ import {
   CollectionTableCard,
   collectionTableHeader,
 } from "@/modules/lab/samples/components/collection-table-card"
+import { shortExamName } from "@/modules/lab/samples/format"
+import type { LabExam } from "@/modules/lab/samples/types"
+
+/** Takes the width the other columns leave; its up to 40 characters wrap when that is too little. */
+const examNameCell = "w-full min-w-20 whitespace-normal"
 
 /**
- * Every exam on the bill with the LAB No it is collected under. A panel, or an exam that takes
+ * Every exam on the bill with the Lab No it is collected under. A panel, or an exam that takes
  * several tubes, is one item with a line per collection. With the split permission, exams of any
  * pending tubes that hold more than one can be ticked for Split.
  */
 export function BillItemsTable({
   items,
+  billDeliveryAt,
   canSplit,
   splitTicked,
   onSplitTickedChange,
   actions,
 }: {
   items: BillItem[]
+  /** For exams without a delivery time of their own. */
+  billDeliveryAt: string | null
   canSplit: boolean
   splitTicked: ReadonlySet<number>
   onSplitTickedChange: (testId: number, checked: boolean) => void
@@ -37,10 +47,11 @@ export function BillItemsTable({
 }) {
   function collectionRow(
     collection: BillItemCollection,
-    name: React.ReactNode,
-    code: string
+    exam: LabExam,
+    isPart = false
   ) {
     const { test, sample } = collection
+    const deliveryAt = test.delivery_at ?? billDeliveryAt
 
     return (
       <TableRow key={test.id}>
@@ -60,10 +71,19 @@ export function BillItemsTable({
           </TableCell>
         ) : null}
         <TableCell className="tabular-nums">{sample.lab_no}</TableCell>
-        <TableCell className="min-w-32 font-medium whitespace-normal">
-          {name}
+        <TableCell>{exam.code}</TableCell>
+        <TableCell
+          className={cn(examNameCell, isPart ? "pl-5" : "font-medium")}
+          title={exam.name}
+        >
+          {shortExamName(exam.name)}
         </TableCell>
-        <TableCell>{code}</TableCell>
+        <TableCell className="whitespace-normal">
+          {sample.department.name}
+        </TableCell>
+        <TableCell className="text-xs whitespace-normal tabular-nums">
+          {deliveryAt ? formatDeliveryTime(deliveryAt) : "—"}
+        </TableCell>
       </TableRow>
     )
   }
@@ -76,36 +96,40 @@ export function BillItemsTable({
       <Table>
         <TableHeader className={collectionTableHeader}>
           <TableRow>
-            {canSplit ? <TableHead className="w-12">Split</TableHead> : null}
-            <TableHead>LAB No</TableHead>
-            <TableHead>Exam</TableHead>
+            {canSplit ? (
+              <TableHead>
+                <span className="sr-only">Split</span>
+              </TableHead>
+            ) : null}
+            <TableHead>Lab No</TableHead>
             <TableHead>Code</TableHead>
+            <TableHead>Exam Name</TableHead>
+            <TableHead>Department</TableHead>
+            <TableHead>Delivery Time</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {items.map((item) => {
             const [first, ...others] = item.collections
             if (first && others.length === 0 && !first.test.is_chunk) {
-              return collectionRow(first, item.exam.name, item.exam.code)
+              return collectionRow(first, item.exam)
             }
 
             return [
               <TableRow key={`item-${item.id}`}>
                 {canSplit ? <TableCell /> : null}
                 <TableCell />
-                <TableCell className="font-medium whitespace-normal">
-                  {item.exam.name}
-                </TableCell>
                 <TableCell>{item.exam.code}</TableCell>
+                <TableCell
+                  className={cn(examNameCell, "font-medium")}
+                  title={item.exam.name}
+                >
+                  {shortExamName(item.exam.name)}
+                </TableCell>
+                <TableCell colSpan={2} />
               </TableRow>,
               ...item.collections.map((collection) =>
-                collectionRow(
-                  collection,
-                  <span className="block pl-4 font-normal">
-                    {collection.test.part.name}
-                  </span>,
-                  collection.test.part.code
-                )
+                collectionRow(collection, collection.test.part, true)
               ),
             ]
           })}

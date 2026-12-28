@@ -25,6 +25,7 @@ function test(
       min_collection_volume: null,
       collection_instructions: null,
     },
+    delivery_at: null,
     is_chunk: partId !== examId,
   }
 }

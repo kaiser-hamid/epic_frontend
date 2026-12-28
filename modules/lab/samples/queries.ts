@@ -49,7 +49,7 @@ function useSaveCollection() {
 }
 
 /**
- * Invoice or LAB No scan. An action rather than a query: each Enter asks the server again.
+ * Invoice or Lab No scan. An action rather than a query: each Enter asks the server again.
  * The result seeds the bill's screen cache, so loading it needs no second request.
  */
 export function useFindLabSampleCollection() {

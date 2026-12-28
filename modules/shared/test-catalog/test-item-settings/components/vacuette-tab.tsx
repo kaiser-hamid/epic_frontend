@@ -115,9 +115,9 @@ function serviceItemOption(item: ServiceItemOption) {
  * - Number of Collection Time: how many times its sample is collected. Sample Collections may use
  *   sequences 1 to this number; without them the exam is drawn at each of them. Empty: nothing
  *   is collected, so the exam adds no tube or needle and Lab leaves it out.
- * - Service items: the tubes and needles it is collected with, found by code or name. One LAB No
+ * - Service items: the tubes and needles it is collected with, found by code or name. One Lab No
  *   per active tube at each collection time; no active tube: the patient brings the sample
- *   (tissue, fluid) and only its LAB No label is stuck on it. No active needle: none is drawn. An
+ *   (tissue, fluid) and only its Lab No label is stuck on it. No active needle: none is drawn. An
  *   infant gets the listed child needle, else the adult one. The row menu deactivates, activates
  *   or removes an item; saving replaces the list.
  *
@@ -198,9 +198,9 @@ export function VacuetteTab({
             <CardHeader>
               <CardTitle>Service Items</CardTitle>
               <CardDescription>
-                The tubes and needles the exam is collected with. One LAB No per
+                The tubes and needles the exam is collected with. One Lab No per
                 active tube at each collection time; with no tube, the patient
-                brings the sample and only its LAB No label is stuck on it. An
+                brings the sample and only its Lab No label is stuck on it. An
                 infant gets the child needle when one is listed. Not used when
                 Number of Collection Time is empty.
               </CardDescription>
@@ -256,7 +256,7 @@ export function VacuetteTab({
                           className="py-6 text-center text-muted-foreground"
                         >
                           No tube or needle: the patient brings the sample, and
-                          it gets a LAB No of its own.
+                          it gets a Lab No of its own.
                         </TableCell>
                       </TableRow>
                     ) : null}

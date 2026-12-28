@@ -38,7 +38,7 @@ const helper = dataTableColumnHelper<LabSampleRow>()
 
 const sharedColumns = [
   helper.accessor("lab_no", {
-    header: "LAB No",
+    header: "Lab No",
     cell: ({ row }) => (
       <span className="flex flex-wrap items-center gap-2 font-medium tabular-nums">
         {row.original.lab_no}
@@ -90,7 +90,7 @@ const sharedColumns = [
   }),
   helper.display({
     id: "tube",
-    header: "Tube",
+    header: "Container",
     cell: ({ row }) => tubeLabel(row.original),
   }),
   helper.display({
@@ -132,7 +132,7 @@ const collectedColumns = helper.columns([
 
 /**
  * Tabs 2 and 3: the branch's pending tubes (oldest first, every date unless filtered) or its
- * collected ones (collected today by default, newest first). A LAB No or invoice no scan is exact
+ * collected ones (collected today by default, newest first). A Lab No or invoice no scan is exact
  * and searches every date. A pending row opens its bill on the Collection tab.
  */
 export function LabSampleListTable({
@@ -190,7 +190,7 @@ export function LabSampleListTable({
       <div className="flex flex-wrap items-end gap-3">
         <ScanFilter
           id={`${prefix}filter_lab_no`}
-          label="LAB No"
+          label="Lab No"
           value={filters.lab_no}
           onCommit={(labNo) => update({ lab_no: labNo })}
         />
@@ -236,7 +236,7 @@ export function LabSampleListTable({
       </div>
       {isScan ? (
         <p className="-mt-2 text-xs text-muted-foreground">
-          LAB No and invoice no searches cover all dates.
+          Lab No and invoice no searches cover all dates.
         </p>
       ) : null}
 
