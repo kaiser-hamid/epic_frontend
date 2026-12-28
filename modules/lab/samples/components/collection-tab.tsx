@@ -230,9 +230,6 @@ function CollectionWorkspace({
   const split = useSplitLabSamples(invoiceNo, orderId)
   const [collectKey, setCollectKey] = useState(newKey)
   const [ticked, setTicked] = useState<ReadonlySet<number>>(() => new Set())
-  const [selectedId, setSelectedId] = useState<number | null>(
-    () => view.samples[0]?.id ?? null
-  )
   const [splitTicked, setSplitTicked] = useState<ReadonlySet<number>>(
     () => new Set()
   )
@@ -248,10 +245,6 @@ function CollectionWorkspace({
       : chosenIds.length > 0
         ? "indeterminate"
         : false
-  const selected =
-    view.samples.find((sample) => sample.id === selectedId) ??
-    view.samples[0] ??
-    null
   const splitIds = canSplit ? splittableTestIds(view.samples, splitTicked) : []
 
   function setTubeTicked(id: number, checked: boolean) {
@@ -333,11 +326,9 @@ function CollectionWorkspace({
           this branch.
         </p>
       ) : null}
-      <div className="grid gap-3 lg:min-h-64 lg:flex-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[minmax(0,1fr)]">
+      <div className="grid gap-3 lg:min-h-64 lg:flex-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[minmax(0,1fr)]">
         <BillItemsTable
           items={billItems(view.samples)}
-          selectedSampleId={selected?.id ?? null}
-          onSelectSample={setSelectedId}
           canSplit={canSplit}
           splitTicked={splitTicked}
           onSplitTickedChange={(testId, checked) =>
@@ -364,8 +355,6 @@ function CollectionWorkspace({
         />
         <LabItemsTable
           samples={view.samples}
-          selectedSampleId={selected?.id ?? null}
-          onSelectSample={setSelectedId}
           canCollect={canCollect}
           ticked={ticked}
           allTicked={allState}

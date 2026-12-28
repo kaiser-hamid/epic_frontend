@@ -1,6 +1,5 @@
 import { PrinterIcon } from "lucide-react"
 
-import { DateTime } from "@/components/date-time"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -12,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { formatDateTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { LabSampleStatus } from "@/modules/lab/enums"
 import {
@@ -22,14 +22,23 @@ import { LabSampleStatusBadge } from "@/modules/lab/samples/components/lab-sampl
 import { tubeLabel } from "@/modules/lab/samples/format"
 import type { CollectionSample } from "@/modules/lab/samples/types"
 
+/** When and by whom a tube was collected; undefined while it is pending. */
+function collectedText(sample: CollectionSample): string | undefined {
+  if (!sample.collected_at) {
+    return undefined
+  }
+  return [formatDateTime(sample.collected_at), sample.collected_by?.name]
+    .filter(Boolean)
+    .join(" · ")
+}
+
 /**
- * The bill's tubes, one row per LAB No (first draw first): tick pending ones to collect, print a
- * label, and click a row to mark its exams in Bill Items.
+ * The bill's tubes, one row per LAB No (first draw first): tick pending ones to collect and print
+ * labels. When a tube was collected and by whom shows beside its status on a wide screen, else on
+ * hover.
  */
 export function LabItemsTable({
   samples,
-  selectedSampleId,
-  onSelectSample,
   canCollect,
   ticked,
   allTicked,
@@ -41,8 +50,6 @@ export function LabItemsTable({
   actions,
 }: {
   samples: CollectionSample[]
-  selectedSampleId: number | null
-  onSelectSample: (sampleId: number) => void
   canCollect: boolean
   ticked: ReadonlySet<number>
   allTicked: boolean | "indeterminate"
@@ -80,7 +87,8 @@ export function LabItemsTable({
             <TableHead>LAB No</TableHead>
             <TableHead>Seq.</TableHead>
             <TableHead>Department</TableHead>
-            <TableHead>Sample / tube</TableHead>
+            <TableHead>Sample</TableHead>
+            <TableHead>Tube</TableHead>
             <TableHead>Status</TableHead>
             {canPrint ? (
               <TableHead>
@@ -96,17 +104,12 @@ export function LabItemsTable({
             return (
               <TableRow
                 key={sample.id}
-                data-state={
-                  sample.id === selectedSampleId ? "selected" : undefined
-                }
                 className={cn(
-                  "cursor-pointer",
                   sample.is_urgent && "bg-destructive/5 hover:bg-destructive/10"
                 )}
-                onClick={() => onSelectSample(sample.id)}
               >
                 {canCollect ? (
-                  <TableCell onClick={(event) => event.stopPropagation()}>
+                  <TableCell>
                     <Checkbox
                       checked={isPending && ticked.has(sample.id)}
                       disabled={!isPending}
@@ -118,7 +121,7 @@ export function LabItemsTable({
                   </TableCell>
                 ) : null}
                 <TableCell>
-                  <div className="flex flex-col items-start gap-0.5">
+                  <div className="flex items-center gap-1.5">
                     <span className="font-medium tabular-nums">
                       {sample.lab_no}
                     </span>
@@ -130,39 +133,35 @@ export function LabItemsTable({
                 <TableCell className="tabular-nums">
                   {sample.sequence}
                 </TableCell>
-                <TableCell className="whitespace-normal">
+                <TableCell
+                  className="max-w-36 truncate"
+                  title={sample.department.name}
+                >
                   {sample.department.name}
                 </TableCell>
-                <TableCell className="whitespace-normal">
-                  <div className="flex flex-col">
-                    <span>{sample.sample_type?.name ?? "—"}</span>
-                    <span
-                      className={cn(
-                        "text-xs text-muted-foreground",
-                        sample.tube === null && "italic"
-                      )}
-                    >
-                      {tubeLabel(sample)}
+                <TableCell>{sample.sample_type?.name ?? "—"}</TableCell>
+                <TableCell
+                  className={cn(
+                    "max-w-32 truncate",
+                    sample.tube === null && "text-muted-foreground italic"
+                  )}
+                  title={tubeLabel(sample)}
+                >
+                  {tubeLabel(sample)}
+                </TableCell>
+                <TableCell>
+                  <div
+                    className="flex items-center gap-1.5"
+                    title={collectedText(sample)}
+                  >
+                    <LabSampleStatusBadge status={sample.status} />
+                    <span className="hidden max-w-60 truncate text-xs text-muted-foreground min-[1800px]:inline">
+                      {collectedText(sample)}
                     </span>
                   </div>
                 </TableCell>
-                <TableCell>
-                  <div className="flex flex-col items-start gap-0.5">
-                    <LabSampleStatusBadge status={sample.status} />
-                    {sample.collected_at ? (
-                      <span className="text-xs whitespace-normal text-muted-foreground">
-                        <DateTime value={sample.collected_at} />
-                      </span>
-                    ) : null}
-                    {sample.collected_by ? (
-                      <span className="text-xs whitespace-normal text-muted-foreground">
-                        {sample.collected_by.name}
-                      </span>
-                    ) : null}
-                  </div>
-                </TableCell>
                 {canPrint ? (
-                  <TableCell onClick={(event) => event.stopPropagation()}>
+                  <TableCell>
                     <Button
                       variant="outline"
                       size="icon-sm"

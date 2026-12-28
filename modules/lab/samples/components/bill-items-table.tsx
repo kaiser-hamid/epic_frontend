@@ -19,22 +19,17 @@ import {
 
 /**
  * Every exam on the bill with the LAB No it is collected under. A panel, or an exam that takes
- * several tubes, is one item with a line per collection. The selected tube's exams are marked;
- * clicking an exam selects its tube. With the split permission, exams of any pending tubes that hold
- * more than one can be ticked for Split.
+ * several tubes, is one item with a line per collection. With the split permission, exams of any
+ * pending tubes that hold more than one can be ticked for Split.
  */
 export function BillItemsTable({
   items,
-  selectedSampleId,
-  onSelectSample,
   canSplit,
   splitTicked,
   onSplitTickedChange,
   actions,
 }: {
   items: BillItem[]
-  selectedSampleId: number | null
-  onSelectSample: (sampleId: number) => void
   canSplit: boolean
   splitTicked: ReadonlySet<number>
   onSplitTickedChange: (testId: number, checked: boolean) => void
@@ -48,14 +43,9 @@ export function BillItemsTable({
     const { test, sample } = collection
 
     return (
-      <TableRow
-        key={test.id}
-        data-state={sample.id === selectedSampleId ? "selected" : undefined}
-        className="cursor-pointer"
-        onClick={() => onSelectSample(sample.id)}
-      >
+      <TableRow key={test.id}>
         {canSplit ? (
-          <TableCell onClick={(event) => event.stopPropagation()}>
+          <TableCell>
             <Checkbox
               checked={splitTicked.has(test.id)}
               disabled={
