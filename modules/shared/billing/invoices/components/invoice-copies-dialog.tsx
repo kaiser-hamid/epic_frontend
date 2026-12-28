@@ -11,7 +11,6 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -42,7 +41,7 @@ import { SharedPermission } from "@/modules/shared/rbac/permissions"
 
 /**
  * Money Receipt's copy selection (the legacy "Print Foil / Department Requisition Slip"): the
- * bill's Customer Copy, Lab Copy and each Non-Lab department's slip with the tests it lists. Show
+ * bill's Customer Copy, Lab Copy and each Non-Lab department's slip. Show
  * previews the chosen copies; Print (with the print permission, once printable) logs and prints
  * them, asking for a reason when the bill was printed before.
  */
@@ -91,12 +90,13 @@ export function InvoiceCopiesDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-2xl">
+        <DialogContent
+          className="sm:max-w-md"
+          aria-describedby={undefined}
+          onInteractOutside={(event) => event.preventDefault()}
+        >
           <DialogHeader>
             <DialogTitle>Copies of {invoice.invoiceNo}</DialogTitle>
-            <DialogDescription>
-              Choose the copies to show or print.
-            </DialogDescription>
           </DialogHeader>
 
           {copies.isError ? (
@@ -121,15 +121,14 @@ export function InvoiceCopiesDialog({
                       }
                     />
                   </TableHead>
-                  <TableHead>Copy</TableHead>
-                  <TableHead>Tests</TableHead>
+                  <TableHead>All Copies</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {copies.isPending
                   ? Array.from({ length: 3 }, (_, index) => (
                       <TableRow key={index}>
-                        <TableCell colSpan={3}>
+                        <TableCell colSpan={2}>
                           <Skeleton className="h-5 w-full" />
                         </TableCell>
                       </TableRow>
@@ -154,13 +153,6 @@ export function InvoiceCopiesDialog({
                               </span>
                             ) : null}
                           </div>
-                        </TableCell>
-                        <TableCell className="whitespace-normal">
-                          <ul className="flex flex-col gap-0.5">
-                            {copy.tests.map((test) => (
-                              <li key={test}>{test}</li>
-                            ))}
-                          </ul>
                         </TableCell>
                       </TableRow>
                     ))}
