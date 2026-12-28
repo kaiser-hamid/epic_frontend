@@ -26,7 +26,7 @@ export function PageHeaderSkeleton({
           <div className="flex items-center gap-3">
             {avatar ? <Skeleton className="size-10 rounded-full" /> : null}
             <Skeleton className="h-7 w-40" />
-            {badge ? <Skeleton className="h-5 w-14 rounded-full" /> : null}
+            {badge ? <Skeleton className="h-5 w-14" /> : null}
           </div>
         ) : (
           <Skeleton className="h-7 w-56" />

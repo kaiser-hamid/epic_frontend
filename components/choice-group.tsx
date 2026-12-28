@@ -104,7 +104,7 @@ export function ChoiceGroup<T extends string>({
               disabled={option.disabled}
               ref={option === focusTarget ? ref : undefined}
               className={cn(
-                "flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-input text-primary-foreground outline-none dark:bg-input/30",
+                "flex size-4 shrink-0 items-center justify-center rounded-control border border-input text-primary-foreground outline-none dark:bg-input/30",
                 invalid && "border-destructive",
                 boxTones[tone]
               )}

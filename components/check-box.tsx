@@ -19,7 +19,7 @@ export function CheckBox({
       data-slot="check-box"
       checked={checked}
       className={cn(
-        "peer flex size-5 shrink-0 items-center justify-center rounded-[5px] border-2 border-input bg-background transition-colors outline-none",
+        "peer flex size-5 shrink-0 items-center justify-center rounded-control border-2 border-input bg-background transition-colors outline-none",
         "focus-visible:ring-3 focus-visible:ring-ring/50",
         "disabled:cursor-not-allowed disabled:opacity-50",
         "hover:not-disabled:border-success/60",

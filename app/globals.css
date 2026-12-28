@@ -42,15 +42,19 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  /*
+   * One corner radius for every component (cards, dialogs, tables, menus, tabs, badges, inputs,
+   * buttons): each size is --radius, so `rounded-sm` … `rounded-4xl` all look the same. Only
+   * circles (`rounded-full`: avatars, radios, switches, dots) differ.
+   */
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
-  /* Inputs and buttons everywhere (`rounded-control`): fixed, not scaled with --radius. */
-  --radius-control: 4px;
+  --radius-xl: var(--radius);
+  --radius-2xl: var(--radius);
+  --radius-3xl: var(--radius);
+  --radius-4xl: var(--radius);
+  --radius-control: var(--radius);
 }
 
 /*
@@ -116,7 +120,7 @@
   --chart-3: var(--color-accent-500);
   --chart-4: var(--color-primary-300);
   --chart-5: var(--color-secondary-300);
-  --radius: 0.625rem;
+  --radius: 4px;
   --sidebar: var(--color-surface);
   --sidebar-foreground: var(--color-ink-body);
   --sidebar-primary: var(--color-primary-500);
@@ -242,17 +246,11 @@
 }
 
 /*
- * Dense data-entry screens (the bill form): 4px corners on cards and boxed groups too, and tight
- * card, field and table spacing. Inputs and buttons look the same everywhere (28px, 4px corners).
+ * Dense data-entry screens (the bill form): tight card, field and table spacing. Inputs and
+ * buttons look the same everywhere (28px), and so do corners (`--radius`).
  * Put `density-compact` on the screen's root; popovers and dialogs render outside it.
  */
 @utility density-compact {
-  --radius: 4px;
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-
   & [data-slot="card"] {
     --card-spacing: calc(var(--spacing) * 2);
   }

@@ -271,7 +271,7 @@ function DonorDetailSkeleton() {
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col gap-1.5">
-                      <Skeleton className="h-5 w-10 rounded-full" />
+                      <Skeleton className="h-5 w-10" />
                       <Skeleton className="h-3 w-36" />
                     </div>
                   </TableCell>

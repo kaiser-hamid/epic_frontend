@@ -432,7 +432,7 @@ function FieldSkeleton({
 function CheckboxSkeleton({ label }: { label: string }) {
   return (
     <Field orientation="horizontal" className="col-span-full">
-      <Skeleton className="size-4 rounded-[4px]" />
+      <Skeleton className="size-4 rounded-control" />
       <FieldLabel className="font-normal">{label}</FieldLabel>
     </Field>
   )
