@@ -27,7 +27,7 @@ const examNameCell = "w-full min-w-20 whitespace-normal"
 /**
  * Every exam on the bill with the Lab No it is collected under. A panel, or an exam that takes
  * several tubes, is one item with a line per collection. With the split permission, exams of any
- * pending tubes that hold more than one can be ticked for Split.
+ * uncollected tubes that hold more than one can be ticked for Split.
  */
 export function BillItemsTable({
   items,
@@ -60,7 +60,7 @@ export function BillItemsTable({
             <Checkbox
               checked={splitTicked.has(test.id)}
               disabled={
-                sample.status !== LabSampleStatus.Pending ||
+                sample.status !== LabSampleStatus.NotCollected ||
                 sample.tests.length < 2
               }
               onCheckedChange={(checked) =>

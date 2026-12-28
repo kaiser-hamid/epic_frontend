@@ -49,8 +49,8 @@ import { useCan } from "@/modules/shared/rbac/use-can"
 
 /**
  * Tab 1: scan an invoice or Lab No, see the bill's exams (Bill Items) beside its tubes (Lab Items,
- * first draw first), tick pending tubes and collect them, print labels, and split exams off
- * pending tubes. The loaded bill lives in the URL (`?invoice=`), so the Pending tab and a page
+ * first draw first), tick tubes to collect them or print their labels, and split exams off
+ * uncollected tubes. The loaded bill lives in the URL (`?invoice=`), so the Not Collected tab and a page
  * reload can open it too. From `lg` up the tab fills the screen (9rem is the app header, page title,
  * tabs and spacing above and below it) and each table scrolls on its own.
  */
@@ -107,7 +107,7 @@ export function CollectionTab({
                 <EmptyTitle>No bill loaded</EmptyTitle>
                 <EmptyDescription>
                   Scan or type an invoice no or Lab No, or open a bill from the
-                  Pending tab.
+                  Not Collected tab.
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
@@ -234,17 +234,12 @@ function CollectionWorkspace({
     () => new Set()
   )
 
-  // Ticks on tubes that stopped being pending (after a refresh) no longer count.
-  const pendingIds = view.samples
-    .filter((sample) => sample.status === LabSampleStatus.Pending)
+  const chosen = view.samples.filter((sample) => ticked.has(sample.id))
+  const allChosen = chosen.length === view.samples.length
+  // Collected tubes can be ticked too, to reprint their labels; Collect leaves them out.
+  const collectIds = chosen
+    .filter((sample) => sample.status === LabSampleStatus.NotCollected)
     .map((sample) => sample.id)
-  const chosenIds = pendingIds.filter((id) => ticked.has(id))
-  const allState =
-    pendingIds.length > 0 && chosenIds.length === pendingIds.length
-      ? true
-      : chosenIds.length > 0
-        ? "indeterminate"
-        : false
   const splitIds = canSplit ? splittableTestIds(view.samples, splitTicked) : []
 
   function setTubeTicked(id: number, checked: boolean) {
@@ -260,22 +255,22 @@ function CollectionWorkspace({
   }
 
   function handleCollect() {
-    if (chosenIds.length === 0 || collect.isPending) {
+    if (collectIds.length === 0 || collect.isPending) {
       return
     }
     collect.mutate(
-      { sampleIds: chosenIds, idempotencyKey: collectKey },
+      { sampleIds: collectIds, idempotencyKey: collectKey },
       {
         onSuccess: (next) => {
           setCollectKey(newKey())
           setTicked(new Set())
           toast.success(
-            chosenIds.length === 1
+            collectIds.length === 1
               ? "1 tube collected."
-              : `${chosenIds.length} tubes collected.`
+              : `${collectIds.length} tubes collected.`
           )
           // The backend logged these labels as printed and returned their printer commands.
-          printLogged(next, chosenIds)
+          printLogged(next, collectIds)
           onCollected()
         },
         onError: (error) => {
@@ -337,7 +332,7 @@ function CollectionWorkspace({
           }
           actions={
             canSplit ? (
-              <span title="Tick exams of pending tubes, leaving at least one in each: each tube's ticked exams move together onto a new Lab No. The bill does not change.">
+              <span title="Tick exams of tubes not collected yet, leaving at least one in each: each tube's ticked exams move together onto a new Lab No. The bill does not change.">
                 <Button
                   variant="outline"
                   onClick={handleSplit}
@@ -358,10 +353,16 @@ function CollectionWorkspace({
           samples={view.samples}
           canCollect={canCollect}
           ticked={ticked}
-          allTicked={allState}
+          allTicked={
+            allChosen ? true : chosen.length > 0 ? "indeterminate" : false
+          }
           onTickedChange={setTubeTicked}
           onAllTickedChange={(checked) =>
-            setTicked(checked ? new Set(pendingIds) : new Set())
+            setTicked(
+              checked
+                ? new Set(view.samples.map((sample) => sample.id))
+                : new Set()
+            )
           }
           canPrint={canPrint}
           printDisabled={isPrinting}
@@ -372,25 +373,27 @@ function CollectionWorkspace({
                 {canPrint ? (
                   <Button
                     variant="outline"
-                    onClick={() => printSamples(view.samples)}
-                    disabled={isPrinting}
+                    onClick={() => printSamples(chosen)}
+                    disabled={chosen.length === 0 || isPrinting}
                   >
                     <PrinterIcon data-icon="inline-start" />
-                    Label (All)
+                    {chosen.length === 0 || allChosen
+                      ? "Label (All)"
+                      : `Label (${chosen.length})`}
                   </Button>
                 ) : null}
                 {canCollect ? (
                   <Button
                     onClick={handleCollect}
-                    disabled={chosenIds.length === 0 || collect.isPending}
+                    disabled={collectIds.length === 0 || collect.isPending}
                   >
                     {collect.isPending ? (
                       <Spinner data-icon="inline-start" />
                     ) : (
                       <TestTubeIcon data-icon="inline-start" />
                     )}
-                    {chosenIds.length > 0
-                      ? `Collect (${chosenIds.length})`
+                    {collectIds.length > 0
+                      ? `Collect (${collectIds.length})`
                       : "Collect"}
                   </Button>
                 ) : null}

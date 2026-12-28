@@ -8,10 +8,10 @@ import { CollectionTab } from "@/modules/lab/samples/components/collection-tab"
 import { LabLabelPrinter } from "@/modules/lab/samples/components/lab-label-printer"
 import { LabSampleListTable } from "@/modules/lab/samples/components/lab-sample-list-table"
 
-const tabs = ["collection", "pending", "collected"] as const
+const tabs = ["collection", "not_collected", "collected"] as const
 type Tab = (typeof tabs)[number]
 
-/** Collection | Pending | Collected. The tab and the loaded bill are kept in the URL. */
+/** Collection | Not Collected | Collected. The tab and the loaded bill are kept in the URL. */
 export function SampleCollectionScreen() {
   const [state, setState] = useQueryStates(
     {
@@ -34,7 +34,7 @@ export function SampleCollectionScreen() {
       >
         <TabsList>
           <TabsTrigger value="collection">Collection</TabsTrigger>
-          <TabsTrigger value="pending">Pending</TabsTrigger>
+          <TabsTrigger value="not_collected">Not Collected</TabsTrigger>
           <TabsTrigger value="collected">Collected</TabsTrigger>
         </TabsList>
         <TabsContent value="collection">
@@ -43,9 +43,9 @@ export function SampleCollectionScreen() {
             onInvoiceChange={(invoice) => setState({ invoice })}
           />
         </TabsContent>
-        <TabsContent value="pending">
+        <TabsContent value="not_collected">
           <LabSampleListTable
-            status={LabSampleStatus.Pending}
+            status={LabSampleStatus.NotCollected}
             onOpenInvoice={(invoice) =>
               setState({ tab: "collection", invoice })
             }

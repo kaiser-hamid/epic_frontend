@@ -8,7 +8,7 @@ const variants: Record<
   LabSampleStatus,
   React.ComponentProps<typeof Badge>["variant"]
 > = {
-  pending: "outline",
+  not_collected: "warning",
   collected: "success",
   cancelled: "destructive",
 }

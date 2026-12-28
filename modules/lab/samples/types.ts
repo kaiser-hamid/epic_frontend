@@ -81,7 +81,7 @@ export type LabSampleCollection = {
   samples: CollectionSample[]
 }
 
-/** A row of the Pending and Collected lists. */
+/** A row of the Not Collected and Collected lists. */
 export type LabSampleRow = LabSample & {
   invoice_no: string | null
   patient: LabPatient | null

@@ -131,18 +131,18 @@ const collectedColumns = helper.columns([
 ])
 
 /**
- * Tabs 2 and 3: the branch's pending tubes (oldest first, every date unless filtered) or its
+ * Tabs 2 and 3: the branch's uncollected tubes (oldest first, every date unless filtered) or its
  * collected ones (collected today by default, newest first). A Lab No or invoice no scan is exact
- * and searches every date. A pending row opens its bill on the Collection tab.
+ * and searches every date. An uncollected row opens its bill on the Collection tab.
  */
 export function LabSampleListTable({
   status,
   onOpenInvoice,
 }: {
-  status: typeof LabSampleStatus.Pending | typeof LabSampleStatus.Collected
+  status: typeof LabSampleStatus.NotCollected | typeof LabSampleStatus.Collected
   onOpenInvoice?: (invoiceNo: string) => void
 }) {
-  const isPending = status === LabSampleStatus.Pending
+  const isPending = status === LabSampleStatus.NotCollected
   const prefix = `${status}_`
   const today = todayIsoDate()
   const { page, perPage, sort, setPage, setSort, resetPage } = useListParams({
@@ -262,7 +262,7 @@ export function LabSampleListTable({
             : undefined
         }
         getRowId={(row) => String(row.id)}
-        emptyTitle={isPending ? "No pending tubes" : "No collected tubes"}
+        emptyTitle={isPending ? "No tubes to collect" : "No collected tubes"}
         emptyDescription={
           isPending ? "Every billed tube has been collected." : undefined
         }
@@ -271,7 +271,7 @@ export function LabSampleListTable({
   )
 }
 
-/** Each tab keeps its own filters in the URL (`pending_lab_no`, `collected_from`…). */
+/** Each tab keeps its own filters in the URL (`not_collected_lab_no`, `collected_from`…). */
 function urlKeys(prefix: string) {
   return {
     lab_no: `${prefix}lab_no`,

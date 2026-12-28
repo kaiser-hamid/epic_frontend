@@ -41,7 +41,7 @@ export function billItems(samples: CollectionSample[]): BillItem[] {
 }
 
 /**
- * The ticked exams a Split moves: those of pending tubes that keep at least one exam. A tube whose
+ * The ticked exams a Split moves: those of uncollected tubes that keep at least one exam. A tube whose
  * exams are all ticked stays as it is.
  */
 export function splittableTestIds(
@@ -51,7 +51,7 @@ export function splittableTestIds(
   return samples
     .filter(
       (sample) =>
-        sample.status === LabSampleStatus.Pending &&
+        sample.status === LabSampleStatus.NotCollected &&
         sample.tests.some((test) => !ticked.has(test.id))
     )
     .flatMap((sample) => sample.tests)

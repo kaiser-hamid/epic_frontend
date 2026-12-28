@@ -44,7 +44,7 @@ export async function findLabSampleCollection(
 }
 
 /**
- * Collects the ticked pending tubes, all or none, and logs their first label prints. The same
+ * Collects the ticked uncollected tubes, all or none, and logs their first label prints. The same
  * `idempotencyKey` resubmitted returns the same tubes. `409 LAB_SAMPLE_NOT_PENDING` when one
  * was collected meanwhile.
  */
@@ -61,7 +61,7 @@ export async function collectLabSamples(
 }
 
 /**
- * Pulls the chosen exams of the bill's pending tubes away: those of one tube move together onto
+ * Pulls the chosen exams of the bill's uncollected tubes away: those of one tube move together onto
  * one new Lab No, the rest keep theirs, and a tube whose exams are all chosen stays as it is. The
  * bill is unchanged. `422 LAB_SPLIT_LEAVES_NO_TEST` when no tube would be split.
  */
@@ -93,7 +93,7 @@ export async function printLabSampleLabels({
   return response.data.data
 }
 
-/** The branch's tubes for the Pending and Collected tabs; oldest first by default. */
+/** The branch's tubes for the Not Collected and Collected tabs; oldest first by default. */
 export async function listLabSamples(
   params: LabSampleListParams
 ): Promise<PaginatedResponse<LabSampleRow>> {

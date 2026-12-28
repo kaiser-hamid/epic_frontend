@@ -35,7 +35,7 @@ function sample(id: number, tests: LabSampleTest[]): CollectionSample {
     id,
     order_id: 1,
     lab_no: `2612280000${id}`,
-    status: "pending",
+    status: "not_collected",
     department: { id, name: `Department ${id}` },
     sample_type: null,
     tube: null,
