@@ -61,15 +61,16 @@ export async function collectLabSamples(
 }
 
 /**
- * Moves the chosen exams of a pending tube onto a new LAB No; the bill is unchanged.
- * `422 LAB_SPLIT_LEAVES_NO_TEST` when none would stay.
+ * Pulls the chosen exams of the bill's pending tubes away: those of one tube move together onto
+ * one new LAB No, the rest keep theirs, and a tube whose exams are all chosen stays as it is. The
+ * bill is unchanged. `422 LAB_SPLIT_LEAVES_NO_TEST` when no tube would be split.
  */
-export async function splitLabSample(
-  sampleId: number,
+export async function splitLabSamples(
+  orderId: number,
   testIds: number[]
 ): Promise<LabSampleCollection> {
   const response = await apiClient.post<ResourceResponse<LabSampleCollection>>(
-    `${basePath}/samples/${sampleId}/split`,
+    `${basePath}/orders/${orderId}/samples/split`,
     { test_ids: testIds }
   )
   return response.data.data

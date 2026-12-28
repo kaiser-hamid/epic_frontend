@@ -13,7 +13,7 @@ import {
   findLabSampleCollection,
   listLabSamples,
   printLabSampleLabels,
-  splitLabSample,
+  splitLabSamples,
   type LabSampleListParams,
 } from "@/modules/lab/samples/api"
 import type { LabSampleCollection } from "@/modules/lab/samples/types"
@@ -86,18 +86,12 @@ export function useCollectLabSamples(invoiceNo: string, orderId: number) {
   })
 }
 
-export function useSplitLabSample(invoiceNo: string) {
+export function useSplitLabSamples(invoiceNo: string, orderId: number) {
   const queryClient = useQueryClient()
   const save = useSaveCollection()
 
   return useMutation({
-    mutationFn: ({
-      sampleId,
-      testIds,
-    }: {
-      sampleId: number
-      testIds: number[]
-    }) => splitLabSample(sampleId, testIds),
+    mutationFn: (testIds: number[]) => splitLabSamples(orderId, testIds),
     onSuccess: (view) => {
       save(view)
       queryClient.invalidateQueries({ queryKey: labSampleKeys.lists() })
