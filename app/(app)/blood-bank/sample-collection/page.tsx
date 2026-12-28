@@ -10,10 +10,7 @@ export const metadata: Metadata = { title: "Blood Bank sample collection" }
 export default function SampleCollectionPage() {
   return (
     <RequirePermission permission={BloodBankPermission.SampleView}>
-      <PageHeader
-        title="Sample Collection"
-        description="Collect patient and donor samples and print their labels."
-      />
+      <PageHeader title="Sample Collection" />
       <SampleCollectionScreen />
     </RequirePermission>
   )
