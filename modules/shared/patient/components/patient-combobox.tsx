@@ -61,7 +61,7 @@ export function PatientCombobox({
           aria-expanded={open}
           aria-invalid={invalid}
           disabled={disabled}
-          className="w-full justify-between font-normal"
+          className="h-7 w-full justify-between font-normal"
         >
           <span
             className={cn(

@@ -27,8 +27,8 @@ export function AppShell({
       <BreadcrumbLabelProvider>
         <SidebarProvider>
           <AppSidebar navItems={navItems} />
-          <SidebarInset>
-            <header className="flex h-10 shrink-0 items-center gap-2 border-b">
+          <SidebarInset className="bg-canvas dark:bg-background">
+            <header className="flex h-10 shrink-0 items-center gap-2 border-b bg-card">
               <div className="flex items-center gap-2 px-3">
                 <SidebarTrigger className="-ml-1" />
                 <Separator

@@ -54,3 +54,14 @@ export function isActivePath(pathname: string, href: string): boolean {
   }
   return pathname === href || pathname.startsWith(`${href}/`)
 }
+
+/** The one link to highlight: the most specific match, so `/invoices/new` does not also light up `/invoices`. */
+export function activeHref(
+  pathname: string,
+  links: NavLink[]
+): string | undefined {
+  return links
+    .map((link) => link.href)
+    .filter((href) => isActivePath(pathname, href))
+    .sort((a, b) => b.length - a.length)[0]
+}

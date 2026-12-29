@@ -175,8 +175,9 @@ Page → module component → `queries.ts` hook → `api.ts` → `apiClient` →
 - Human-facing numbers (`case_no`, `unit_no`, `invoice_no`) come from the API; never generate them in the UI.
 - Styling: Tailwind utilities and shadcn tokens (`bg-background`, `text-muted-foreground`); merge classes with `cn()` from `@/lib/utils`. Icons in buttons use `data-icon="inline-start|inline-end"`. No inline styles, no hardcoded colors; colors follow "Brand colors" below.
 - Check `components/`, `components/ui` and `modules/shared` for an existing component before writing a new one. Add shadcn components with `npx shadcn@latest add <name>`.
-- Branding: use `<Logo>` (full wordmark, size by height) or `<LogoMark>` (square "E" for tight spots) from `@/components/logo`; never reference the image files directly. Source: `public/assets/images/default/epic_logo.png`; `epic_mark.png` and `app/icon.png` (favicon) are cropped from it.
+- Branding: use `<Logo>` (full wordmark, size by height) or `<LogoMark>` (square "E" for tight spots) from `@/components/logo`; never reference the image files directly. On the dark sidebar pass `onSidebar`, which draws it all white. Source: `public/assets/images/default/epic_logo.png`; `epic_mark.png` and `app/icon.png` (favicon) are cropped from it.
 - Display-only values laid out like a field use `<ReadonlyInput>` (white like any input, just not editable; not a Tab or Enter stop), never a disabled input: disabled (greyed) is for a field that is locked for now.
+- Buttons: action buttons (save, cancel, page and dialog actions) use the default size, a bit higher than an input (36 px to 28 px); `sm` and the icon sizes are for tables, filters, toolbars and rows of inputs. A button that is a field (combobox trigger) sets `h-7`.
 - Loading states: `<PageLoader>` (animated Epic logo, full screen) only for page-level waits such as the session check and app-shell Suspense; `Skeleton` for content inside a page; `Spinner` inside buttons and inputs.
 - UI text is English.
 - "Exam" is screen text only: the backend's test items are labelled "Exam(s)" in the UI, but code, types, query keys, API paths and URLs all say test items (`test-items`, `TestItemRecord`).
@@ -189,16 +190,16 @@ Every color in the UI comes from the Epic brand palette. Tailwind v4 is CSS-firs
 
 1. **Brand scales** (`@theme static`), usable as utilities:
 
-   | Name                           | Values                                                                                                                 |
-   | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-   | `primary-50` … `-900`          | Epic green, `primary-500` = `#007A48`                                                                                  |
-   | `secondary-50/300/500/700`     | dark teal, `secondary-500` = `#0E3B43`                                                                                 |
-   | `accent-50/100/500/700`        | gold, `accent-500` = `#E0A526`                                                                                         |
-   | `surface`, `canvas`, `line`    | `#FFFFFF` (page background, cards, popovers), `#F7F9F8` (a subtle band or panel on white), `#DDE5E1` (borders, inputs) |
-   | `ink`, `ink-body`, `ink-muted` | `#1A2421` (headings, strong text), `#3F4A46` (body text), `#5F6B66` (secondary text)                                   |
-   | `danger`, `warning`, `info`    | `#C53030`, `#D97706`, `#2563EB`                                                                                        |
+   | Name                                   | Values                                                                                                                              |
+   | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+   | `primary-50` … `-900`                  | Epic green, `primary-500` = `#007A48`                                                                                               |
+   | `secondary-50/200/300/350/400/500/700` | dark teal, `secondary-500` = `#0E3B43` (sidebar), `secondary-400` = `#1F5762` (buttons), `secondary-350` = `#2F7280` (button hover) |
+   | `accent-50/100/500/700`                | gold, `accent-500` = `#E0A526`                                                                                                      |
+   | `surface`, `canvas`, `line`            | `#FFFFFF` (cards, popovers, inputs, page header), `#F7F9F8` (the page body behind them), `#DDE5E1` (borders, inputs)                |
+   | `ink`, `ink-body`, `ink-muted`         | `#1A2421` (headings, strong text), `#3F4A46` (body text), `#5F6B66` (secondary text)                                                |
+   | `danger`, `warning`, `info`            | `#C53030`, `#D97706`, `#2563EB`                                                                                                     |
 
-2. **shadcn semantic tokens** (`:root`) mapped onto those scales: `background` / `card` / `popover` = surface (white), `foreground` = ink, `muted-foreground` = ink-muted, `border` / `input` = line, `ring` = primary-400, `primary` = primary-500, `secondary` = secondary-500 (white text), `accent` = accent-50 (shadcn's hover / highlight background, so the gold stays subtle), `destructive` = danger, `success` = primary-500, `warning`, `info`, the sidebar (surface, active item primary-50 / primary-700) and `chart-1…5`.
+2. **shadcn semantic tokens** (`:root`) mapped onto those scales: `background` / `card` / `popover` = surface (white), `foreground` = ink, `muted-foreground` = ink-muted, `border` / `input` = line, `ring` = secondary-400, `primary` = secondary-400 (action buttons, `primary-hover` = secondary-350), `secondary` = secondary-500 (white text), `accent` = primary-50 (shadcn's hover / highlight background), `destructive` = danger, `success` = primary-500, `warning`, `info`, the sidebar (secondary-500 with secondary-200 text, active item secondary-400 / white, `sidebar-marker` = accent-500 for the current page only) and `chart-1…5`.
 
 Rules:
 

@@ -93,7 +93,7 @@ export function ChoiceGroup<T extends string>({
             data-slot="choice-group-item"
             data-disabled={optionDisabled || undefined}
             className={cn(
-              "flex h-7 min-w-32 cursor-pointer items-center gap-2 rounded-control border border-input px-2 text-sm font-medium transition-colors select-none hover:bg-muted/50 has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-disabled:hover:bg-transparent",
+              "flex h-7 min-w-32 cursor-pointer items-center gap-2 rounded-control border border-input bg-background px-2 text-sm font-medium transition-colors select-none hover:bg-muted/50 has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-disabled:hover:bg-background",
               invalid && "border-destructive",
               optionTones[tone]
             )}

@@ -87,7 +87,8 @@ export function SearchableSelect<T extends string>({
           aria-invalid={invalid}
           disabled={disabled}
           className={cn(
-            "w-full justify-between font-normal",
+            // As high as an input: this button is a field.
+            "h-7 w-full justify-between font-normal",
             !selectedLabel && "text-muted-foreground",
             className
           )}

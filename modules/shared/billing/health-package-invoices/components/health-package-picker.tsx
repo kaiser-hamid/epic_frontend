@@ -73,7 +73,7 @@ export function HealthPackagePicker({
           aria-invalid={invalid}
           disabled={disabled}
           className={cn(
-            "w-full justify-between font-normal",
+            "h-7 w-full justify-between font-normal",
             !selected && "text-muted-foreground"
           )}
           onKeyDown={(event) => {

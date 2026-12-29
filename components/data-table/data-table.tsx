@@ -92,7 +92,7 @@ export function DataTable<TData extends RowData>({
     <div className="flex flex-col gap-3">
       <div
         className={cn(
-          "overflow-hidden rounded-lg border transition-opacity",
+          "overflow-hidden rounded-lg border bg-card transition-opacity",
           isFetching && !isLoading && "opacity-60"
         )}
       >

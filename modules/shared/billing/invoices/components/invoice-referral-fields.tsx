@@ -144,6 +144,7 @@ export function InvoiceReferralFields({
             <Button
               id={SELF_BUTTON}
               type="button"
+              size="sm"
               variant={isSelfReferral ? "default" : "outline"}
               aria-pressed={isSelfReferral}
               onClick={toggleSelf}
@@ -154,6 +155,7 @@ export function InvoiceReferralFields({
             <Button
               id={SECOND_BUTTON}
               type="button"
+              size="sm"
               variant={showSecond ? "default" : "outline"}
               aria-expanded={showSecond}
               disabled={isSelfReferral}

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 
 import type { Me } from "@/modules/shared/auth/types"
 import { buildCrumbs } from "@/modules/shared/layout/breadcrumbs"
-import type { NavItem } from "@/modules/shared/layout/nav"
+import { activeHref, type NavItem } from "@/modules/shared/layout/nav"
 import { visibleNavItems } from "@/modules/shared/layout/nav-main"
 
 const navItems: NavItem[] = [
@@ -112,6 +112,21 @@ const configNav: NavItem = {
     { title: "Users", href: "/config/users", permission: "u.view" },
   ],
 }
+
+describe("activeHref", () => {
+  const links = [
+    { title: "New Invoice Entry", href: "/billing/invoices/new" },
+    { title: "Money Receipt", href: "/billing/invoices" },
+  ]
+
+  it("picks only the most specific link", () => {
+    expect(activeHref("/billing/invoices/new", links)).toBe(
+      "/billing/invoices/new"
+    )
+    expect(activeHref("/billing/invoices/12", links)).toBe("/billing/invoices")
+    expect(activeHref("/billing/invoices-archive", links)).toBeUndefined()
+  })
+})
 
 describe("buildCrumbs", () => {
   it("builds module, page and trailing segments, linking all but the last", () => {

@@ -105,7 +105,8 @@ export function TimePicker({
               : "Pick a time"
           }
           className={cn(
-            "justify-between font-normal tabular-nums",
+            // As high as an input: this button is a field.
+            "h-7 justify-between font-normal tabular-nums",
             !parts && "text-muted-foreground",
             className
           )}

@@ -206,7 +206,7 @@ export function HealthPackageExamsSection() {
         </Field>
       </SectionHeader>
 
-      <div className="overflow-hidden rounded-md border">
+      <div className="overflow-hidden rounded-md border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
@@ -343,7 +343,7 @@ export function HealthPackageVacuetteSection({
         </Button>
       </SectionHeader>
 
-      <div className="overflow-hidden rounded-md border">
+      <div className="overflow-hidden rounded-md border bg-card">
         <Table>
           <TableHeader>
             <TableRow>

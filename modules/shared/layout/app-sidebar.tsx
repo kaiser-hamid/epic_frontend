@@ -29,10 +29,13 @@ export function AppSidebar({ navItems }: { navItems: NavItem[] }) {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild tooltip="Epic Health Care">
               <Link href="/" aria-label="Epic Health Care, home">
-                <LogoMark className="hidden shrink-0 group-data-[collapsible=icon]:block" />
+                <LogoMark
+                  onSidebar
+                  className="hidden shrink-0 group-data-[collapsible=icon]:block"
+                />
                 <div className="grid flex-1 gap-0.5 group-data-[collapsible=icon]:hidden">
-                  <Logo className="h-[1.8rem]" />
-                  <span className="truncate text-xs text-muted-foreground">
+                  <Logo onSidebar className="h-[1.8rem]" />
+                  <span className="truncate text-xs text-sidebar-accent-foreground">
                     {me?.branch.name ?? "ERP"}
                   </span>
                 </div>

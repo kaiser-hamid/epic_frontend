@@ -88,7 +88,7 @@ export function DateTimePicker({
       data-slot="date-time-picker"
       data-invalid={invalid}
       className={cn(
-        "flex h-7 w-full min-w-0 items-stretch overflow-hidden rounded-control border border-input transition-colors has-disabled:bg-input/50 has-disabled:opacity-50 has-[:focus-visible]:border-ring data-[invalid=true]:border-destructive dark:bg-input/30 dark:data-[invalid=true]:border-destructive/50",
+        "flex h-7 w-full min-w-0 items-stretch overflow-hidden rounded-control border border-input bg-background transition-colors has-disabled:bg-input/50 has-disabled:opacity-50 has-[:focus-visible]:border-ring data-[invalid=true]:border-destructive dark:bg-input/30 dark:data-[invalid=true]:border-destructive/50",
         className
       )}
     >

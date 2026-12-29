@@ -63,7 +63,7 @@ export function DonorCombobox({
           role="combobox"
           aria-expanded={open}
           aria-invalid={invalid}
-          className="w-full justify-between font-normal"
+          className="h-7 w-full justify-between font-normal"
         >
           <span
             className={cn("truncate", !selected && "text-muted-foreground")}

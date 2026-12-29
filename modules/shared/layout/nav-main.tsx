@@ -30,8 +30,10 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { cn } from "@/lib/utils"
 import { useMe } from "@/modules/shared/auth/queries"
 import {
+  activeHref,
   isActivePath,
   isNavGroup,
   navLinks,
@@ -42,6 +44,13 @@ import {
 } from "@/modules/shared/layout/nav"
 import { allows } from "@/modules/shared/rbac/use-can"
 import type { Me } from "@/modules/shared/auth/types"
+
+/** The current page: a gold line on the left. */
+const markerClasses =
+  "relative before:absolute before:inset-y-1 before:left-0 before:hidden before:w-0.75 before:bg-sidebar-marker data-active:before:block"
+
+/** The current page, or the parent it is under: a gold icon. */
+const activeIconClasses = "data-active:[&>svg:first-child]:text-sidebar-marker"
 
 /** Drops links the user lacks permission for, then groups and parents left without links. */
 export function visibleNavItems(
@@ -114,6 +123,7 @@ function NavLinkItem({ item, pathname }: { item: NavItem; pathname: string }) {
         asChild
         isActive={isActivePath(pathname, href)}
         tooltip={item.title}
+        className={cn(markerClasses, activeIconClasses)}
       >
         <Link href={href}>
           <Icon />
@@ -135,16 +145,19 @@ function NavParent({
 }) {
   const { state, isMobile } = useSidebar()
   const Icon = item.icon
-  const active = navLinks(subItems).some((link) =>
-    isActivePath(pathname, link.href)
-  )
+  const currentHref = activeHref(pathname, navLinks(subItems))
+  const active = currentHref !== undefined
 
   if (state === "collapsed" && !isMobile) {
     return (
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <SidebarMenuButton isActive={active} tooltip={item.title}>
+            <SidebarMenuButton
+              isActive={active}
+              tooltip={item.title}
+              className={cn(markerClasses, activeIconClasses)}
+            >
               <Icon />
               <span>{item.title}</span>
             </SidebarMenuButton>
@@ -197,7 +210,16 @@ function NavParent({
     <Collapsible asChild defaultOpen={active} className="group/collapsible">
       <SidebarMenuItem>
         <CollapsibleTrigger asChild>
-          <SidebarMenuButton isActive={active} tooltip={item.title}>
+          {/* Closed, it stands in for the page inside it; open, that page's own link is marked instead. */}
+          <SidebarMenuButton
+            isActive={active}
+            tooltip={item.title}
+            className={cn(
+              markerClasses,
+              activeIconClasses,
+              "group-data-[state=open]/collapsible:not-hover:bg-transparent group-data-[state=open]/collapsible:before:hidden"
+            )}
+          >
             <Icon />
             <span>{item.title}</span>
             <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
@@ -210,13 +232,13 @@ function NavParent({
                 <NavSubGroup
                   key={subItem.title}
                   group={subItem}
-                  pathname={pathname}
+                  currentHref={currentHref}
                 />
               ) : (
                 <NavSubLink
                   key={subItem.href}
                   link={subItem}
-                  pathname={pathname}
+                  currentHref={currentHref}
                 />
               )
             )}
@@ -227,12 +249,19 @@ function NavParent({
   )
 }
 
-function NavSubLink({ link, pathname }: { link: NavLink; pathname: string }) {
+function NavSubLink({
+  link,
+  currentHref,
+}: {
+  link: NavLink
+  currentHref: string | undefined
+}) {
   return (
     <SidebarMenuSubItem>
       <SidebarMenuSubButton
         asChild
-        isActive={isActivePath(pathname, link.href)}
+        isActive={link.href === currentHref}
+        className={cn(markerClasses, "data-active:font-medium")}
       >
         <Link href={link.href}>
           <span>{link.title}</span>
@@ -245,12 +274,12 @@ function NavSubLink({ link, pathname }: { link: NavLink; pathname: string }) {
 /** Third level: a sub menu entry that opens its own links, open by itself on one of their pages. */
 function NavSubGroup({
   group,
-  pathname,
+  currentHref,
 }: {
   group: NavGroup
-  pathname: string
+  currentHref: string | undefined
 }) {
-  const active = group.items.some((link) => isActivePath(pathname, link.href))
+  const active = group.items.some((link) => link.href === currentHref)
 
   return (
     <Collapsible asChild defaultOpen={active} className="group/sub-collapsible">
@@ -266,7 +295,11 @@ function NavSubGroup({
         <CollapsibleContent>
           <SidebarMenuSub className="mr-0 pr-0">
             {group.items.map((link) => (
-              <NavSubLink key={link.href} link={link} pathname={pathname} />
+              <NavSubLink
+                key={link.href}
+                link={link}
+                currentHref={currentHref}
+              />
             ))}
           </SidebarMenuSub>
         </CollapsibleContent>

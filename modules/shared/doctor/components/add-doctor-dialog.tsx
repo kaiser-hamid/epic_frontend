@@ -43,7 +43,13 @@ export function AddDoctorButton() {
 
   return (
     <>
-      <Button type="button" variant="outline" onClick={() => setOpen(true)}>
+      {/* `sm`: it sits in the row of the doctor inputs. */}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => setOpen(true)}
+      >
         New Doctor
       </Button>
       <AddDoctorDialog open={open} onOpenChange={setOpen} />
