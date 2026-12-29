@@ -48,6 +48,9 @@ export const SharedPermission = {
   BillingDiscountApproveRequested: "sh.billing.discount.approve.requested",
   DoctorCreate: "sh.doctor.create",
   SmsLogView: "sh.sms_log.view",
+  /** Miscellaneous > Barcode & Label: the GoDEX label designs. */
+  BarcodeLabelView: "sh.barcode_label.view",
+  BarcodeLabelManage: "sh.barcode_label.manage",
   DiscountReferenceView: "sh.discount_reference.view",
   DiscountReferenceManage: "sh.discount_reference.manage",
   HealthPackageView: "sh.health_package.view",

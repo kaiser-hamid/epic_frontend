@@ -48,6 +48,7 @@ app/
   (app)/marketing/discount-beneficiaries/[list]/page.tsx  # Marketing > Discount Beneficiaries: one page per discount reference list (sh.discount_reference.view); /marketing/discount-beneficiaries redirects to the first (or ?list=)
   (app)/marketing/discount-policies/page.tsx      # Marketing > Discount Policies: the discount table (sh.discount_policy.view); Edit opens a popup (sh.discount_policy.manage), no add/delete
   (app)/miscellaneous/sms-logs/page.tsx           # SMS log (sh.sms_log.view)
+  (app)/miscellaneous/barcode-labels/page.tsx     # Barcode & Label: GoDEX EZPL designs, add/edit dialog, delete unless in use (sh.barcode_label.view / .manage)
   (app)/diagnostic/configuration/test-items/page.tsx                    # Diagnostic System > Configuration > Exams: exams and services (sh.test_item.view)
   (app)/diagnostic/configuration/test-items/new/page.tsx                # New exam (full-page form, sh.test_item.create)
   (app)/diagnostic/configuration/test-items/[testItemId]/edit/page.tsx  # Edit exam (sh.test_item.update)
@@ -63,6 +64,7 @@ modules/
     rbac/                               # useCan, <Can>, <RequirePermission>
     billing/                            # nav (Billing group), invoices/: bill form, list, detail, print, quote totals; discount-references/: the Discount Beneficiaries lists
     notification/                       # enums (SmsStatus, SmsPurpose), sms-logs/: SMS log list (refreshes while any row is queued)
+    printing/                           # enums (BarcodeLabelType), barcode-labels/: the label designs list + dialog
     marketing/                          # nav (Marketing group): Discount Beneficiaries (the discount reference lists), …
     miscellaneous/                      # nav (Miscellaneous group): screens of no business module
     diagnostic/                         # nav (Diagnostic System group): Configuration > Exams, Consumables, Urgent Delivery, Sample Types, Report Groups, Departments
