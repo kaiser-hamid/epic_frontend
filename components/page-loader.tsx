@@ -2,7 +2,8 @@ import { cn } from "@/lib/utils"
 
 /**
  * Full-screen loader for page-level waits (session check, app shell). Content
- * inside a page uses `Skeleton`; buttons use `Spinner`.
+ * inside a page uses `Skeleton`; buttons use `Spinner`. Same background as the
+ * app body, so the page appears on it without a color change.
  *
  * Inlined from `public/assets/images/default/epic_loader.svg` so it paints with
  * the HTML (no image request) and loops. Animation lives in `globals.css`.
@@ -13,7 +14,7 @@ export function PageLoader({ className }: { className?: string }) {
       role="status"
       aria-label="Loading"
       className={cn(
-        "flex min-h-svh w-full items-center justify-center bg-background",
+        "flex min-h-svh w-full items-center justify-center bg-canvas dark:bg-background",
         className
       )}
     >

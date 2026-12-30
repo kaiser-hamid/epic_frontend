@@ -37,7 +37,7 @@ proxy.ts                      Redirects to /login when the session cookie is mis
 
 modules/                      Business code, mirroring backend modules
   shared/                     Mirrors backend Shared
-    auth/                     Session: me, login, logout, password, sessions; AuthGate, UserMenu
+    auth/                     Session: me, login, logout, password, sessions; AuthGate, GuestGate, UserMenu
     rbac/                     useCan, <Can>, <RequirePermission>
     layout/                   AppShell (sidebar-07), NavMain, breadcrumbs, NavItem type
     patient/                  Patient search + PatientCombobox
@@ -157,6 +157,7 @@ Login errors shown on the form:
   - `null` → `/login?next=…`
   - `must_change_password` → `/change-password?next=…` (the backend rejects every other route with `403 PASSWORD_CHANGE_REQUIRED` until then)
   - otherwise renders the shell.
+- `GuestGate` (around the login page) is the reverse: a logged-in user who opens `/login` goes to `next` or the dashboard, or to `/change-password` when that is pending. `proxy.ts` can't do this, because guests have a session cookie too.
 - The branch is fixed for the session. There is no switch-branch endpoint; to work in another branch, sign out and sign in again.
 - If an admin deactivates the user or the branch, the next request returns 401 and the interceptor sends the user to login.
 

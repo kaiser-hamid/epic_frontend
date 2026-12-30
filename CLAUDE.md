@@ -60,7 +60,7 @@ app/
 proxy.ts                                # optimistic session-cookie redirect only
 modules/
   shared/                               # mirrors backend Shared
-    auth/                               # useMe, login, logout, password, sessions, AuthGate, UserMenu
+    auth/                               # useMe, login, logout, password, sessions, AuthGate, GuestGate, UserMenu
     rbac/                               # useCan, <Can>, <RequirePermission>
     billing/                            # nav (Billing group), invoices/: bill form, list, detail, print, quote totals; discount-references/: the Discount Beneficiaries lists
     notification/                       # enums (SmsStatus, SmsPurpose), sms-logs/: SMS log list (refreshes while any row is queued)
@@ -126,6 +126,7 @@ Endpoints live in the backend's `modules/Shared/Routes/api.php` (`auth` prefix).
 - Interceptor: `UNAUTHENTICATED` or `BRANCH_INACTIVE` (both 401; the backend ends the session when the branch is deactivated) → clear cache, redirect to `/login?next=…`, except on the `/api/auth/me` probe, where they mean "logged out". Other 401s (`INVALID_CREDENTIALS`) go to the form. `419` → refetch CSRF cookie and retry once. Everything becomes a typed `ApiError` (`status`, `code`, `errors`, `context` = extra body keys).
 - Post-login redirects go through `safeNextPath` (same-origin paths only).
 - `proxy.ts` only redirects when the `SESSION_COOKIE` cookie is missing (Laravel derives it from `APP_NAME`: `epic-erp-session`). It is UX, not security; Laravel authorizes every request and `AuthGate` handles expired sessions.
+- `GuestGate` wraps the login page: a logged-in user goes to `next` or the dashboard (or `/change-password` when pending). It asks `/api/auth/me`; never redirect away from `/login` in `proxy.ts`, because guests get a session cookie too and it would loop.
 
 ## RBAC
 

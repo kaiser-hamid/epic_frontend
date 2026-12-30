@@ -28,7 +28,7 @@ import { errorMessage, hasErrorCode } from "@/lib/api-error"
 import { formatDateTime } from "@/lib/format"
 import { applyServerErrors } from "@/lib/form-errors"
 import { useLogin, useLoginBranches } from "@/modules/shared/auth/queries"
-import { safeNextPath } from "@/modules/shared/auth/safe-next-path"
+import { postLoginPath } from "@/modules/shared/auth/safe-next-path"
 import { loginSchema, type LoginValues } from "@/modules/shared/auth/schemas"
 
 const loginErrorMessages = {
@@ -78,12 +78,7 @@ export function LoginForm() {
     }
     loginMutation.mutate(values, {
       onSuccess: (me) => {
-        const next = safeNextPath(searchParams.get("next"))
-        router.replace(
-          me.must_change_password
-            ? `/change-password?next=${encodeURIComponent(next)}`
-            : next
-        )
+        router.replace(postLoginPath(me, searchParams.get("next")))
       },
       onError: (error) => {
         if (!applyServerErrors(error, form.setError)) {
