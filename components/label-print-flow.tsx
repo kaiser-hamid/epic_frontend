@@ -130,6 +130,8 @@ type RawLabelPrintFlowOptions<
   printCommands: (ezpl: string, opts: { jobName: string }) => Promise<unknown>
   /** The print job name, e.g. "Bag labels BT2611020003". */
   jobName: (labels: TLabel[]) => string
+  /** Where to print a failed label again. */
+  reprintFrom?: string
 }
 
 /**
@@ -145,6 +147,7 @@ export function useRawLabelPrintFlow<
 >({
   printCommands,
   jobName,
+  reprintFrom = "with the row's Label button",
   ...logOptions
 }: RawLabelPrintFlowOptions<TJob, TLabel>) {
   const [isSending, setIsSending] = useState(false)
@@ -164,7 +167,7 @@ export function useRawLabelPrintFlow<
         toast.error(
           labels.length === 1 ? "Label not printed" : "Labels not printed",
           {
-            description: `${printServiceErrorText(error, "label")} Print again with the row's Label button (a reprint reason is needed).`,
+            description: `${printServiceErrorText(error, "label")} Print again ${reprintFrom} (a reprint reason is needed).`,
             duration: 15_000,
           }
         )
@@ -172,7 +175,7 @@ export function useRawLabelPrintFlow<
         setIsSending(false)
       }
     },
-    [printCommands, jobName]
+    [printCommands, jobName, reprintFrom]
   )
 
   const { print, element } = useLoggedLabelPrint({

@@ -6,6 +6,7 @@ export const LabSampleErrorCode = {
   LabOrderCancelled: "LAB_ORDER_CANCELLED",
   LabSampleNotInOrder: "LAB_SAMPLE_NOT_IN_ORDER",
   LabSampleNotPending: "LAB_SAMPLE_NOT_PENDING",
+  LabSampleNotCollected: "LAB_SAMPLE_NOT_COLLECTED",
   LabTestNotInOrder: "LAB_TEST_NOT_IN_ORDER",
   LabSplitLeavesNoTest: "LAB_SPLIT_LEAVES_NO_TEST",
   LabNumbersExhausted: "LAB_NUMBERS_EXHAUSTED",
@@ -21,6 +22,8 @@ export const labSampleErrorMessages: Partial<Record<string, string>> = {
     "A tube is no longer on this bill. The screen has been refreshed.",
   [LabSampleErrorCode.LabSampleNotPending]:
     "A tube was already collected. The screen has been refreshed.",
+  [LabSampleErrorCode.LabSampleNotCollected]:
+    "Collect the tube first, then print its label.",
   [LabSampleErrorCode.LabTestNotInOrder]:
     "An exam is no longer on this bill. The screen has been refreshed.",
   [LabSampleErrorCode.LabSplitLeavesNoTest]:

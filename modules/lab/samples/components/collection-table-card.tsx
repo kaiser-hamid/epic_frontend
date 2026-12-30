@@ -22,7 +22,7 @@ export function CollectionTableCard({
   children: React.ReactNode
 }) {
   return (
-    <Card size="sm" className="h-96 min-w-0 lg:h-full">
+    <Card size="sm" className="h-[60svh] min-h-64 min-w-0 lg:h-full lg:min-h-0">
       <CardHeader className="items-center">
         <CardTitle>{title}</CardTitle>
         {actions ? (

@@ -1,6 +1,5 @@
 "use client"
 
-import { PrinterIcon } from "lucide-react"
 import { parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs"
 
 import { dataTableColumnHelper } from "@/components/data-table/columns"
@@ -9,7 +8,6 @@ import { useListParams } from "@/components/data-table/use-list-params"
 import { DateTime } from "@/components/date-time"
 import { DateFilter, ScanFilter } from "@/components/list-filters"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import {
   Select,
@@ -18,10 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { todayIsoDate } from "@/lib/format"
 import { LabSampleStatus } from "@/modules/lab/enums"
-import { LabPermission } from "@/modules/lab/permissions"
-import { useLabLabelPrinter } from "@/modules/lab/samples/components/lab-label-printer"
 import { examsSummary, tubeLabel } from "@/modules/lab/samples/format"
 import { useLabSamples } from "@/modules/lab/samples/queries"
 import {
@@ -29,14 +24,13 @@ import {
   type LabSampleRow,
 } from "@/modules/lab/samples/types"
 import { genderLabels } from "@/modules/shared/patient/enums"
-import { useCan } from "@/modules/shared/rbac/use-can"
 
 const ALL = "all"
 const urgencies = ["urgent"] as const
 
 const helper = dataTableColumnHelper<LabSampleRow>()
 
-const sharedColumns = [
+const pendingColumns = helper.columns([
   helper.accessor("lab_no", {
     header: "Lab No",
     cell: ({ row }) => (
@@ -102,51 +96,25 @@ const sharedColumns = [
       </span>
     ),
   }),
-]
-
-const pendingColumns = helper.columns([
-  ...sharedColumns,
   helper.accessor("created_at", {
     header: "Billed at",
     cell: (info) => <DateTime value={info.getValue()} />,
   }),
 ])
 
-const collectedColumns = helper.columns([
-  ...sharedColumns,
-  helper.accessor("collected_at", {
-    header: "Collected at",
-    cell: (info) => <DateTime value={info.getValue()} />,
-  }),
-  helper.display({
-    id: "collected_by",
-    header: "Collected by",
-    cell: ({ row }) => row.original.collected_by?.name ?? "—",
-  }),
-  helper.display({
-    id: "label",
-    header: () => <span className="sr-only">Label</span>,
-    cell: ({ row }) => <ReprintLabelButton sample={row.original} />,
-  }),
-])
+const prefix = "not_collected_"
 
 /**
- * Tabs 2 and 3: the branch's uncollected tubes (oldest first, every date unless filtered) or its
- * collected ones (collected today by default, newest first). A Lab No or invoice no scan is exact
- * and searches every date. An uncollected row opens its bill on the Collection tab.
+ * Tab 2: the branch's uncollected tubes (oldest first, every date unless filtered). A Lab No or
+ * invoice no scan is exact and searches every date. A row opens its bill on the Collection tab.
  */
 export function LabSampleListTable({
-  status,
   onOpenInvoice,
 }: {
-  status: typeof LabSampleStatus.NotCollected | typeof LabSampleStatus.Collected
-  onOpenInvoice?: (invoiceNo: string) => void
+  onOpenInvoice: (invoiceNo: string) => void
 }) {
-  const isPending = status === LabSampleStatus.NotCollected
-  const prefix = `${status}_`
-  const today = todayIsoDate()
   const { page, perPage, sort, setPage, setSort, resetPage } = useListParams({
-    defaultSort: isPending ? "created_at" : "-collected_at",
+    defaultSort: "created_at",
     prefix,
   })
   const [filters, setFilters] = useQueryStates(
@@ -154,24 +122,30 @@ export function LabSampleListTable({
       lab_no: parseAsString,
       invoice_no: parseAsString,
       urgency: parseAsStringLiteral(urgencies),
-      from: isPending ? parseAsString : parseAsString.withDefault(today),
-      to: isPending ? parseAsString : parseAsString.withDefault(today),
+      from: parseAsString,
+      to: parseAsString,
     },
-    { history: "replace", urlKeys: urlKeys(prefix) }
+    {
+      history: "replace",
+      urlKeys: {
+        lab_no: `${prefix}lab_no`,
+        invoice_no: `${prefix}invoice_no`,
+        urgency: `${prefix}urgency`,
+        from: `${prefix}from`,
+        to: `${prefix}to`,
+      },
+    }
   )
   const isScan = Boolean(filters.lab_no || filters.invoice_no)
-  const from = isScan ? null : filters.from
-  const to = isScan ? null : filters.to
 
   const query = useLabSamples({
     filter: {
-      status,
+      status: LabSampleStatus.NotCollected,
       lab_no: filters.lab_no,
       invoice_no: filters.invoice_no,
       urgent: filters.urgency === "urgent" ? true : null,
-      ...(isPending
-        ? { billed_from: from, billed_to: to }
-        : { collected_from: from, collected_to: to }),
+      billed_from: isScan ? null : filters.from,
+      billed_to: isScan ? null : filters.to,
     },
     sort,
     page,
@@ -182,8 +156,6 @@ export function LabSampleListTable({
     setFilters(next)
     resetPage()
   }
-
-  const dateLabel = isPending ? "Billed" : "Collected"
 
   return (
     <div className="flex flex-col gap-4">
@@ -219,17 +191,17 @@ export function LabSampleListTable({
         </Field>
         <DateFilter
           id={`${prefix}filter_from`}
-          label={`${dateLabel} from`}
+          label="Billed from"
           value={filters.from ?? ""}
-          clearable={isPending}
+          clearable
           disabled={isScan}
           onCommit={(value) => update({ from: value || null })}
         />
         <DateFilter
           id={`${prefix}filter_to`}
-          label={`${dateLabel} to`}
+          label="Billed to"
           value={filters.to ?? ""}
-          clearable={isPending}
+          clearable
           disabled={isScan}
           onCommit={(value) => update({ to: value || null })}
         />
@@ -239,9 +211,8 @@ export function LabSampleListTable({
           Lab No and invoice no searches cover all dates.
         </p>
       ) : null}
-
       <DataTable
-        columns={isPending ? pendingColumns : collectedColumns}
+        columns={pendingColumns}
         data={query.data?.data}
         meta={query.data?.meta}
         isLoading={query.isPending}
@@ -252,61 +223,15 @@ export function LabSampleListTable({
         onSortChange={setSort}
         sortableColumns={labSampleSortableColumns}
         onPageChange={setPage}
-        onRowClick={
-          isPending && onOpenInvoice
-            ? (row) => {
-                if (row.invoice_no) {
-                  onOpenInvoice(row.invoice_no)
-                }
-              }
-            : undefined
-        }
+        onRowClick={(row) => {
+          if (row.invoice_no) {
+            onOpenInvoice(row.invoice_no)
+          }
+        }}
         getRowId={(row) => String(row.id)}
-        emptyTitle={isPending ? "No tubes to collect" : "No collected tubes"}
-        emptyDescription={
-          isPending ? "Every billed tube has been collected." : undefined
-        }
+        emptyTitle="No tubes to collect"
+        emptyDescription="Every billed tube has been collected."
       />
     </div>
-  )
-}
-
-/** Each tab keeps its own filters in the URL (`not_collected_lab_no`, `collected_from`…). */
-function urlKeys(prefix: string) {
-  return {
-    lab_no: `${prefix}lab_no`,
-    invoice_no: `${prefix}invoice_no`,
-    urgency: `${prefix}urgency`,
-    from: `${prefix}from`,
-    to: `${prefix}to`,
-  }
-}
-
-function ReprintLabelButton({ sample }: { sample: LabSampleRow }) {
-  const canPrint = useCan(LabPermission.SampleLabelPrint)
-  const { print, isPrinting } = useLabLabelPrinter()
-
-  if (!canPrint) {
-    return null
-  }
-
-  return (
-    <Button
-      variant="outline"
-      size="xs"
-      disabled={isPrinting}
-      // The list has no print count: the server answers REPRINT_REASON_REQUIRED when needed.
-      onClick={() =>
-        print({
-          orderId: sample.order_id,
-          sampleIds: [sample.id],
-          isReprint: false,
-        })
-      }
-      aria-label={`Print label ${sample.lab_no}`}
-    >
-      <PrinterIcon data-icon="inline-start" />
-      Label
-    </Button>
   )
 }

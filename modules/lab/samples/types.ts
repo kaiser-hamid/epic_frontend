@@ -81,12 +81,31 @@ export type LabSampleCollection = {
   samples: CollectionSample[]
 }
 
-/** A row of the Not Collected and Collected lists. */
+/** A row of the Not Collected list. */
 export type LabSampleRow = LabSample & {
   invoice_no: string | null
   patient: LabPatient | null
   is_urgent: boolean
 }
+
+/** A row of the Collected list: an invoice the user collected a tube of, with the last time. */
+export type CollectedInvoiceRow = {
+  order_id: number
+  invoice_no: string | null
+  patient: LabPatient | null
+  collected_at: string
+}
+
+/** Filters the backend allows on `GET /api/lab/collected-invoices`. */
+export type CollectedInvoiceFilters = {
+  /** Exact, for a label barcode scan. */
+  lab_no?: string | null
+  invoice_no?: string | null
+  collected_from?: string | null
+  collected_to?: string | null
+}
+
+export const collectedInvoiceSortableColumns = ["collected_at"] as const
 
 /** Filters the backend allows on `GET /api/lab/samples`. */
 export type LabSampleFilters = {

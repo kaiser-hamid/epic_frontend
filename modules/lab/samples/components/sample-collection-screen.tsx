@@ -3,7 +3,7 @@
 import { parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs"
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { LabSampleStatus } from "@/modules/lab/enums"
+import { CollectedTab } from "@/modules/lab/samples/components/collected-tab"
 import { CollectionTab } from "@/modules/lab/samples/components/collection-tab"
 import { LabLabelPrinter } from "@/modules/lab/samples/components/lab-label-printer"
 import { LabSampleListTable } from "@/modules/lab/samples/components/lab-sample-list-table"
@@ -45,14 +45,13 @@ export function SampleCollectionScreen() {
         </TabsContent>
         <TabsContent value="not_collected">
           <LabSampleListTable
-            status={LabSampleStatus.NotCollected}
             onOpenInvoice={(invoice) =>
               setState({ tab: "collection", invoice })
             }
           />
         </TabsContent>
         <TabsContent value="collected">
-          <LabSampleListTable status={LabSampleStatus.Collected} />
+          <CollectedTab />
         </TabsContent>
       </Tabs>
     </LabLabelPrinter>

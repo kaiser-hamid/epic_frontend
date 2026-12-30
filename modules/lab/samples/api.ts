@@ -5,6 +5,8 @@ import type {
   ResourceResponse,
 } from "@/lib/api-types"
 import type {
+  CollectedInvoiceFilters,
+  CollectedInvoiceRow,
   LabSampleCollection,
   LabSampleFilters,
   LabSampleRow,
@@ -14,6 +16,13 @@ const basePath = "/api/lab"
 
 export type LabSampleListParams = Omit<ListParams, "filter" | "include"> & {
   filter?: LabSampleFilters
+}
+
+export type CollectedInvoiceListParams = Omit<
+  ListParams,
+  "filter" | "include"
+> & {
+  filter?: CollectedInvoiceFilters
 }
 
 export type PrintLabSampleLabelsInput = {
@@ -77,9 +86,9 @@ export async function splitLabSamples(
 }
 
 /**
- * Logs the print of one or more tube labels (all or none) and returns the screen with their
- * printer commands. `422 REPRINT_REASON_REQUIRED` when one was printed before and no reason
- * is given.
+ * Logs the print of one or more collected tubes' labels (all or none) and returns the screen with
+ * their printer commands. `409 LAB_SAMPLE_NOT_COLLECTED` when one is not collected yet, `422
+ * REPRINT_REASON_REQUIRED` when one was printed before and no reason is given.
  */
 export async function printLabSampleLabels({
   orderId,
@@ -93,12 +102,23 @@ export async function printLabSampleLabels({
   return response.data.data
 }
 
-/** The branch's tubes for the Not Collected and Collected tabs; oldest first by default. */
+/** The branch's tubes for the Not Collected tab; oldest first by default. */
 export async function listLabSamples(
   params: LabSampleListParams
 ): Promise<PaginatedResponse<LabSampleRow>> {
   const response = await apiClient.get<PaginatedResponse<LabSampleRow>>(
     `${basePath}/samples`,
+    { params }
+  )
+  return response.data
+}
+
+/** The invoices the signed-in user collected a tube of, each once; last collected first by default. */
+export async function listCollectedInvoices(
+  params: CollectedInvoiceListParams
+): Promise<PaginatedResponse<CollectedInvoiceRow>> {
+  const response = await apiClient.get<PaginatedResponse<CollectedInvoiceRow>>(
+    `${basePath}/collected-invoices`,
     { params }
   )
   return response.data

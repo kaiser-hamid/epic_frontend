@@ -1,7 +1,4 @@
-import { PrinterIcon } from "lucide-react"
-
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Table,
@@ -11,7 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { formatDateTime } from "@/lib/format"
+import { DateTime } from "@/components/date-time"
 import { cn } from "@/lib/utils"
 import {
   CollectionTableCard,
@@ -21,45 +18,35 @@ import { LabSampleStatusBadge } from "@/modules/lab/samples/components/lab-sampl
 import { examsSummary, tubeLabel } from "@/modules/lab/samples/format"
 import type { CollectionSample } from "@/modules/lab/samples/types"
 
-/** When and by whom a tube was collected; undefined until then. */
-function collectedText(sample: CollectionSample): string | undefined {
-  if (!sample.collected_at) {
-    return undefined
-  }
-  return [formatDateTime(sample.collected_at), sample.collected_by?.name]
-    .filter(Boolean)
-    .join(" · ")
-}
-
-/**
- * The bill's tubes, one row per Lab No (first draw first): tick them to collect or to print their
- * labels. Hover a status for when the tube was collected and by whom.
- */
-export function LabItemsTable({
-  samples,
-  canCollect,
-  ticked,
-  allTicked,
-  onTickedChange,
-  onAllTickedChange,
-  canPrint,
-  printDisabled,
-  onPrint,
-  actions,
-}: {
-  samples: CollectionSample[]
-  canCollect: boolean
+type Selection = {
   ticked: ReadonlySet<number>
   allTicked: boolean | "indeterminate"
   onTickedChange: (sampleId: number, checked: boolean) => void
   onAllTickedChange: (checked: boolean) => void
-  canPrint: boolean
-  printDisabled: boolean
-  onPrint: (sample: CollectionSample) => void
+}
+
+/**
+ * Tubes of a bill, one row per Lab No (first draw first): the uncollected ones on the Collection
+ * tab, the collected ones, with when, on the Collected tab.
+ */
+export function LabItemsTable({
+  samples,
+  emptyText,
+  selection,
+  rowAction,
+  actions,
+}: {
+  samples: CollectionSample[]
+  emptyText: string
+  /** Adds a checkbox per row and one for all. */
+  selection?: Selection
+  /** Adds a last column with a button per row; `header` is for screen readers. */
+  rowAction?: {
+    header: string
+    render: (sample: CollectionSample) => React.ReactNode
+  }
   actions?: React.ReactNode
 }) {
-  const canTick = canCollect || canPrint
-
   return (
     <CollectionTableCard
       title={`Lab Items (${samples.length})`}
@@ -68,12 +55,12 @@ export function LabItemsTable({
       <Table>
         <TableHeader className={collectionTableHeader}>
           <TableRow>
-            {canTick ? (
+            {selection ? (
               <TableHead>
                 <Checkbox
-                  checked={allTicked}
+                  checked={selection.allTicked}
                   onCheckedChange={(checked) =>
-                    onAllTickedChange(checked === true)
+                    selection.onAllTickedChange(checked === true)
                   }
                   aria-label="Select all tubes"
                 />
@@ -85,14 +72,24 @@ export function LabItemsTable({
             <TableHead>Sample</TableHead>
             <TableHead>Container</TableHead>
             <TableHead>Status</TableHead>
-            {canPrint ? (
+            {rowAction ? (
               <TableHead>
-                <span className="sr-only">Label</span>
+                <span className="sr-only">{rowAction.header}</span>
               </TableHead>
             ) : null}
           </TableRow>
         </TableHeader>
         <TableBody>
+          {samples.length === 0 ? (
+            <TableRow>
+              <TableCell
+                colSpan={6 + (selection ? 1 : 0) + (rowAction ? 1 : 0)}
+                className="whitespace-normal text-muted-foreground"
+              >
+                {emptyText}
+              </TableCell>
+            </TableRow>
+          ) : null}
           {samples.map((sample) => (
             <TableRow
               key={sample.id}
@@ -100,12 +97,12 @@ export function LabItemsTable({
                 sample.is_urgent && "bg-destructive/5 hover:bg-destructive/10"
               )}
             >
-              {canTick ? (
+              {selection ? (
                 <TableCell>
                   <Checkbox
-                    checked={ticked.has(sample.id)}
+                    checked={selection.ticked.has(sample.id)}
                     onCheckedChange={(checked) =>
-                      onTickedChange(sample.id, checked === true)
+                      selection.onTickedChange(sample.id, checked === true)
                     }
                     aria-label={`Select Lab No ${sample.lab_no}`}
                   />
@@ -140,23 +137,15 @@ export function LabItemsTable({
                 {tubeLabel(sample)}
               </TableCell>
               <TableCell>
-                <div className="w-fit" title={collectedText(sample)}>
-                  <LabSampleStatusBadge status={sample.status} />
-                </div>
+                <LabSampleStatusBadge status={sample.status} />
+                {sample.collected_at ? (
+                  <div className="mt-0.5 text-xs text-muted-foreground">
+                    <DateTime value={sample.collected_at} />
+                  </div>
+                ) : null}
               </TableCell>
-              {canPrint ? (
-                <TableCell>
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    disabled={printDisabled}
-                    onClick={() => onPrint(sample)}
-                    aria-label={`Print label ${sample.lab_no}`}
-                    title="Print label"
-                  >
-                    <PrinterIcon />
-                  </Button>
-                </TableCell>
+              {rowAction ? (
+                <TableCell>{rowAction.render(sample)}</TableCell>
               ) : null}
             </TableRow>
           ))}

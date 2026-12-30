@@ -1,19 +1,12 @@
 "use client"
 
-import {
-  PrinterIcon,
-  ScanBarcodeIcon,
-  SplitIcon,
-  TestTubeIcon,
-} from "lucide-react"
+import { ScanBarcodeIcon, SplitIcon, TestTubeIcon } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
-import { DateTime } from "@/components/date-time"
 import { QueryError } from "@/components/query-error"
-import { ScanLookupBox } from "@/components/scan-lookup-box"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import {
   Empty,
   EmptyDescription,
@@ -27,32 +20,26 @@ import { isApiError } from "@/lib/api-error"
 import { LabSampleStatus } from "@/modules/lab/enums"
 import { LabPermission } from "@/modules/lab/permissions"
 import { billItems, splittableTestIds } from "@/modules/lab/samples/bill-items"
+import { BillHeader } from "@/modules/lab/samples/components/bill-header"
 import { BillItemsTable } from "@/modules/lab/samples/components/bill-items-table"
 import { useLabLabelPrinter } from "@/modules/lab/samples/components/lab-label-printer"
 import { LabItemsTable } from "@/modules/lab/samples/components/lab-items-table"
-import {
-  LabSampleErrorCode,
-  labSampleErrorText,
-} from "@/modules/lab/samples/error-messages"
+import { labSampleErrorText } from "@/modules/lab/samples/error-messages"
 import {
   useCollectLabSamples,
-  useFindLabSampleCollection,
   useLabSampleCollection,
   useSplitLabSamples,
 } from "@/modules/lab/samples/queries"
-import type {
-  CollectionSample,
-  LabSampleCollection,
-} from "@/modules/lab/samples/types"
-import { genderLabels } from "@/modules/shared/patient/enums"
+import type { LabSampleCollection } from "@/modules/lab/samples/types"
 import { useCan } from "@/modules/shared/rbac/use-can"
 
 /**
- * Tab 1: scan an invoice or Lab No, see the bill's exams (Bill Items) beside its tubes (Lab Items,
- * first draw first), tick tubes to collect them or print their labels, and split exams off
- * uncollected tubes. The loaded bill lives in the URL (`?invoice=`), so the Not Collected tab and a page
- * reload can open it too. From `lg` up the tab fills the screen (9rem is the app header, page title,
- * tabs and spacing above and below it) and each table scrolls on its own.
+ * Tab 1: scan an invoice or Lab No, see the bill's exams (Bill Items) beside its uncollected tubes
+ * (Lab Items, first draw first), collect them one by one or ticked together, which prints their
+ * labels, and split exams off them. A collected tube leaves Lab Items; its label is reprinted from
+ * the Collected tab. The loaded bill lives in the URL (`?invoice=`), so the Not Collected tab and a
+ * page reload can open it too. From `lg` up the tab fills the screen (9rem is the app header, page
+ * title, tabs and spacing above and below it) and each table scrolls on its own.
  */
 export function CollectionTab({
   invoiceNo,
@@ -63,7 +50,6 @@ export function CollectionTab({
 }) {
   const scanRef = useRef<HTMLInputElement>(null)
   const query = useLabSampleCollection(invoiceNo)
-  const lookup = useFindLabSampleCollection()
   const view = invoiceNo === null ? undefined : query.data
 
   function focusScan() {
@@ -78,23 +64,13 @@ export function CollectionTab({
 
   return (
     <div className="flex flex-col gap-3 lg:h-[calc(100svh-9rem)]">
-      <div className="grid gap-3 lg:grid-cols-[16rem_1fr]">
-        <ScanLookupBox
-          scanRef={scanRef}
-          title="Work list"
-          label="Invoice no or Lab No"
-          lookup={lookup}
-          errorText={labSampleErrorText}
-          notFoundCodes={[LabSampleErrorCode.LabOrderNotFound]}
-          onFound={(found) => onInvoiceChange(found.invoice.invoice_no)}
-          onNotFound={() => onInvoiceChange(null)}
-          initialValue={invoiceNo ?? ""}
-        />
-        <BillInformation
-          view={view}
-          isLoading={invoiceNo !== null && query.isPending}
-        />
-      </div>
+      <BillHeader
+        scanRef={scanRef}
+        invoiceNo={invoiceNo}
+        view={view}
+        isLoading={invoiceNo !== null && query.isPending}
+        onInvoiceChange={onInvoiceChange}
+      />
 
       {invoiceNo === null ? (
         <Card>
@@ -128,90 +104,11 @@ export function CollectionTab({
   )
 }
 
-function BillInformation({
-  view,
-  isLoading,
-}: {
-  view: LabSampleCollection | undefined
-  isLoading: boolean
-}) {
-  const patient = view?.patient
-  const invoice = view?.invoice
-
-  return (
-    <Card size="sm">
-      <CardHeader>
-        <CardTitle>Patient information</CardTitle>
-      </CardHeader>
-      <CardContent>
-        {isLoading ? (
-          <Skeleton className="h-24 w-full" />
-        ) : (
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-3 xl:grid-cols-4">
-            <Info label="Invoice no" value={invoice?.invoice_no} />
-            <Info
-              label="Invoice date"
-              value={
-                invoice ? <DateTime value={invoice.billed_at} /> : undefined
-              }
-            />
-            <Info
-              label="Delivery"
-              value={
-                invoice?.delivery_at ? (
-                  <DateTime value={invoice.delivery_at} />
-                ) : undefined
-              }
-            />
-            <Info label="Patient no" value={patient?.patient_no} />
-            <Info label="Patient name" value={patient?.name} />
-            <Info
-              label="Age / gender"
-              value={
-                patient
-                  ? [
-                      patient.age_label,
-                      patient.gender ? genderLabels[patient.gender] : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ") || undefined
-                  : undefined
-              }
-            />
-            <Info label="Phone mobile" value={patient?.phone} />
-            <Info
-              label="Ref. doc. name"
-              value={invoice ? (invoice.referred_by ?? "Self") : undefined}
-            />
-          </dl>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
-function Info({
-  label,
-  value,
-}: {
-  label: string
-  value: React.ReactNode | null | undefined
-}) {
-  return (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="truncate text-sm font-medium">{value ?? "—"}</dd>
-    </div>
-  )
-}
-
 /**
- * A key per Collect press: kept when the request got no answer, so pressing again replays it
- * instead of collecting twice; replaced once the server answered.
+ * A Collect press that got no answer: pressing again for the same tubes replays it under its key
+ * instead of collecting twice. Dropped once the server answered; other tubes get a new key.
  */
-function newKey() {
-  return crypto.randomUUID()
-}
+type UnansweredCollect = { sampleIds: number[]; idempotencyKey: string }
 
 function CollectionWorkspace({
   view,
@@ -224,21 +121,20 @@ function CollectionWorkspace({
   const orderId = view.order.id
   const canCollect = useCan(LabPermission.SampleCollect)
   const canSplit = useCan(LabPermission.SampleSplit)
-  const canPrint = useCan(LabPermission.SampleLabelPrint)
-  const { print, printLogged, isPrinting } = useLabLabelPrinter()
+  const { printLogged } = useLabLabelPrinter()
   const collect = useCollectLabSamples(invoiceNo, orderId)
   const split = useSplitLabSamples(invoiceNo, orderId)
-  const [collectKey, setCollectKey] = useState(newKey)
+  const [unanswered, setUnanswered] = useState<UnansweredCollect | null>(null)
   const [ticked, setTicked] = useState<ReadonlySet<number>>(() => new Set())
   const [splitTicked, setSplitTicked] = useState<ReadonlySet<number>>(
     () => new Set()
   )
 
-  const chosen = view.samples.filter((sample) => ticked.has(sample.id))
-  const allChosen = chosen.length === view.samples.length
-  // Collected tubes can be ticked too, to reprint their labels; Collect leaves them out.
-  const collectIds = chosen
-    .filter((sample) => sample.status === LabSampleStatus.NotCollected)
+  const uncollected = view.samples.filter(
+    (sample) => sample.status === LabSampleStatus.NotCollected
+  )
+  const tickedIds = uncollected
+    .filter((sample) => ticked.has(sample.id))
     .map((sample) => sample.id)
   const splitIds = canSplit ? splittableTestIds(view.samples, splitTicked) : []
 
@@ -246,41 +142,39 @@ function CollectionWorkspace({
     setTicked((current) => toggled(current, id, checked))
   }
 
-  function printSamples(samples: CollectionSample[]) {
-    print({
-      orderId,
-      sampleIds: samples.map((sample) => sample.id),
-      isReprint: samples.some((sample) => sample.label_print_count > 0),
-    })
-  }
-
-  function handleCollect() {
-    if (collectIds.length === 0 || collect.isPending) {
+  function handleCollect(sampleIds: number[]) {
+    if (sampleIds.length === 0 || collect.isPending) {
       return
     }
-    collect.mutate(
-      { sampleIds: collectIds, idempotencyKey: collectKey },
-      {
-        onSuccess: (next) => {
-          setCollectKey(newKey())
-          setTicked(new Set())
-          toast.success(
-            collectIds.length === 1
-              ? "1 tube collected."
-              : `${collectIds.length} tubes collected.`
-          )
-          // The backend logged these labels as printed and returned their printer commands.
-          printLogged(next, collectIds)
-          onCollected()
-        },
-        onError: (error) => {
-          if (isApiError(error)) {
-            setCollectKey(newKey())
-          }
-          toast.error(labSampleErrorText(error))
-        },
-      }
-    )
+    const press: UnansweredCollect =
+      unanswered?.sampleIds.join() === sampleIds.join()
+        ? unanswered
+        : { sampleIds, idempotencyKey: crypto.randomUUID() }
+    setUnanswered(press)
+    collect.mutate(press, {
+      onSuccess: (next) => {
+        setUnanswered(null)
+        // Tubes ticked but not collected by this press stay ticked.
+        setTicked(
+          (current) =>
+            new Set([...current].filter((id) => !sampleIds.includes(id)))
+        )
+        toast.success(
+          sampleIds.length === 1
+            ? "1 tube collected."
+            : `${sampleIds.length} tubes collected.`
+        )
+        // The backend logged these labels as printed and returned their printer commands.
+        printLogged(next, sampleIds)
+        onCollected()
+      },
+      onError: (error) => {
+        if (isApiError(error)) {
+          setUnanswered(null)
+        }
+        toast.error(labSampleErrorText(error))
+      },
+    })
   }
 
   function handleSplit() {
@@ -315,10 +209,10 @@ function CollectionWorkspace({
 
   return (
     <>
-      {!canCollect && !canPrint && !canSplit ? (
+      {!canCollect && !canSplit ? (
         <p className="text-sm text-muted-foreground">
-          You can view these tubes but cannot collect, split or print labels in
-          this branch.
+          You can view these tubes but cannot collect or split them in this
+          branch.
         </p>
       ) : null}
       <div className="grid gap-3 lg:min-h-64 lg:flex-1 lg:grid-cols-[minmax(0,35fr)_minmax(0,65fr)] lg:grid-rows-[minmax(0,1fr)]">
@@ -350,54 +244,65 @@ function CollectionWorkspace({
           }
         />
         <LabItemsTable
-          samples={view.samples}
-          canCollect={canCollect}
-          ticked={ticked}
-          allTicked={
-            allChosen ? true : chosen.length > 0 ? "indeterminate" : false
+          samples={uncollected}
+          selection={
+            canCollect
+              ? {
+                  ticked,
+                  allTicked:
+                    tickedIds.length === 0
+                      ? false
+                      : tickedIds.length === uncollected.length ||
+                        "indeterminate",
+                  onTickedChange: setTubeTicked,
+                  onAllTickedChange: (checked) =>
+                    setTicked(
+                      checked
+                        ? new Set(uncollected.map((sample) => sample.id))
+                        : new Set()
+                    ),
+                }
+              : undefined
           }
-          onTickedChange={setTubeTicked}
-          onAllTickedChange={(checked) =>
-            setTicked(
-              checked
-                ? new Set(view.samples.map((sample) => sample.id))
-                : new Set()
-            )
+          emptyText="Every tube of this bill is collected. Reprint a label from the Collected tab."
+          rowAction={
+            canCollect
+              ? {
+                  header: "Collect",
+                  render: (sample) => (
+                    <Button
+                      size="icon-sm"
+                      disabled={collect.isPending}
+                      onClick={() => handleCollect([sample.id])}
+                      aria-label={`Collect Lab No ${sample.lab_no}`}
+                      title="Collect and print label"
+                    >
+                      {collect.isPending &&
+                      collect.variables.sampleIds.includes(sample.id) ? (
+                        <Spinner />
+                      ) : (
+                        <TestTubeIcon />
+                      )}
+                    </Button>
+                  ),
+                }
+              : undefined
           }
-          canPrint={canPrint}
-          printDisabled={isPrinting}
-          onPrint={(sample) => printSamples([sample])}
           actions={
-            canPrint || canCollect ? (
-              <>
-                {canPrint ? (
-                  <Button
-                    variant="outline"
-                    onClick={() => printSamples(chosen)}
-                    disabled={chosen.length === 0 || isPrinting}
-                  >
-                    <PrinterIcon data-icon="inline-start" />
-                    {chosen.length === 0 || allChosen
-                      ? "Label (All)"
-                      : `Label (${chosen.length})`}
-                  </Button>
-                ) : null}
-                {canCollect ? (
-                  <Button
-                    onClick={handleCollect}
-                    disabled={collectIds.length === 0 || collect.isPending}
-                  >
-                    {collect.isPending ? (
-                      <Spinner data-icon="inline-start" />
-                    ) : (
-                      <TestTubeIcon data-icon="inline-start" />
-                    )}
-                    {collectIds.length > 0
-                      ? `Collect (${collectIds.length})`
-                      : "Collect"}
-                  </Button>
-                ) : null}
-              </>
+            canCollect ? (
+              <Button
+                onClick={() => handleCollect(tickedIds)}
+                disabled={tickedIds.length === 0 || collect.isPending}
+              >
+                {collect.isPending ? (
+                  <Spinner data-icon="inline-start" />
+                ) : (
+                  <TestTubeIcon data-icon="inline-start" />
+                )}
+                {tickedIds.length > 0
+                  ? `Collect (${tickedIds.length})`
+                  : "Collect"}
+              </Button>
             ) : null
           }
         />

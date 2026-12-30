@@ -50,7 +50,7 @@ function loggedLabels(
 /**
  * Tube label printing for everything inside it, on the barcode label printer, like Blood Bank's
  * sample labels: every print is logged by the backend before it reaches the printer, so a
- * failed print can only be repeated as a reprint (with a reason) from the row's Label button.
+ * failed print can only be repeated as a reprint (with a reason) from the Collected tab.
  */
 export function LabLabelPrinter({ children }: { children: React.ReactNode }) {
   const { mutate, isPending } = usePrintLabSampleLabels()
@@ -86,6 +86,7 @@ export function LabLabelPrinter({ children }: { children: React.ReactNode }) {
     errorText: labSampleErrorText,
     printCommands: printBarcodeLabels,
     jobName,
+    reprintFrom: "from the Collected tab",
   })
 
   const printLogged = useCallback(

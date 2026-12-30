@@ -11,9 +11,11 @@ import {
 import {
   collectLabSamples,
   findLabSampleCollection,
+  listCollectedInvoices,
   listLabSamples,
   printLabSampleLabels,
   splitLabSamples,
+  type CollectedInvoiceListParams,
   type LabSampleListParams,
 } from "@/modules/lab/samples/api"
 import type { LabSampleCollection } from "@/modules/lab/samples/types"
@@ -23,6 +25,9 @@ export const labSampleKeys = {
   lists: () => [...labSampleKeys.all, "list"] as const,
   list: (params: LabSampleListParams) =>
     [...labSampleKeys.lists(), params] as const,
+  /** Under `lists()`, so Collect refreshes it too. */
+  collectedInvoices: (params: CollectedInvoiceListParams) =>
+    [...labSampleKeys.lists(), "collected-invoices", params] as const,
   collections: () => [...labSampleKeys.all, "collection"] as const,
   collection: (invoiceNo: string | null) =>
     [...labSampleKeys.collections(), invoiceNo] as const,
@@ -105,8 +110,7 @@ export function useSplitLabSamples(invoiceNo: string, orderId: number) {
 }
 
 /**
- * Logs label prints. The response carries each printed label's new `label_print_count`, so the
- * next print of it asks for a reprint reason without a refetch.
+ * Logs label prints. The response replaces the bill's screen without a refetch.
  */
 export function usePrintLabSampleLabels() {
   const save = useSaveCollection()
@@ -118,6 +122,14 @@ export function useLabSamples(params: LabSampleListParams) {
   return useQuery({
     queryKey: labSampleKeys.list(params),
     queryFn: () => listLabSamples(params),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useCollectedInvoices(params: CollectedInvoiceListParams) {
+  return useQuery({
+    queryKey: labSampleKeys.collectedInvoices(params),
+    queryFn: () => listCollectedInvoices(params),
     placeholderData: keepPreviousData,
   })
 }

@@ -53,6 +53,10 @@ type DataTableProps<TData extends RowData> = {
   getRowId?: (row: TData) => string
   /** Makes rows clickable (and focusable: Enter or Space opens them too). */
   onRowClick?: (row: TData) => void
+  /** Highlights rows, e.g. the one open beside the list. */
+  isRowSelected?: (row: TData) => boolean
+  /** Takes the height its flex column parent leaves; the rows scroll under a fixed header. */
+  fill?: boolean
   emptyTitle?: string
   emptyDescription?: string
 }
@@ -71,6 +75,8 @@ export function DataTable<TData extends RowData>({
   onPageChange,
   getRowId,
   onRowClick,
+  isRowSelected,
+  fill = false,
   emptyTitle = "No records",
   emptyDescription = "Nothing matches the current filters.",
 }: DataTableProps<TData>) {
@@ -89,15 +95,19 @@ export function DataTable<TData extends RowData>({
   const rows = table.getRowModel().rows
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className={cn("flex flex-col gap-3", fill && "min-h-0 flex-1")}>
       <div
         className={cn(
           "overflow-hidden rounded-lg border bg-card transition-opacity",
+          fill &&
+            "flex min-h-0 flex-1 flex-col *:data-[slot=table-container]:min-h-0 *:data-[slot=table-container]:flex-1 *:data-[slot=table-container]:overflow-y-auto",
           isFetching && !isLoading && "opacity-60"
         )}
       >
         <Table>
-          <TableHeader>
+          <TableHeader
+            className={fill ? "sticky top-0 z-10 bg-card" : undefined}
+          >
             {table.getHeaderGroups().map((group) => (
               <TableRow key={group.id}>
                 {group.headers.map((header) => (
@@ -149,6 +159,9 @@ export function DataTable<TData extends RowData>({
               rows.map((row) => (
                 <TableRow
                   key={row.id}
+                  data-state={
+                    isRowSelected?.(row.original) ? "selected" : undefined
+                  }
                   {...(onRowClick
                     ? {
                         tabIndex: 0,
