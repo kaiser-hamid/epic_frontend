@@ -106,6 +106,7 @@ export function useLoggedLabelPrint<TJob extends LabelPrintJob, TLabel>({
       }
       label="Reprint reason"
       confirmLabel="Print"
+      singleLine
       pending={isPending}
       onConfirm={(reason) => {
         if (reasonFor) {

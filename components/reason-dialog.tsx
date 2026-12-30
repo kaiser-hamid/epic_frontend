@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { applyServerErrors } from "@/lib/form-errors"
@@ -42,6 +43,8 @@ type ReasonDialogProps = {
   destructive?: boolean
   /** The longest reason the backend takes. */
   maxLength?: number
+  /** A one-line field, so Enter confirms (in the default textarea it starts a new line). */
+  singleLine?: boolean
   pending?: boolean
   /** Server validation errors on `reason` are shown under the field. */
   error?: unknown
@@ -61,6 +64,7 @@ export function ReasonDialog({
   confirmLabel = "Confirm",
   destructive = false,
   maxLength = 1000,
+  singleLine = false,
   pending = false,
   error,
   onConfirm,
@@ -100,14 +104,25 @@ export function ReasonDialog({
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor="reason">{label}</FieldLabel>
-                <Textarea
-                  {...field}
-                  id="reason"
-                  rows={3}
-                  maxLength={maxLength}
-                  autoFocus
-                  aria-invalid={fieldState.invalid}
-                />
+                {singleLine ? (
+                  <Input
+                    {...field}
+                    id="reason"
+                    type="text"
+                    maxLength={maxLength}
+                    autoFocus
+                    aria-invalid={fieldState.invalid}
+                  />
+                ) : (
+                  <Textarea
+                    {...field}
+                    id="reason"
+                    rows={3}
+                    maxLength={maxLength}
+                    autoFocus
+                    aria-invalid={fieldState.invalid}
+                  />
+                )}
                 <FieldError errors={[fieldState.error]} />
               </Field>
             )}
